@@ -4,7 +4,7 @@ Run each block separately from the project root with dependencies installed and 
 
 ## Installed release
 
-Run `npm run verify` first. This check requires a project pin. It starts a fresh process for every call and overrides the database and thread identity on every invocation. It prints only the build and outcome. Never use a real Worker or live database with these simulated confirmations.
+Run `pnpm run verify` first. This check requires a project pin. It starts a fresh process for every call and overrides the database and thread identity on every invocation. It prints only the build and outcome. Never use a real Worker or live database with these simulated confirmations.
 
 ```sh
 node --input-type=module <<'NODE'
@@ -95,16 +95,16 @@ NODE
 
 ## Skybridge preview
 
-This example copies only the files needed by the development server, links the existing dependencies and seeds the copy's HTTP-only in-memory store. It prepares task 2 in its final state so the [browser walkthrough](director-handoff.md#in-app-browser-walkthrough) can start immediately. The original trial made that transition through MCP. The preview runs current source, which can differ from the installed release.
+This example installs the locked dependencies in a temporary directory and seeds the copy's HTTP-only in-memory store. It prepares task 2 in its final state so the [browser walkthrough](director-handoff.md#in-app-browser-walkthrough) can start immediately. The original trial made that transition through MCP. The preview runs current source, which can differ from the installed release.
 
 ```sh
 (
   set -eu
   preview=$(mktemp -d /private/tmp/coordinator-preview.XXXXXXXX)
   echo "Temporary preview directory is $preview"
-  cp -R src tsconfig.json vite.config.ts package.json "$preview/"
-  ln -s "$PWD/node_modules" "$preview/node_modules"
+  cp -R src tsconfig.json vite.config.ts package.json pnpm-lock.yaml pnpm-workspace.yaml "$preview/"
   cd "$preview"
+  pnpm install --frozen-lockfile
   node --input-type=module <<'NODE'
 import { readFileSync, writeFileSync } from "node:fs"
 const path = "src/server.ts"
@@ -141,8 +141,8 @@ const seed = `
 `
 writeFileSync(path, source.replace(marker, marker + seed))
 NODE
-  SKYBRIDGE_TELEMETRY_DISABLED=1 node_modules/.bin/skybridge dev --plain
+  SKYBRIDGE_TELEMETRY_DISABLED=1 pnpm run dev --plain
 )
 ```
 
-Use the localhost URL printed by Skybridge and select `show_board`. Stop the server after checking the filters and evidence. The printed temporary directory can then be discarded. Its `node_modules` entry is a symlink to the project's dependencies.
+Use the localhost URL printed by Skybridge and select `show_board`. Stop the server after checking the filters and evidence. The printed temporary directory can then be discarded.

@@ -28,6 +28,8 @@ When the user asks to show the Coordinator greeting, the assistant calls one rea
 
 ## Scope
 
+Each checkout installs its own dependencies from the committed pnpm lockfile. Building and testing a checkout leaves the selected Desktop release unchanged.
+
 Start Workers through the Desktop tools with user authorization. Use the local Skybridge MCP tools for registration, assignment, Worker updates and inbox review. Separate stdio processes share a project SQLite database. The optional local dispatcher queues fixed reminders for an explicitly selected reviewer. No public tunnel or hosted service is needed.
 
 ## MCP view

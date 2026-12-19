@@ -114,7 +114,7 @@ export const app = new Skybridge({
         {
           name: "register_session",
           description:
-            "Join the current local thread and read pending mail. Workers use the one-time pairingCode from assign_task. For hosts without thread identity the coordinator uses npm run pair. Never print pairing codes.",
+            "Join the current local thread and read pending mail. Workers use the one-time pairingCode from assign_task. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
           inputSchema: {
             label: label.optional(),
             pairingCode: z.string().min(24).max(64).optional(),

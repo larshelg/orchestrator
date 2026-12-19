@@ -106,6 +106,10 @@ test("stdio workers share SQLite, survive reconnects and serve an offline board"
     lead.client.listResources(),
   ]);
   const tool = tools.find((t) => t.name === "show_board");
+  assert.match(
+    tools.find((t) => t.name === "register_session").description,
+    /\bpnpm run pair\b/,
+  );
   assert.equal(tool.title, "Coordinator Board");
   assert.deepEqual(tool._meta["openai/ui"], {
     entrypoints: [{ type: "global" }, { type: "thread" }],

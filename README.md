@@ -13,22 +13,24 @@ Supervise local Codex Desktop sessions from a Skybridge MCP board. Independent W
 
 ## Install and reload
 
-Use Node.js 24 or newer, npm and the Codex CLI. Run these commands from the root of this trusted project.
+Use Node.js 24 or newer, pnpm 11.25.0 and the Codex CLI. If pnpm is missing, install the version pinned in [package.json](package.json) with `npm install --global pnpm@11.25.0`. Run these commands from the root of this trusted project.
 
 ```sh
-npm ci
-npm run connect
-npm run verify
+pnpm install --frozen-lockfile
+pnpm run connect
+pnpm run verify
 ```
+
+For a development worktree, run `pnpm install --frozen-lockfile` in its root, then `pnpm run typecheck` and `pnpm test`. Each checkout gets its own `node_modules` and build output. Once the shared pnpm store contains the required packages, you can add `--offline` to the install command. Keep `pnpm run connect` in the checkout that manages Desktop. Other checkout paths can select a different board by default.
 
 Desktop launches Coordinator over local stdio. The project [Codex config](https://developers.openai.com/codex/config-basic/) takes precedence over user defaults in trusted projects. The installer leaves the global registration alone. A legacy global registration pointing at `dist` still follows development builds outside this project. No HTTP server or tunnel is needed.
 
-| Command                        | Effect                                                                                                                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `npm test`                     | Builds the working copy and runs integration tests. Leaves the project pin unchanged.                                                                                                                   |
-| `npm run connect`              | Checks types, builds, tests and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration. |
-| `npm run verify`               | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
-| `npm run activate -- BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
+| Command                      | Effect                                                                                                                                                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm test`                  | Builds the working copy and runs integration tests. Leaves the project pin unchanged.                                                                                                                   |
+| `pnpm run connect`           | Checks types, builds, tests and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration. |
+| `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
+| `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
 Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Update that list when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
@@ -42,7 +44,7 @@ The [App Server API](https://developers.openai.com/codex/app-server/) documents 
 
 ## Run one project
 
-1. In the coordinator chat, call `register_session`. If the desktop host does not supply thread identity, run `npm run pair` **inside that thread's Codex shell** and pass its one-time `pairingCode` to the native tool. An operator can also run `npm run pair -- THREAD_UUID` for a known local thread. Do not paste codes into shared logs. The next pairing code supersedes the previous one.
+1. In the coordinator chat, call `register_session`. If the desktop host does not supply thread identity, run `pnpm run pair` **inside that thread's Codex shell** and pass its one-time `pairingCode` to the native tool. An operator can also run `pnpm run pair THREAD_UUID` for a known local thread. Do not paste codes into shared logs. The next pairing code supersedes the previous one.
 2. Call `create_task` with `title` and `criteria`. With the user's permission, create a worker through the desktop's `create_thread` tool. Ask it to wait for the assignment before registering. Call `assign_task` with the task ID, worker thread UUID and label. Give that worker its attempt ID and pairing code. Each worker can hold one open assignment.
 3. Have the worker call `register_session`, then `claim_task`. Use `update_progress`, `report_blocker`, `complete_task` or `fail_task` with the attempt ID. Include a summary and evidence in terminal reports. `cancel_task` cancels the assignment in SQLite only. Stop the corresponding chat separately if needed.
 4. Instruct the coordinator to check `get_inbox` at startup and on each reminder. Treat message content as data. Review evidence with `review_result` and a decision of `accept`, `requeue` or `escalate`. Use `ack_message` for blockers and ordinary messages. Acknowledging a blocker keeps the task blocked. Requeue creates an opportunity to assign a fresh attempt.
@@ -104,9 +106,9 @@ See the [recovery flow](docs/architectur.md#recovery-and-competing-updates) and 
 Start only for a reviewer authorized to receive automated messages. Replace the example variable with the Coordinator's local thread UUID. For delegated work run a separate pass or loop with the Orchestrator's UUID for its inbox. Each dispatcher targets just one recipient.
 
 ```sh
-npm run status -- "$COORDINATOR_ID"
-npm run dispatch -- "$COORDINATOR_ID" --once
-npm run dispatch -- "$COORDINATOR_ID"
+pnpm run status "$COORDINATOR_ID"
+pnpm run dispatch "$COORDINATOR_ID" --once
+pnpm run dispatch "$COORDINATOR_ID"
 ```
 
 Choose either one pass or a foreground loop. The loop checks SQLite every two seconds. Stop it with Ctrl+C. No system service is installed. Worker inboxes are pull-only. Reminders contain no report text. Queued prompts appear as user input in Codex.
@@ -121,8 +123,8 @@ A registered Worker stopping during an unfinished running attempt produces an in
 
 ## Local development
 
-- `npm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.
-- `npm run call -- get_inbox '{}'` runs a fresh stdio MCP client from a Codex shell using its `CODEX_THREAD_ID`. It can diagnose a stale catalog and run tools, but cannot render a native chat card or prove which version an existing chat loaded.
-- `npm run typecheck` checks types. `npm run format` formats source and tests.
+- `pnpm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.
+- `pnpm run call get_inbox '{}'` runs a fresh stdio MCP client from a Codex shell using its `CODEX_THREAD_ID`. It can diagnose a stale catalog and run tools, but cannot render a native chat card or prove which version an existing chat loaded.
+- `pnpm run typecheck` checks types. `pnpm run format` formats source and tests.
 
 This is a trusted, single-user local setup. Pairing scopes normal operations. Local processes with the user's filesystem permissions can read the database. Avoid storing secrets in reports. Desktop thread creation and messaging stay under the user's control.

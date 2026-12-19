@@ -17,10 +17,10 @@ import {
 const [mode, requested, ...other] = process.argv.slice(2);
 const verify = mode === "--verify" && !requested;
 if (mode && !verify && (mode !== "--activate" || !requested || other.length))
-  throw Error("Use npm run connect or npm run activate -- BUILD_ID.");
+  throw Error("Use pnpm run connect or pnpm run activate BUILD_ID.");
 const previous = pinned();
 const id = verify ? previous : (requested ?? install(join(root, "dist")));
-if (!id) throw Error("No project release. Run npm run connect first.");
+if (!id) throw Error("No project release. Run pnpm run connect first.");
 const dir = releaseDir(id);
 checkRelease(dir, id);
 const node = "/opt/homebrew/bin/node";
@@ -101,4 +101,4 @@ if (!verify) {
 }
 console.log("Project pin:", id, "— verify get_server_info in the target chat.");
 if (previous && previous !== id)
-  console.log("Rollback: npm run activate --", previous);
+  console.log("Rollback: pnpm run activate", previous);

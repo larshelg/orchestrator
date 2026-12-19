@@ -10,7 +10,7 @@ The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and tw
 
 ## Start here in a fresh chat
 
-1. Run `npm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
+1. Run `pnpm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
 2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. At this checkpoint all three should equal `bf537b2cf946`, with `transport` set to `stdio` and `reloadRequired` false.
 3. If they differ, reconnect and check again before using the board. Our original Director chat still reported 1.1.0, build `731525543574`, with `reloadRequired` true after the upgrade. A passing shell probe cannot refresh that chat. See [pinned releases and Desktop reloads](findings.md#pinned-releases-and-desktop-reloads).
 4. To reproduce recovery, run the [disposable board test](stage-4-fixtures.md#installed-release) and the [in-app browser walkthrough](#in-app-browser-walkthrough). Neither needs an existing board identity, a dispatcher or a live Worker.

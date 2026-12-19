@@ -1,0 +1,177 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Store } from "../dist/store.js";
+
+// Restore the original CHECK and columns so upgrades run against the actual
+// legacy attempt shape, including populated foreign keys.
+const oldAttempts = `
+PRAGMA foreign_keys=OFF;
+DROP TRIGGER protect_recovery;
+DROP TRIGGER require_recovery_decision;
+DROP INDEX attempt_history;
+CREATE TABLE old_attempts(
+ id INTEGER PRIMARY KEY,task_id INTEGER NOT NULL REFERENCES tasks(id),
+ worker TEXT NOT NULL REFERENCES sessions(id),started_at INTEGER,ended_at INTEGER,
+ progress TEXT,outcome TEXT CHECK(outcome IN ('completed','failed','cancelled')),
+ evidence TEXT,summary TEXT);
+INSERT INTO old_attempts SELECT id,task_id,worker,started_at,ended_at,progress,outcome,evidence,summary FROM attempts;
+DROP TABLE attempts;
+ALTER TABLE old_attempts RENAME TO attempts;
+CREATE UNIQUE INDEX one_job_per_worker ON attempts(worker) WHERE ended_at IS NULL;
+`;
+
+// Build the legacy layout from a disposable direct board. Retain all six
+// populated tables, including a pending report and an unused pairing hash.
+test("schema 2 preserves direct assignments, reports and pairing across upgrade", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coordinator-upgrade-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "old.sqlite");
+  const seed = new Store(file);
+  seed.register("lead", undefined, "Lead");
+  const task = seed.create("lead", "Old task", "Test");
+  const { attemptId, pairingCode } = seed.assign(
+    "lead",
+    task.taskId,
+    "worker",
+    "Worker",
+  );
+  seed.claim("worker", attemptId);
+  const { messageId } = seed.finish(
+    "worker",
+    attemptId,
+    "completed",
+    "Ready",
+    "A passing check",
+  );
+  const before = seed.board("lead");
+  seed.db.close();
+  const legacy = new DatabaseSync(file);
+  legacy.exec(oldAttempts);
+  legacy.exec(`
+ PRAGMA foreign_keys=OFF;
+ DROP TRIGGER require_accepted_prerequisites;
+ DROP TABLE task_dependencies;
+ DROP TRIGGER require_reviewer;
+ DROP INDEX one_objective_per_orchestrator;
+ DROP INDEX objective_tasks;
+ ALTER TABLE tasks DROP COLUMN scope;
+ ALTER TABLE tasks DROP COLUMN orchestrator;
+ ALTER TABLE tasks DROP COLUMN objective_id;
+ ALTER TABLE tasks DROP COLUMN reviewer;
+ CREATE TABLE old_sessions (
+   id TEXT PRIMARY KEY, role TEXT NOT NULL CHECK(role IN ('coordinator','worker')),
+   owner TEXT NOT NULL REFERENCES sessions(id), label TEXT NOT NULL,
+   pairing_hash TEXT UNIQUE, last_seen INTEGER NOT NULL, busy_until INTEGER);
+ INSERT INTO old_sessions SELECT id,role,owner,label,pairing_hash,last_seen,busy_until FROM sessions;
+ DROP TABLE sessions;
+ ALTER TABLE old_sessions RENAME TO sessions;
+ PRAGMA user_version=2;`);
+  legacy.close();
+  const db = new Store(file);
+  t.after(() => db.db.close());
+  assert.equal(db.one("PRAGMA user_version").user_version, 5);
+  assert.equal(db.one("PRAGMA foreign_keys").foreign_keys, 1);
+  assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+  const after = db.board("lead");
+  assert.deepEqual({ ...after, asOf: before.asOf }, before);
+  assert.equal(db.register(undefined, pairingCode, "").supervisor, "lead");
+  db.acknowledge("lead", messageId, "accept", "Verified");
+  assert.equal(db.board("lead").tasks[0].state, "done");
+  db.delegate("lead", "Next", "Read only", "Check", "team", "Team");
+  assert.equal(db.board("lead").orchestrators.length, 1);
+});
+
+test("schema 3 retains a delegated queue, then enforces new links after reconnect", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coordinator-readiness-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "v3.sqlite");
+  const seed = new Store(file);
+  seed.register("lead", undefined, "Lead");
+  const obj = seed.delegate(
+    "lead",
+    "App",
+    "Read only",
+    "Checks",
+    "team",
+    "Team",
+  );
+  seed.claim("team", obj.attemptId);
+  const first = seed.create("team", "Client", "Checks").taskId;
+  const next = seed.create("team", "Integrate", "Checks").taskId;
+  const before = seed.board("lead");
+  seed.db.exec(oldAttempts);
+  seed.db.exec(
+    "DROP TRIGGER require_accepted_prerequisites; DROP TABLE task_dependencies; PRAGMA user_version=3;",
+  );
+  seed.db.close();
+
+  const migrated = new Store(file);
+  assert.equal(migrated.one("PRAGMA user_version").user_version, 5);
+  const after = migrated.board("lead");
+  assert.deepEqual({ ...after, asOf: before.asOf }, before);
+  migrated.setDependencies("team", next, [first]);
+  migrated.db.close();
+
+  const reopened = new Store(file);
+  t.after(() => reopened.db.close());
+  assert.deepEqual(reopened.board("team").readyTaskIds, [first]);
+  assert.throws(
+    () => reopened.assign("team", next, "worker", "Worker"),
+    /Client/,
+  );
+  assert.deepEqual(reopened.all("PRAGMA foreign_key_check"), []);
+});
+
+test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and recovery receipts after restart", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coordinator-recover-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "v4.sqlite");
+  const seed = new Store(file);
+  seed.register("lead", undefined, "Lead");
+  const { taskId } = seed.create("lead", "Build", "Check");
+  const integration = seed.create("lead", "Integrate", "Verify", [taskId]);
+  const { attemptId } = seed.assign("lead", taskId, "worker", "Worker");
+  seed.claim("worker", attemptId);
+  seed.progress("worker", attemptId, "Partial output");
+  seed.hook("worker", "turn", "Stop");
+  const before = seed.board("lead");
+  seed.db.exec(oldAttempts + "PRAGMA user_version=4;");
+  seed.db.close();
+  const upgraded = new Store(file);
+  assert.equal(upgraded.one("PRAGMA user_version").user_version, 5);
+  const after = upgraded.board("lead");
+  assert.deepEqual({ ...after, asOf: before.asOf }, before);
+  const { observedEventId } = upgraded.inspectAttempt("lead", attemptId);
+  const recovery = {
+    attemptId,
+    observedEventId,
+    workerStopped: true,
+    inspection: "Thread ended",
+    partialWork: "Checked diff",
+    sideEffects: "uncertain",
+  };
+  const result = upgraded.recoverAttempt("lead", recovery);
+  upgraded.db.close();
+  const reopened = new Store(file);
+  t.after(() => reopened.db.close());
+  assert.deepEqual(reopened.recoverAttempt("lead", recovery), result);
+  assert.equal(reopened.inbox("lead").length, 1);
+  reopened.resolveRecovery(
+    "lead",
+    result.messageId,
+    "requeue",
+    "Checked effects",
+    true,
+  );
+  assert.deepEqual(reopened.board("lead").readyTaskIds, [taskId]);
+  assert.throws(
+    () => reopened.assign("lead", integration.taskId, "other", "Other"),
+    /Waiting/,
+  );
+  assert.deepEqual(reopened.all("PRAGMA foreign_key_check"), []);
+  assert.equal(reopened.one("PRAGMA integrity_check").integrity_check, "ok");
+});

@@ -1,0 +1,80 @@
+# Director testing handoff
+
+Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. This handoff records the Stage 4 baseline and how to reproduce its checks.
+
+**Stage 4 checkpoint · 19 December 2026**
+
+Version 1.4.0 is active for new connections, and all 77 original records matched the backup.
+
+The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and two bundled offline views. [Supervised recovery](reports/stage-4.md) passed. [Stage 5](improvements.md#5-isolate-parallel-edits) is next and covers isolated edits using worktrees or separate directories. The record count below belongs to the upgrade snapshot. A later board may have grown.
+
+## Start here in a fresh chat
+
+1. Run `npm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
+2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. At this checkpoint all three should equal `bf537b2cf946`, with `transport` set to `stdio` and `reloadRequired` false.
+3. If they differ, reconnect and check again before using the board. Our original Director chat still reported 1.1.0, build `731525543574`, with `reloadRequired` true after the upgrade. A passing shell probe cannot refresh that chat. See [pinned releases and Desktop reloads](findings.md#pinned-releases-and-desktop-reloads).
+4. To reproduce recovery, run the [disposable board test](stage-4-fixtures.md#installed-release) and the [in-app browser walkthrough](#in-app-browser-walkthrough). Neither needs an existing board identity, a dispatcher or a live Worker.
+
+## What the Director did
+
+The Director is the development chat that built the software, set up tests and compared evidence. It has no production role or special SQLite permissions. In isolated fixtures the Director simulated every participant. In Desktop trials the Director observed independent chats and recorded where intervention was needed. See the [production architecture](architectur.md).
+
+| Test              | What we checked                                                                   | Result                                                                                                         |
+| ----------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Working copy      | `npm run typecheck` and `npm test`, which rebuilds `dist` and runs the test suite | 33 tests passed. All three role skills also passed validation.                                                 |
+| Migration         | Upgrade a copy, then compare the approved live upgrade with the same backup       | Schema 4 to 5. All original values preserved in both comparisons.                                              |
+| Installed release | Fresh stdio process per call against one temporary SQLite file                    | Replacement accepted, old result rejected, three deliveries acknowledged.                                      |
+| In-app browser    | Skybridge DevTools with seven synthetic tasks                                     | Filters, expanded evidence and refresh passed. No browser console errors observed.                             |
+| Native Desktop    | Separate live delegation trials in Stages 2 and 3A                                | Stage 3A confirmed the native panel. Stage 4 did not repeat native panel placement or interrupt a real Worker. |
+
+For regression details, [recovery tests](../test/recovery.test.mjs) distinguish silence, turn endings, blockers and failures. They cover resumed progress, retry limits, retained evidence and rollback. [Independent stdio clients](../test/stdio.test.mjs) race completion against recovery and compete for a replacement assignment. Only one operation may win each race. [Migration tests](../test/migration.test.mjs) cover schemas 2, 3 and 4 across reconnects.
+
+## How we proved the upgrade preserved the board
+
+The starting release was 1.3.0, build `9e7c93912a73`. The following records the authorized Stage 4 upgrade. Routine verification needs no activation or live migration.
+
+1. Resolve the board path using [database.ts](../src/database.ts). Check for a `COORDINATOR_DB` override and confirm the source schema with `PRAGMA user_version` before opening a migrating `Store`.
+2. Open the source read-only with `DatabaseSync`. Use `node:sqlite`'s `backup` in a private directory with umask `077` so committed changes in the write-ahead log are included. Keep `before.sqlite` untouched. Copy it to `rehearsal.sqlite`.
+3. Open only the rehearsal copy with the candidate `Store` from `dist/store.js`. For each table below, use `PRAGMA table_info` on the backup to select every original column in the same order from both databases. Compare all rows ordered by the first two columns. This includes both keys of each dependency and allows new schema columns.
+4. Require schema 5, `PRAGMA integrity_check` returning `ok`, zero rows from `PRAGMA foreign_key_check` and `board(id).viewer === id` for every Coordinator and Orchestrator. Investigate any mismatch before activation.
+5. After the rehearsal passed and activation was authorized, we ran `node scripts/connect.mjs && npm run verify` on the tested build. We opened the live board with the matching `Store` and repeated steps 3 and 4 against the original backup. No live assignments or messages changed.
+
+| Sessions | Tasks | Attempts | Messages | Deliveries | Events | Task dependencies |  Total |
+| -------: | ----: | -------: | -------: | ---------: | -----: | ----------------: | -----: |
+|       10 |     7 |        7 |        7 |          7 |     39 |                 0 | **77** |
+
+The private backup on this machine is `~/.local/share/coordinator/2204f91f75eb5874/board.sqlite.stage4-cfKz2f/before.sqlite`. Keep it outside the repository. Changing the build pin leaves the database schema in place. Before any rollback, account for later writes and check [rollback compatibility](findings.md#what-survives-rollback).
+
+## Installed build on a disposable board
+
+We ran [the installed release test](stage-4-fixtures.md#installed-release) with three random thread UUIDs and an explicit temporary `COORDINATOR_DB` on every process. [scripts/call.mjs](../scripts/call.mjs) and [scripts/local.mjs](../scripts/local.mjs) selected the project release. Each call reconnected, so SQLite had to preserve the state between processes.
+
+The first Worker saved progress. We passed a synthetic `Interrupt` event to `stop-hook` without installing hooks. The reviewer inspected the current revision and reported uncertain effects. The Coordinator reconciled the fixture, authorized one retry and assigned a replacement. The first Worker's late completion failed with `Superseded attempt.`
+
+We deliberately discarded the replacement's completion reply. `inspect_attempt` recovered the committed receipt and the Coordinator accepted that message once. The final `show_board` snapshot showed one done task, a completed attempt, an abandoned attempt retaining “Saved draft” and three acknowledged deliveries. On a real board, follow the [recovery procedure](../README.md#recover-interrupted-work) before confirming that writers have stopped.
+
+## In-app browser walkthrough
+
+1. [Start the isolated preview](stage-4-fixtures.md#skybridge-preview). We used a temporary copy of the working tree with a seeded in-memory HTTP store. The ordinary preview starts empty. The test used localhost only.
+2. Confirm `get_board` lists ready task IDs 2 and 6. The example prepares both at startup. In the original trial we checked `tools/list` on `/mcp` for 23 tools, called `show_board` and verified that `/assets/src/views/show-board.tsx` returned HTTP 200. We took **Run browser checks** (#2) from stopped to ready through MCP. We called `inspect_attempt`, supplied its revision and uncertain effects to `recover_attempt`, then called `resolve_recovery` with a reconciliation note to requeue the job.
+3. Open `http://localhost:3000/?tool=show_board` in the Codex in-app browser (`iab`), using the port printed by Skybridge. Choose `show_board` and **Run** in DevTools. Inspect the rendered board inside the preview iframe. With Computer Use, take a fresh `tab.playwright.domSnapshot()` and locate `iframe[title="html-preview"]` by frame and controls by their visible names.
+4. Expand the board and check the following results. After **Refresh board**, confirm the filter and expanded evidence survive.
+
+| Control                     | Expected observation                                                                                     |
+| --------------------------- | -------------------------------------------------------------------------------------------------------- |
+| All                         | 7 tasks. Ready 2, Inspect 3, Blocked 1, Failed 1.                                                        |
+| Inspect → Check deployment  | Held attempt, inspection findings, partial work, uncertain effects and pending recovery message.         |
+| Inspect → Check integration | Interrupted, with two recoveries remaining. The third Inspect item is the stale **Build client**.        |
+| Ready → Run browser checks  | Earlier abandoned attempt, acknowledgment and reconciliation note. **Update screenshots** is also ready. |
+
+5. Check `tab.dev.logs({ levels: ["error"] })`, close the temporary tab and stop the preview with Ctrl+C. Record any errors alongside the failing interaction.
+
+For a **native side panel** check, use the intended Desktop chat, verify its identity and call native `show_board`. Confirm the panel visually in that chat or inspect its `mcpapps` tab when available. A JSON snapshot or an `iab` preview alone cannot establish panel placement. See [accessing an existing board](findings.md#accessing-an-existing-board-from-another-chat) for pairing. Keep codes private.
+
+## Earlier live delegation trials
+
+Follow the [Director's live trial procedure](../.agents/skills/coordinator-director/SKILL.md#observe-a-live-desktop-trial) for future trials. The earlier scenario combined a verifiable greeting test with deliberately withheld board approval.
+
+- In [Stage 2](reports/stage-2.md), one reminder to the idle Coordinator covered two direct Worker reports. The Coordinator verified the greeting and acknowledged the approval blocker.
+- In [Stage 3A](reports/stage-3a.md), the Orchestrator received both Worker reports first. A second reminder went to the Coordinator only after the combined escalation arrived. All three messages were acknowledged. The workflow passed while release approval remained withheld.
+- [Stage 3B](reports/stage-3b.md) tested dependency ordering with isolated clients. It required no live chats or reminders.

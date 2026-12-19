@@ -1,0 +1,279 @@
+import { createHash } from "node:crypto";
+import { mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { DatabaseSync, type SQLInputValue } from "node:sqlite";
+import { fileURLToPath } from "node:url";
+
+// Keep the original checkout key (including its trailing separator) across releases.
+export const projectRoot = process.env.COORDINATOR_PROJECT_ROOT
+  ? resolve(process.env.COORDINATOR_PROJECT_ROOT) + sep
+  : fileURLToPath(new URL("../", import.meta.url));
+const projectKey = createHash("sha256")
+  .update(projectRoot)
+  .digest("hex")
+  .slice(0, 16);
+export const defaultPath =
+  process.env.COORDINATOR_DB ??
+  join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
+
+const schema = `
+CREATE TABLE sessions (
+  id TEXT PRIMARY KEY,
+  role TEXT NOT NULL CHECK (role IN ('coordinator','worker')),
+  owner TEXT NOT NULL REFERENCES sessions(id),
+  label TEXT NOT NULL,
+  pairing_hash TEXT UNIQUE,
+  last_seen INTEGER NOT NULL
+);
+CREATE TABLE tasks (
+  id INTEGER PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES sessions(id),
+  title TEXT NOT NULL,
+  criteria TEXT NOT NULL,
+  state TEXT NOT NULL CHECK(state IN ('queued','assigned','running','blocked','review','done','failed','cancelled')),
+  attempt_id INTEGER REFERENCES attempts(id),
+  updated_at INTEGER NOT NULL
+);
+CREATE TABLE attempts (
+  id INTEGER PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id),
+  worker TEXT NOT NULL REFERENCES sessions(id),
+  started_at INTEGER,
+  ended_at INTEGER,
+  progress TEXT,
+  outcome TEXT CHECK(outcome IN ('completed','failed','cancelled')),
+  evidence TEXT,
+  summary TEXT
+);
+CREATE UNIQUE INDEX one_job_per_worker ON attempts(worker) WHERE ended_at IS NULL;
+CREATE TABLE messages (
+  id INTEGER PRIMARY KEY,
+  sender TEXT NOT NULL REFERENCES sessions(id),
+  recipient TEXT NOT NULL REFERENCES sessions(id),
+  attempt_id INTEGER REFERENCES attempts(id),
+  kind TEXT NOT NULL,
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  acknowledged_at INTEGER,
+  decision TEXT,
+  note TEXT
+);
+CREATE UNIQUE INDEX terminal_report ON messages(attempt_id) WHERE kind IN ('completed','failed');
+CREATE INDEX inbox ON messages(recipient, acknowledged_at, id);
+CREATE TABLE deliveries (
+  message_id INTEGER PRIMARY KEY REFERENCES messages(id),
+  state TEXT NOT NULL CHECK(state IN ('pending','leased','awaiting_ack','acknowledged','needs_attention')),
+  tries INTEGER NOT NULL DEFAULT 0,
+  next_at INTEGER NOT NULL,
+  lease TEXT,
+  last_error TEXT
+);
+CREATE TABLE events (
+  id INTEGER PRIMARY KEY,
+  owner TEXT NOT NULL REFERENCES sessions(id),
+  task_id INTEGER REFERENCES tasks(id),
+  attempt_id INTEGER REFERENCES attempts(id),
+  kind TEXT NOT NULL,
+  detail TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  source TEXT UNIQUE
+);
+CREATE INDEX history ON events(owner, id);
+PRAGMA user_version = 1;
+`;
+
+// SQLite cannot widen the role CHECK in place. Keep session IDs and credentials
+// intact so every existing foreign key still points to the same thread.
+const delegation = `
+CREATE TABLE replacement_sessions (
+  id TEXT PRIMARY KEY,
+  role TEXT NOT NULL CHECK(role IN ('coordinator','orchestrator','worker')),
+  owner TEXT NOT NULL REFERENCES sessions(id),
+  label TEXT NOT NULL,
+  pairing_hash TEXT UNIQUE,
+  last_seen INTEGER NOT NULL,
+  busy_until INTEGER,
+  supervisor TEXT REFERENCES sessions(id),
+  CHECK ((role='coordinator' AND owner=id AND supervisor IS NULL) OR
+         (role!='coordinator' AND owner!=id AND supervisor IS NOT NULL AND supervisor!=id))
+);
+INSERT INTO replacement_sessions
+  SELECT id,role,owner,label,pairing_hash,last_seen,busy_until,
+    CASE WHEN role='worker' THEN owner END FROM sessions;
+DROP TABLE sessions;
+ALTER TABLE replacement_sessions RENAME TO sessions;
+ALTER TABLE tasks ADD COLUMN reviewer TEXT REFERENCES sessions(id);
+ALTER TABLE tasks ADD COLUMN objective_id INTEGER REFERENCES tasks(id);
+ALTER TABLE tasks ADD COLUMN orchestrator TEXT REFERENCES sessions(id);
+ALTER TABLE tasks ADD COLUMN scope TEXT;
+UPDATE tasks SET reviewer=owner;
+CREATE UNIQUE INDEX one_objective_per_orchestrator ON tasks(orchestrator);
+CREATE INDEX objective_tasks ON tasks(objective_id);
+CREATE TRIGGER require_reviewer BEFORE INSERT ON tasks WHEN NEW.reviewer IS NULL
+BEGIN SELECT RAISE(ABORT,'Missing reviewer. Reconnect Coordinator.'); END;
+PRAGMA user_version=3;
+`;
+
+const dependencies = `
+CREATE TABLE task_dependencies (
+  task_id INTEGER NOT NULL REFERENCES tasks(id),
+  prerequisite_id INTEGER NOT NULL REFERENCES tasks(id),
+  PRIMARY KEY(task_id,prerequisite_id),
+  CHECK(task_id <> prerequisite_id)
+) WITHOUT ROWID;
+CREATE INDEX dependent_tasks ON task_dependencies(prerequisite_id,task_id);
+
+-- Walk the proposed prerequisite's ancestors. UNION visits a shared ancestor once.
+CREATE TRIGGER validate_dependency BEFORE INSERT ON task_dependencies
+BEGIN
+  SELECT RAISE(ABORT,'A task cannot depend on itself.')
+    WHERE NEW.task_id=NEW.prerequisite_id;
+  SELECT RAISE(ABORT,'Prerequisite not found in this review scope.')
+    WHERE NOT EXISTS (
+      SELECT 1 FROM tasks t JOIN tasks p ON p.owner=t.owner
+      WHERE t.id=NEW.task_id AND p.id=NEW.prerequisite_id
+        AND t.state='queued' AND t.orchestrator IS NULL
+        AND (t.reviewer=t.owner OR p.objective_id=t.objective_id)
+    );
+  SELECT RAISE(ABORT,'Dependency cycle detected.') WHERE EXISTS (
+    WITH RECURSIVE ancestors(id) AS (
+      SELECT NEW.prerequisite_id
+      UNION
+      SELECT d.prerequisite_id FROM task_dependencies d JOIN ancestors a ON d.task_id=a.id
+    )
+    SELECT 1 FROM ancestors WHERE id=NEW.task_id
+  );
+END;
+
+-- Older, already-connected servers can still write to this file. Enforce the
+-- same gate even when their assignment code predates the dependency check.
+CREATE TRIGGER require_accepted_prerequisites BEFORE UPDATE OF state ON tasks
+WHEN NEW.state='assigned' AND EXISTS (
+  SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id
+  WHERE d.task_id=NEW.id AND p.state<>'done'
+)
+BEGIN SELECT RAISE(ABORT,'Waiting for prerequisite acceptance.'); END;
+PRAGMA user_version=4;
+`;
+
+// Widen the outcome constraint without changing any historical attempt IDs.
+const recovery = `
+CREATE TABLE replacement_attempts (
+  id INTEGER PRIMARY KEY,
+  task_id INTEGER NOT NULL REFERENCES tasks(id),
+  worker TEXT NOT NULL REFERENCES sessions(id),
+  started_at INTEGER,
+  ended_at INTEGER,
+  progress TEXT,
+  outcome TEXT CHECK(outcome IN ('completed','failed','cancelled','abandoned')),
+  evidence TEXT,
+  summary TEXT,
+  inspected_event_id INTEGER REFERENCES events(id),
+  side_effects TEXT CHECK(side_effects IN ('none','reconciled','uncertain')),
+  recovery_message_id INTEGER UNIQUE REFERENCES messages(id)
+);
+INSERT INTO replacement_attempts(id,task_id,worker,started_at,ended_at,progress,outcome,evidence,summary)
+  SELECT id,task_id,worker,started_at,ended_at,progress,outcome,evidence,summary FROM attempts;
+DROP TABLE attempts;
+ALTER TABLE replacement_attempts RENAME TO attempts;
+CREATE UNIQUE INDEX one_job_per_worker ON attempts(worker) WHERE ended_at IS NULL;
+CREATE UNIQUE INDEX one_attempt_per_task ON attempts(task_id) WHERE ended_at IS NULL;
+CREATE INDEX task_attempts ON attempts(task_id,id);
+CREATE INDEX attempt_history ON events(attempt_id,id);
+CREATE TRIGGER protect_recovery BEFORE UPDATE ON tasks
+WHEN OLD.state='blocked' AND OLD.attempt_id IS NULL AND EXISTS (
+  SELECT 1 FROM attempts a JOIN messages m ON m.id=a.recovery_message_id
+  WHERE a.task_id=OLD.id AND m.acknowledged_at IS NULL
+)
+BEGIN SELECT RAISE(ABORT,'Resolve the recovery hold first.'); END;
+CREATE TRIGGER require_recovery_decision BEFORE UPDATE OF acknowledged_at ON messages
+WHEN OLD.kind='recovery' AND NEW.acknowledged_at IS NOT NULL
+  AND coalesce(NEW.decision,'') NOT IN ('requeue','cancel')
+BEGIN SELECT RAISE(ABORT,'Use resolve_recovery for this decision.'); END;
+PRAGMA user_version=5;
+`;
+
+export class Database {
+  readonly db: DatabaseSync;
+  constructor(
+    path = defaultPath,
+    readonly now = Date.now,
+  ) {
+    if (path !== ":memory:") {
+      if (!isAbsolute(path))
+        throw new Error("Use an absolute COORDINATOR_DB path.");
+      mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+    }
+    this.db = new DatabaseSync(path);
+    this.db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
+    this.db.exec("PRAGMA journal_mode=WAL;");
+    // Disable enforcement only on this connection while rebuilding tables.
+    // Validate before commit under the same write lock.
+    this.db.exec("PRAGMA foreign_keys=OFF");
+    try {
+      this.transaction(() => {
+        const { user_version } = this.one<{ user_version: number }>(
+          "PRAGMA user_version",
+        )!;
+        if (user_version === 0) this.db.exec(schema);
+        if (user_version < 2)
+          this.db.exec(
+            "ALTER TABLE sessions ADD COLUMN busy_until INTEGER; PRAGMA user_version=2;",
+          );
+        if (user_version < 3) this.db.exec(delegation);
+        if (user_version < 4) this.db.exec(dependencies);
+        if (user_version < 5) {
+          this.db.exec(recovery);
+          if (this.one("PRAGMA foreign_key_check"))
+            throw new Error("Invalid references during Coordinator upgrade.");
+        } else if (user_version !== 5)
+          throw new Error("Unsupported Coordinator schema.");
+      });
+    } finally {
+      this.db.exec("PRAGMA foreign_keys=ON");
+    }
+  }
+
+  one<T>(query: string, ...args: SQLInputValue[]) {
+    return this.db.prepare(query).get(...args) as T | undefined;
+  }
+  all<T>(query: string, ...args: SQLInputValue[]) {
+    return this.db.prepare(query).all(...args) as T[];
+  }
+  run(query: string, ...args: SQLInputValue[]) {
+    return this.db.prepare(query).run(...args);
+  }
+  // Callbacks are synchronous. Never hold a write lock across a CLI or network call.
+  transaction<T>(fn: () => T, readOnly = false): T {
+    this.db.exec(readOnly ? "BEGIN" : "BEGIN IMMEDIATE");
+    try {
+      const value = fn();
+      this.db.exec("COMMIT");
+      return value;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
+  event(
+    owner: string,
+    task: number | null,
+    attempt: number | null,
+    kind: string,
+    detail: string,
+    source: string | null = null,
+  ) {
+    this.run(
+      "INSERT INTO events(owner,task_id,attempt_id,kind,detail,created_at,source) VALUES (?,?,?,?,?,?,?)",
+      owner,
+      task,
+      attempt,
+      kind,
+      detail,
+      this.now(),
+      source,
+    );
+  }
+}

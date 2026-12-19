@@ -1,0 +1,69 @@
+import { readFileSync, existsSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { z } from "zod";
+import { defaultPath } from "./database.js";
+import { dispatch } from "./dispatcher.js";
+import { Store } from "./store.js";
+
+const [command, threadId, option] = process.argv.slice(2);
+const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
+const uuid = z.uuid();
+async function main() {
+  if (command === "stop-hook") {
+    const input = JSON.parse(readFileSync(0, "utf8"));
+    if (
+      !["Stop", "Interrupt", "UserPromptSubmit"].includes(
+        input.hook_event_name,
+      ) ||
+      input.agent_id ||
+      !existsSync(defaultPath)
+    )
+      return;
+    const worker = uuid.parse(input.session_id);
+    const turn = z.string().min(1).max(128).parse(input.turn_id);
+    const db = new Store();
+    try {
+      db.hook(worker, turn, input.hook_event_name);
+    } finally {
+      db.db.close();
+    }
+    return;
+  }
+  if (
+    !["pair", "dispatch", "status"].includes(command) ||
+    !uuid.safeParse(id).success ||
+    (command === "dispatch" && !threadId)
+  ) {
+    throw new Error(
+      "Usage: node dist/cli.js pair|status|dispatch THREAD_UUID [--once]",
+    );
+  }
+  const db = new Store();
+  try {
+    if (command === "pair")
+      console.log(JSON.stringify(db.issuePairingCode(id, "Coordinator")));
+    if (command === "status")
+      console.log(JSON.stringify(db.board(id), null, 2));
+    if (command === "dispatch") {
+      if (option && option !== "--once")
+        throw new Error("Unknown dispatch option");
+      db.reviewer(id);
+      console.error("Watching reviewer", id);
+      do {
+        const result = await dispatch(db, id);
+        if (result.count) console.log(JSON.stringify(result));
+        if (option === "--once") {
+          if (result.error) process.exitCode = 1;
+          break;
+        }
+        await sleep(2000);
+      } while (true);
+    }
+  } finally {
+    db.db.close();
+  }
+}
+main().catch((error) => {
+  console.error(error.message);
+  process.exitCode = 1;
+});

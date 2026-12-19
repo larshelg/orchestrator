@@ -1,0 +1,41 @@
+# Coordinator
+
+Coordinator supervises independent local Codex Desktop threads. The [production architecture](docs/architectur.md) defines three roles. The Coordinator owns the user's objective, the Orchestrator manages execution and integration, and Workers submit evidence for individual assignments. Direct delegation remains available. The greeting remains a connection check.
+
+## Delegated objectives
+
+The Coordinator calls `delegate_objective` with a title, scope, acceptance criteria and a dedicated Orchestrator thread and label. The Orchestrator claims the objective and uses the existing task tools within that scope. Worker reports go to their assigned reviewer. Combined evidence or a blocking decision goes to the Coordinator on the objective attempt. Only the designated recipient can review or acknowledge a message.
+
+The board groups children under their objective alongside direct tasks. The owner can inspect every team. An Orchestrator sees its own objective and team. Each reviewer can retry its own failed deliveries. The dispatcher can target either reviewer by explicit thread ID.
+
+## Task readiness
+
+Supply hard prerequisites as stable task IDs in `create_task.prerequisiteIds`. The assigned reviewer can replace the complete list with `set_task_dependencies` while the task is queued. Reject missing, self, cyclic and out-of-scope references. An Orchestrator can link siblings within its objective. The Coordinator can make a direct integration task depend on work across the board.
+
+Queued tasks appear as Ready or Waiting. Show the remaining prerequisites with current states and keep the complete list in the details. A worker's completion report still needs acceptance. The assignment transaction checks every prerequisite is `done` before reserving a worker. The reviewer chooses among ready tasks and sends Desktop prompts. Soft dependencies stay in task instructions.
+
+## Supervised recovery
+
+The board distinguishes a stale assignment after 15 minutes, a stopped or interrupted turn, a worker blocker and a submitted failure. Signals prompt inspection only. `inspect_attempt` exposes the current revision and any committed report receipt, including after a lost response.
+
+Only the designated reviewer may call `recover_attempt` for an assigned or running worker after inspecting the thread and partial output and confirming the worker has stopped. A changed revision requires another inspection. Close the old attempt as abandoned, preserve its history and requeue the original task for a separate supervised assignment. Uncertain effects or more than two routine recoveries place the task on hold for the Coordinator. `resolve_recovery` records the decision before another assignment can begin. No board operation stops a Desktop chat or repeats an external action.
+
+## Conversation and view
+
+“Show board” opens **Coordinator Board** within the current Coordinator or Orchestrator’s review scope. It requests a fullscreen content tab beside the conversation and supports both thread and global entrypoints. The host controls placement. Inline presentations offer an Expand button. A visible fullscreen board reads `get_board` every 30 seconds without a model turn. Opening or refreshing preserves the viewer identity and task and delivery state.
+
+When the user asks to show the Coordinator greeting, the assistant calls one read-only tool with no arguments. The host displays a single inline view containing “Hello world”. The tool also returns the same greeting as text for clients without a view.
+
+## Scope
+
+Start Workers through the Desktop tools with user authorization. Use the local Skybridge MCP tools for registration, assignment, Worker updates and inbox review. Separate stdio processes share a project SQLite database. The optional local dispatcher queues fixed reminders for an explicitly selected reviewer. No public tunnel or hosted service is needed.
+
+## MCP view
+
+`show_greeting` takes `{}` and returns `{ "message": "Hello world" }` as structured content along with the plain text greeting. The view renders the message from that result.
+
+Codex launches the built server over stdio. The built MCP resource contains the React bundle and CSS so the sandbox can initialize without network access. Skybridge DevTools uses the development HTTP server with live reload.
+
+In this trusted project, `.codex/config.toml` selects a tested, versioned installation and an explicit tool list. Each installation includes the server, dependencies, CLI and both offline views. Upgrades retain the project's SQLite path and previous installations. `get_server_info` compares the running build with the project pin so a supervisor can detect stale connections after activation or rollback. Desktop owns the connection lifecycle.
+
+`show_board` shows tasks, current attempts, evidence, delivery states and history. Select a task to inspect it, refresh the snapshot or retry an exhausted delivery addressed to the viewer. Reading the board or inbox never acknowledges work. The designated reviewer can accept a successful result, request a new attempt or escalate. Optional Stop and Interrupt hooks flag Workers whose running attempts ended a turn without a report.

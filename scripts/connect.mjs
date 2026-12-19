@@ -1,0 +1,104 @@
+import { execFileSync } from "node:child_process";
+import { realpathSync, existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import {
+  root,
+  install,
+  pinned,
+  activate,
+  releaseDir,
+  checkRelease,
+} from "./installation.mjs";
+
+const [mode, requested, ...other] = process.argv.slice(2);
+const verify = mode === "--verify" && !requested;
+if (mode && !verify && (mode !== "--activate" || !requested || other.length))
+  throw Error("Use npm run connect or npm run activate -- BUILD_ID.");
+const previous = pinned();
+const id = verify ? previous : (requested ?? install(join(root, "dist")));
+if (!id) throw Error("No project release. Run npm run connect first.");
+const dir = releaseDir(id);
+checkRelease(dir, id);
+const node = "/opt/homebrew/bin/node";
+const command =
+  existsSync(node) && realpathSync(node) === realpathSync(process.execPath)
+    ? node
+    : process.execPath;
+
+// Verify the installed bytes and the reviewed allowlist before changing the project pin.
+const args = [join(dir, "desktop.mjs"), "--stdio"];
+const allowed = JSON.parse(readFileSync(join(dir, "tools.json"), "utf8"));
+function verifyConfig() {
+  const config = JSON.parse(
+    execFileSync("codex", ["mcp", "get", "coordinator", "--json"], {
+      cwd: root,
+      encoding: "utf8",
+    }),
+  );
+  const t = config.transport;
+  assert.ok(
+    config.enabled && t.type === "stdio",
+    "Coordinator must be enabled over stdio.",
+  );
+  assert.equal(realpathSync(t.command), realpathSync(command));
+  assert.deepEqual(
+    t.args,
+    args,
+    "Codex did not select the pinned release. Check project trust.",
+  );
+  assert.equal(t.env.COORDINATOR_BUILD, id);
+  assert.equal(t.env.COORDINATOR_PROJECT_ROOT, root);
+  assert.equal(t.env.NODE_ENV, "production");
+  assert.deepEqual(config.enabled_tools, allowed);
+  assert.ok(!config.disabled_tools?.some((name) => allowed.includes(name)));
+  return t;
+}
+const effective = verify ? verifyConfig() : undefined;
+const client = new Client({ name: "coordinator-install", version: "1" });
+try {
+  await client.connect(
+    new StdioClientTransport({
+      command: effective?.command ?? command,
+      args,
+      cwd: tmpdir(),
+      env: {
+        NODE_ENV: "production",
+        SKYBRIDGE_TELEMETRY_DISABLED: "1",
+        ...effective?.env,
+        COORDINATOR_DB: ":memory:",
+      },
+    }),
+  );
+  const { tools } = await client.listTools();
+  assert.deepEqual(
+    tools.map((t) => t.name).sort(),
+    allowed,
+    "Review scripts/tools.json when changing the MCP tool set.",
+  );
+  const info = await client.callTool({
+    name: "get_server_info",
+    arguments: {},
+  });
+  assert.equal(info.structuredContent?.loadedBuild, id);
+  assert.equal(info.structuredContent.reloadRequired, false);
+  if (verify) assert.equal(info.structuredContent.configuredBuild, id);
+  for (const name of ["show_board", "show_greeting"]) {
+    const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
+    const { contents } = await client.readResource({ uri });
+    assert.match(contents[0].text, /<script type="module">/);
+  }
+  console.log("Verified", tools.length, "tools and both offline views.");
+} finally {
+  await client.close();
+}
+if (!verify) {
+  activate(id, command);
+  verifyConfig();
+}
+console.log("Project pin:", id, "— verify get_server_info in the target chat.");
+if (previous && previous !== id)
+  console.log("Rollback: npm run activate --", previous);

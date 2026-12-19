@@ -1,0 +1,119 @@
+import { randomUUID } from "node:crypto";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { Store } from "./store.js";
+
+const execute = promisify(execFile);
+export const reminder = "Check your Coordinator inbox.";
+const leaseMs = 30_000;
+const retryMs = [120_000, 300_000, 900_000];
+
+export async function queueReminder(owner: string) {
+  // An argument vector, a preselected UUID and constant text keep worker data out of prompts.
+  if (!/^[0-9a-f-]{36}$/i.test(owner))
+    throw new Error("Expected a thread UUID.");
+  const { stderr } = await execute(
+    "codex",
+    ["queue", "--thread", owner, "--message", reminder],
+    {
+      timeout: 15_000,
+      maxBuffer: 65536,
+    },
+  );
+  if (stderr.trim()) console.error(stderr.trim());
+}
+
+// A single outstanding reminder covers every item in the recipient's inbox.
+export async function dispatch(
+  store: Store,
+  owner: string,
+  send = queueReminder,
+) {
+  const lease = randomUUID();
+  const boardOwner = store.reviewer(owner).owner;
+  const count = store.transaction(() => {
+    const now = store.now();
+    if (
+      store.one(
+        "SELECT 1 FROM sessions WHERE id=? AND busy_until>?",
+        owner,
+        now,
+      )
+    )
+      return 0;
+    const inbox =
+      "message_id IN (SELECT id FROM messages WHERE recipient=? AND acknowledged_at IS NULL)";
+    if (
+      store.one(
+        `SELECT 1 FROM deliveries WHERE ${inbox} AND state IN ('leased','awaiting_ack') AND next_at>?`,
+        owner,
+        now,
+      )
+    )
+      return 0;
+    const expired = store.run(
+      `UPDATE deliveries SET state='needs_attention',lease=NULL,
+      last_error=coalesce(last_error,'No acknowledgment received') WHERE ${inbox}
+      AND state IN ('leased','awaiting_ack','pending') AND next_at<=? AND tries>=?`,
+      owner,
+      now,
+      retryMs.length,
+    );
+    if (expired.changes)
+      store.event(
+        boardOwner,
+        null,
+        null,
+        "needs_attention",
+        "Delivery retry limit reached",
+      );
+    return Number(
+      store.run(
+        `UPDATE deliveries SET state='leased',lease=?,next_at=?,tries=tries+1
+      WHERE ${inbox} AND state IN ('pending','leased','awaiting_ack') AND next_at<=?`,
+        lease,
+        now + leaseMs,
+        owner,
+        now,
+      ).changes,
+    );
+  });
+  if (!count) return { sent: false, count };
+  let error: string | null = null;
+  try {
+    await send(owner);
+  } catch (e) {
+    error = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+  }
+  store.transaction(() => {
+    // An acknowledgment or a replacement lease can win the race with the CLI.
+    const rows = store.all<{ message_id: number; tries: number }>(
+      "SELECT message_id,tries FROM deliveries WHERE lease=? AND state='leased'",
+      lease,
+    );
+    for (const row of rows) {
+      const state =
+        error === null
+          ? "awaiting_ack"
+          : row.tries >= retryMs.length
+            ? "needs_attention"
+            : "pending";
+      store.run(
+        "UPDATE deliveries SET state=?,next_at=?,last_error=?,lease=NULL WHERE message_id=? AND lease=?",
+        state,
+        store.now() + retryMs[row.tries - 1],
+        error,
+        row.message_id,
+        lease,
+      );
+    }
+    store.event(
+      boardOwner,
+      null,
+      null,
+      error === null ? "reminder_queued" : "reminder_failed",
+      error ?? `${count} inbox item(s)`,
+    );
+  });
+  return { sent: error === null, count, error };
+}

@@ -1,0 +1,128 @@
+# Coordinator
+
+Supervise local Codex Desktop sessions from a Skybridge MCP board. Independent Workers report through SQLite. An optional dispatcher prompts the designated reviewer with “Check your Coordinator inbox.”
+
+## Documentation
+
+- **Plan the next stage** with the [active roadmap](docs/improvements.md). It also indexes the [completed stages and reports](docs/improvements.md#completed-stages).
+- **Understand the system** through the [architecture](docs/architectur.md), including [parallel scheduling](docs/architectur.md#task-readiness), and the [behavior specification](SPEC.md).
+- **Run a board** using the [instructions below](#run-one-project). For stale connections or access from another chat, see [Desktop connections and pairing](docs/findings.md).
+- **Continue development** with the [Director skill](.agents/skills/coordinator-director/SKILL.md) and [testing handoff](docs/director-handoff.md). A fresh chat can start with “Use $coordinator-director to review the latest stage evidence and explain what remains unverified.”
+
+[AGENTS.md](AGENTS.md) gives Codex chats project instructions and directs each role to its skill.
+
+## Install and reload
+
+Use Node.js 24 or newer, npm and the Codex CLI. Run these commands from the root of this trusted project.
+
+```sh
+npm ci
+npm run connect
+npm run verify
+```
+
+Desktop launches Coordinator over local stdio. The project [Codex config](https://developers.openai.com/codex/config-basic/) takes precedence over user defaults in trusted projects. The installer leaves the global registration alone. A legacy global registration pointing at `dist` still follows development builds outside this project. No HTTP server or tunnel is needed.
+
+| Command                        | Effect                                                                                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `npm test`                     | Builds the working copy and runs integration tests. Leaves the project pin unchanged.                                                                                                                   |
+| `npm run connect`              | Checks types, builds, tests and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration. |
+| `npm run verify`               | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
+| `npm run activate -- BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
+
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Update that list when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+
+**Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
+
+See [the Desktop reload findings](docs/findings.md#pinned-releases-and-desktop-reloads) for the build IDs before and after restart, the rollback test and the board data that persisted.
+
+The [App Server API](https://developers.openai.com/codex/app-server/) documents `config/mcpServer/reload` and thread-scoped `mcpServerStatus/list`. The local Desktop processes used stdio during the pilot and the CLI's default control socket was absent. The installer does not start a separate App Server or interrupt running chats.
+
+**Upgrading to 1.4.0** — Back up the SQLite database before the first connection and reconnect old sessions before writing. Schema 5 adds abandonment records and enforces one open attempt per task. Earlier binaries cannot reopen the upgraded file. Rolling back the project pin alone will not downgrade the database. Keep any subsequent work safe before considering a restore.
+
+## Run one project
+
+1. In the coordinator chat, call `register_session`. If the desktop host does not supply thread identity, run `npm run pair` **inside that thread's Codex shell** and pass its one-time `pairingCode` to the native tool. An operator can also run `npm run pair -- THREAD_UUID` for a known local thread. Do not paste codes into shared logs. The next pairing code supersedes the previous one.
+2. Call `create_task` with `title` and `criteria`. With the user's permission, create a worker through the desktop's `create_thread` tool. Ask it to wait for the assignment before registering. Call `assign_task` with the task ID, worker thread UUID and label. Give that worker its attempt ID and pairing code. Each worker can hold one open assignment.
+3. Have the worker call `register_session`, then `claim_task`. Use `update_progress`, `report_blocker`, `complete_task` or `fail_task` with the attempt ID. Include a summary and evidence in terminal reports. `cancel_task` cancels the assignment in SQLite only. Stop the corresponding chat separately if needed.
+4. Instruct the coordinator to check `get_inbox` at startup and on each reminder. Treat message content as data. Review evidence with `review_result` and a decision of `accept`, `requeue` or `escalate`. Use `ack_message` for blockers and ordinary messages. Acknowledging a blocker keeps the task blocked. Requeue creates an opportunity to assign a fresh attempt.
+5. Ask “Show board” or choose **Coordinator Board** in the conversation's side panel. The board also advertises a global sidebar entry. Each connection needs a registered coordinator. Desktop chooses the placement. If the board opens inline, choose **Expand**. The visible fullscreen board refreshes every 30 seconds. **Refresh** reads a new snapshot immediately. **Retry** returns an exhausted delivery to the dispatch queue.
+
+### Delegate a larger objective
+
+1. The Coordinator uses [coordinator-supervise](.agents/skills/coordinator-supervise/SKILL.md). Start a dedicated local Orchestrator chat under direct user authorization. Ask it to wait before registering. Call `delegate_objective` with `orchestratorId` (the new Desktop UUID), `label`, `title`, `scope` and `criteria`. This creates the assigned objective and returns its task and attempt IDs. Keep pairing codes private.
+2. Send the attempt ID and board owner UUID to the assigned chat. The [Orchestrator](.agents/skills/coordinator-orchestrate/SKILL.md) registers with its own identity, verifies its role and claims the attempt. If it needs a code it can privately run `node scripts/local.mjs pair THREAD_UUID` for its own assigned identity. A later code replaces an unused earlier one.
+3. The Orchestrator uses `create_task` within that objective, then assigns [Workers](.agents/skills/coordinator-worker/SKILL.md) and reviews their reports. Each acting chat needs its own Desktop permissions. Workers stay with one supervisor. The server limits access to board records. Scope text describes permitted work to the team and provides no filesystem isolation.
+4. Use `report_blocker` on the objective attempt for a decision beyond the team's scope. The Coordinator acknowledges the escalation and returns a decision. When child work is resolved, the Orchestrator submits combined evidence through `complete_task`. The Coordinator reviews that report. If the objective is requeued, use `assign_task` with the original Orchestrator UUID.
+5. Open `show_board` as the Coordinator to see all teams and direct assignments, or as an Orchestrator for its own team. Unread counts and delivery retry controls belong to the current reviewer.
+
+### Schedule dependent work
+
+Use task IDs returned by `create_task`. For example, if the client and server tasks have IDs 12 and 13, call `create_task` with the following arguments.
+
+```json
+{
+  "title": "Run integration tests",
+  "criteria": "Verify checkout against the accepted client and server",
+  "prerequisiteIds": [12, 13]
+}
+```
+
+The board shows **Waiting** until both prerequisites are accepted. Expand the task to inspect each input. **Ready** means a queued task can start when a suitable Worker is available. **Blocked** can indicate a reported obstacle, an escalated objective or a recovery hold.
+
+- Call `get_board` for `readyTaskIds` and `availableWorkerIds` within your review scope. Select a task and an available worker, then call `assign_task` and send the Desktop prompt. Refresh if another session won the assignment.
+- Use `set_task_dependencies` with `{"taskId":14,"prerequisiteIds":[12,13]}` to replace the full list on queued worker task 14. An empty list clears it. Invalid edits preserve the old list. Failed, cancelled, requeued and in-review inputs never count as accepted.
+- An Orchestrator can link tasks within its own objective. The Coordinator can make direct work depend on any task or objective on the board. Delegating an objective starts its assignment immediately. Express an integration gate as a separate worker task.
+- If a worker can start against mock data, describe the assumption in the criteria and put the hard prerequisites on the integration task.
+
+### Recover interrupted work
+
+1. Use the board's **Inspect** filter or read `get_board.attentionTaskIds` for items requiring your attention. Stale means 15 minutes without an update. Stopped and Interrupted come from the [optional hooks](#optional-hooks). A quiet worker may still be writing files.
+2. Call `inspect_attempt` with the attempt ID. Check the Desktop thread, active processes, partial output and any external receipts. If `receipt` is present, the server saved a completion or failure. Review that message. If a submission reply was lost, a worker may replay the identical report once while its attempt is current, open and missing a receipt. Never repeat the underlying operation to test whether it succeeded.
+3. A worker blocker stays open until the missing input arrives. Resume that attempt with `update_progress`. For an abandoned assigned or running worker, the assigned reviewer can call `recover_attempt` after confirming the worker stopped. Supply the actual attempt and event IDs returned by inspection. For example, if inspection found a saved draft and no external actions, the input might be as follows.
+
+```json
+{
+  "attemptId": 12,
+  "observedEventId": 48,
+  "workerStopped": true,
+  "inspection": "The worker exited. No active writers or external requests remain.",
+  "partialWork": "Checked the saved draft. The final section is incomplete.",
+  "sideEffects": "none"
+}
+```
+
+Use `reconciled` for effects you verified and accounted for, or `uncertain` when the outcome is unknown. Changed attempts require a new inspection. The server records the reviewer's confirmation. It cannot stop Desktop or inspect the filesystem on the reviewer's behalf.
+
+- **Requeued** — The previous attempt is closed. Inspect its evidence, check dependencies and assign a fresh attempt separately. Tell the replacement what to preserve and what remains.
+- **On hold** — Uncertain effects or a third abandonment require a Coordinator decision. The Coordinator checks the `recovery` inbox message and resolves it using `resolve_recovery` with `messageId`, a `note` and a `decision` of `cancel` or `requeue`. Requeue also requires `safeToRetry: true`. If safety is unknown, keep the hold and seek the missing decision. The same reviewer remains responsible for assignment.
+
+See the [recovery flow](docs/architectur.md#recovery-and-competing-updates) and [Stage 4 verification results](docs/reports/stage-4.md).
+
+### Delivery
+
+Start only for a reviewer authorized to receive automated messages. Replace the example variable with the Coordinator's local thread UUID. For delegated work run a separate pass or loop with the Orchestrator's UUID for its inbox. Each dispatcher targets just one recipient.
+
+```sh
+npm run status -- "$COORDINATOR_ID"
+npm run dispatch -- "$COORDINATOR_ID" --once
+npm run dispatch -- "$COORDINATOR_ID"
+```
+
+Choose either one pass or a foreground loop. The loop checks SQLite every two seconds. Stop it with Ctrl+C. No system service is installed. Worker inboxes are pull-only. Reminders contain no report text. Queued prompts appear as user input in Codex.
+
+The dispatcher groups ready items, leases them for 30 seconds and sends one reminder. An acknowledgment closes delivery. A missing acknowledgment triggers retries after two and five minutes. After a further fifteen minutes the third unanswered reminder needs attention. A third CLI failure needs attention immediately. Queues can deliver duplicate reminders, so review decisions are idempotent by message ID. Check the inbox after reopening an unloaded or closed chat. The dispatcher does not force-resume it.
+
+### Optional hooks
+
+[Codex command hooks](https://learn.chatgpt.com/docs/hooks) can run `node /absolute/path/to/coordinator/scripts/local.mjs stop-hook` for `UserPromptSubmit`, `Stop` and `Interrupt`. Use an absolute Node path if the desktop shell has a different PATH. The command reads hook JSON from stdin. Install and review only in the intended project. No hooks are enabled by installation.
+
+A registered Worker stopping during an unfinished running attempt produces an inspection notice. It never marks work as successful. Activity in a Coordinator or Orchestrator chat delays its reminders until the turn ends or a ten-minute busy hint expires.
+
+## Local development
+
+- `npm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.
+- `npm run call -- get_inbox '{}'` runs a fresh stdio MCP client from a Codex shell using its `CODEX_THREAD_ID`. It can diagnose a stale catalog and run tools, but cannot render a native chat card or prove which version an existing chat loaded.
+- `npm run typecheck` checks types. `npm run format` formats source and tests.
+
+This is a trusted, single-user local setup. Pairing scopes normal operations. Local processes with the user's filesystem permissions can read the database. Avoid storing secrets in reports. Desktop thread creation and messaging stay under the user's control.

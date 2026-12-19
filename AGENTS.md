@@ -29,7 +29,7 @@ For **“Check your Coordinator inbox”**, use the current reviewer's skill. Re
 
 Run commands from the project root with Node.js 24 or newer.
 
-- **Code changes** — Add or update relevant tests in `test/`. Run `pnpm run typecheck` and `pnpm test`. The test command rebuilds `dist/` and leaves the selected release unchanged.
+- **Code changes** — Add or update relevant tests in `test/`. Run `pnpm check` for Biome lint and formatting checks, TypeScript, the build and tests. This rebuilds `dist/` and leaves the selected release unchanged. Use `pnpm exec biome format --write <paths>` to format only the files you own.
 - **Installed build** — `pnpm run verify` probes a fresh connection with an in-memory database. Check native `get_server_info` in the target chat to verify its loaded build.
 - **Live data** — Use [disposable fixtures](docs/stage-4-fixtures.md) for simulations. Point every participating process at the same temporary `COORDINATOR_DB`. Keep activation, live migrations and reminders within the authorized scope. Even `status` can open a migrating store. Back up SQLite and rehearse on a copy before connecting a schema-changing build to live data.
 - **Documentation** — Check changed links and diagrams. Keep setup instructions in [README.md](README.md). Record stage evidence in [reports](docs/reports/) and link it from the roadmap. Distinguish verified outcomes from untested behavior.

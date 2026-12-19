@@ -13,7 +13,7 @@ export const inlineView: McpTypedMiddlewareFn<"resources/read"> = async (
   )?.[1];
   if (process.env.NODE_ENV === "production" && name && view && "text" in view) {
     view.text = await readFile(
-      new URL("./assets/" + name, import.meta.url),
+      new URL(`./assets/${name}`, import.meta.url),
       "utf8",
     );
     view._meta = {

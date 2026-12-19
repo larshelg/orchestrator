@@ -213,9 +213,11 @@ export class Database {
     this.db.exec("PRAGMA foreign_keys=OFF");
     try {
       this.transaction(() => {
-        const { user_version } = this.one<{ user_version: number }>(
+        const version = this.one<{ user_version: number }>(
           "PRAGMA user_version",
-        )!;
+        );
+        if (!version) throw new Error("Missing SQLite schema version.");
+        const { user_version } = version;
         if (user_version === 0) this.db.exec(schema);
         if (user_version < 2)
           this.db.exec(

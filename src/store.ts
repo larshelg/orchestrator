@@ -198,7 +198,7 @@ export class Store extends Database {
         this.now(),
         id,
       );
-      return this.session(id)!;
+      return requireValue(this.session(id), "Registration failed.");
     });
   }
 
@@ -382,9 +382,10 @@ export class Store extends Database {
       ),
       "Assignment not found for this worker.",
     );
-    const task = this.task(this.session(worker)!.owner, attempt.task_id);
+    const session = requireValue(this.session(worker), "Unknown session.");
+    const task = this.task(session.owner, attempt.task_id);
     if (task.attempt_id !== attemptId) throw new Error("Superseded attempt.");
-    return { task, attempt };
+    return { task, attempt, session };
   }
 
   private lastActivity(id: number) {
@@ -490,10 +491,13 @@ export class Store extends Database {
       if (this.lastActivity(attemptId)?.id !== observedEventId)
         throw Error("Attempt changed. Inspect again before recovery.");
 
-      const prior = this.one<{ n: number }>(
-        "SELECT count(*) n FROM attempts WHERE task_id=? AND outcome='abandoned'",
-        task.id,
-      )!.n;
+      const prior = requireValue(
+        this.one<{ n: number }>(
+          "SELECT count(*) n FROM attempts WHERE task_id=? AND outcome='abandoned'",
+          task.id,
+        ),
+        "Missing recovery count.",
+      ).n;
       const reason =
         sideEffects === "uncertain"
           ? "Uncertain side effects"
@@ -584,7 +588,7 @@ export class Store extends Database {
       this.transition(
         { ...task, attempt_id: attempt.id },
         decision === "cancel" ? "cancelled" : "queued",
-        "recovery_" + decision,
+        `recovery_${decision}`,
         note,
       );
       return result;
@@ -593,11 +597,11 @@ export class Store extends Database {
 
   claim(worker: string, id: number) {
     return this.transaction(() => {
-      const { task } = this.work(worker, id);
+      const { task, session } = this.work(worker, id);
       if (task.state !== "assigned")
         throw new Error("Attempt is no longer available to claim.");
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
-      this.transition(task, "running", "claimed", this.session(worker)!.label);
+      this.transition(task, "running", "claimed", session.label);
       return {
         taskId: task.id,
         attemptId: id,
@@ -741,11 +745,14 @@ export class Store extends Database {
           attempt.summary === summary &&
           attempt.evidence === evidence
         ) {
-          return this.one<{ messageId: number }>(
-            "SELECT id AS messageId FROM messages WHERE attempt_id=? AND kind=?",
-            id,
-            outcome,
-          )!;
+          return requireValue(
+            this.one<{ messageId: number }>(
+              "SELECT id AS messageId FROM messages WHERE attempt_id=? AND kind=?",
+              id,
+              outcome,
+            ),
+            "Report receipt not found.",
+          );
         }
         throw new Error("Conflicting or cancelled report.");
       }
@@ -840,7 +847,7 @@ export class Store extends Database {
           throw new Error("Already acknowledged with a different decision.");
         return { messageId: id, decision };
       }
-      const session = this.session(actor)!;
+      const session = requireValue(this.session(actor), "Unknown session.");
       if (terminal(msg.kind)) {
         this.reviewer(actor);
         if (msg.sender === actor) throw Error("Cannot review your own report.");
@@ -854,7 +861,7 @@ export class Store extends Database {
         const task = requireValue(
           this.one<Task>(
             "SELECT * FROM tasks WHERE attempt_id=? AND reviewer=? AND owner=?",
-            msg.attempt_id!,
+            msg.attempt_id,
             actor,
             session.owner,
           ),
@@ -936,7 +943,7 @@ export class Store extends Database {
         return;
       }
       if (kind === "UserPromptSubmit") return;
-      const source = worker + "/" + turn;
+      const source = `${worker}/${turn}`;
       if (this.one("SELECT id FROM events WHERE source=?", source)) return;
       const a = this.one<Attempt>(
         "SELECT * FROM attempts WHERE worker=? AND ended_at IS NULL AND started_at IS NOT NULL",

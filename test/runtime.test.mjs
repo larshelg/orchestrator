@@ -29,15 +29,12 @@ test("an open server detects a later build, then a fresh import clears the warni
     writeFileSync("build-id.txt","next");
     const stale=runtimeInfo();
     const reloaded=(await import("./runtime.mjs?v=2")).runtimeInfo();
-    console.log(JSON.stringify([first,stale,reloaded]));
+    console.log(JSON.stringify([first,stale,reloaded].map(s => s.reloadRequired)));
   `,
     ],
     { cwd: dir, env: { NODE_ENV: "production" }, encoding: "utf8" },
   );
-  assert.deepEqual(
-    JSON.parse(versions).map((s) => s.reloadRequired),
-    [false, true, false],
-  );
+  assert.deepEqual(JSON.parse(versions), [false, true, false]);
 });
 
 test("hook CLI ignores unrelated threads and turns worker stops into inspection notices", (t) => {
@@ -50,15 +47,27 @@ test("hook CLI ignores unrelated threads and turns worker stops into inspection 
   const { taskId } = store.create(owner, "Test", "Check");
   const { attemptId } = store.assign(owner, taskId, worker, "Worker");
   store.claim(worker, attemptId);
-  const fire = (id, kind) =>
+  const sendHook = (payload) =>
     execFileSync(process.execPath, [resolve("dist/cli.js"), "stop-hook"], {
-      input: JSON.stringify({
-        hook_event_name: kind,
-        session_id: id,
-        turn_id: "example",
-      }),
+      input: JSON.stringify(payload),
       env: { COORDINATOR_DB: dbPath },
+      stdio: "pipe",
     });
+  const fire = (id, kind) =>
+    sendHook({ hook_event_name: kind, session_id: id, turn_id: "example" });
+  sendHook(null);
+  sendHook({ hook_event_name: "Other" });
+  sendHook({
+    hook_event_name: "Stop",
+    agent_id: "nested",
+    session_id: worker,
+    turn_id: "nested",
+  });
+  assert.throws(
+    () => sendHook({ hook_event_name: "Stop", session_id: worker }),
+    /Invalid input/,
+  );
+  assert.equal(store.inbox(owner).length, 0);
   fire(randomUUID(), "Stop");
   fire(owner, "UserPromptSubmit");
   assert.ok(

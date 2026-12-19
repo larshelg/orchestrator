@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { Store } from "./store.js";
+import type { Store } from "./store.js";
 
 const execute = promisify(execFile);
 export const reminder = "Check your Coordinator inbox.";

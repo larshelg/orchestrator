@@ -10,15 +10,13 @@ const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
   if (command === "stop-hook") {
-    const input = JSON.parse(readFileSync(0, "utf8"));
-    if (
-      !["Stop", "Interrupt", "UserPromptSubmit"].includes(
-        input.hook_event_name,
-      ) ||
-      input.agent_id ||
-      !existsSync(defaultPath)
-    )
-      return;
+    const hook = z
+      .looseObject({
+        hook_event_name: z.enum(["Stop", "Interrupt", "UserPromptSubmit"]),
+      })
+      .safeParse(JSON.parse(readFileSync(0, "utf8")));
+    if (!hook.success || hook.data.agent_id || !existsSync(defaultPath)) return;
+    const input = hook.data;
     const worker = uuid.parse(input.session_id);
     const turn = z.string().min(1).max(128).parse(input.turn_id);
     const db = new Store();
@@ -49,7 +47,7 @@ async function main() {
         throw new Error("Unknown dispatch option");
       db.reviewer(id);
       console.error("Watching reviewer", id);
-      do {
+      for (;;) {
         const result = await dispatch(db, id);
         if (result.count) console.log(JSON.stringify(result));
         if (option === "--once") {
@@ -57,13 +55,13 @@ async function main() {
           break;
         }
         await sleep(2000);
-      } while (true);
+      }
     }
   } finally {
     db.db.close();
   }
 }
-main().catch((error) => {
-  console.error(error.message);
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
 });

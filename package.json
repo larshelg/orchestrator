@@ -11,15 +11,17 @@
     "build": "skybridge build && node scripts/bundle-views.mjs",
     "start": "skybridge start",
     "test": "pnpm run build && node --test",
+    "lint": "biome lint .",
+    "format": "biome format --write .",
+    "check": "pnpm lint && biome format . && pnpm run typecheck && pnpm test",
     "typecheck": "tsc --noEmit",
     "pair": "node scripts/local.mjs pair",
     "dispatch": "node scripts/local.mjs dispatch",
     "status": "node scripts/local.mjs status",
     "call": "node scripts/call.mjs",
-    "connect": "pnpm run typecheck && pnpm test && node scripts/connect.mjs",
+    "connect": "pnpm check && node scripts/connect.mjs",
     "verify": "node scripts/connect.mjs --verify",
-    "activate": "node scripts/connect.mjs --activate",
-    "format": "prettier --write src scripts test"
+    "activate": "node scripts/connect.mjs --activate"
   },
   "dependencies": {
     "@modelcontextprotocol/client": "^2.6.0",
@@ -31,13 +33,13 @@
     "zod": "^4.4.3"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.6.11",
     "@skybridge/devtools": "^2.1.3",
     "@skybridge/vite-plugin": "^2.1.3",
     "@types/node": "^24.13.3",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "esbuild": "^0.28.2",
-    "prettier": "^3.9.6",
     "tsx": "^4.23.1",
     "typescript": "^6.0.3"
   },

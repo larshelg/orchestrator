@@ -21,14 +21,15 @@ pnpm run connect
 pnpm run verify
 ```
 
-For a development worktree, run `pnpm install --frozen-lockfile` in its root, then `pnpm run typecheck` and `pnpm test`. Each checkout gets its own `node_modules` and build output. Once the shared pnpm store contains the required packages, you can add `--offline` to the install command. Keep `pnpm run connect` in the checkout that manages Desktop. Other checkout paths can select a different board by default.
+For a development worktree, run `pnpm install --frozen-lockfile` in its root, then `pnpm check`. Each checkout gets its own `node_modules` and build output. Once the shared pnpm store contains the required packages, you can add `--offline` to the install command. Keep `pnpm run connect` in the checkout that manages Desktop. Other checkout paths can select a different board by default.
 
 Desktop launches Coordinator over local stdio. The project [Codex config](https://developers.openai.com/codex/config-basic/) takes precedence over user defaults in trusted projects. The installer leaves the global registration alone. A legacy global registration pointing at `dist` still follows development builds outside this project. No HTTP server or tunnel is needed.
 
 | Command                      | Effect                                                                                                                                                                                                  |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm test`                  | Builds the working copy and runs integration tests. Leaves the project pin unchanged.                                                                                                                   |
-| `pnpm run connect`           | Checks types, builds, tests and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration. |
+| `pnpm check`                 | Checks lint, formatting and types, then runs `pnpm test`. Leaves source files and the project pin unchanged.                                                                                            |
+| `pnpm run connect`           | Runs `pnpm check` and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration.           |
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
@@ -125,6 +126,7 @@ A registered Worker stopping during an unfinished running attempt produces an in
 
 - `pnpm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.
 - `pnpm run call get_inbox '{}'` runs a fresh stdio MCP client from a Codex shell using its `CODEX_THREAD_ID`. It can diagnose a stale catalog and run tools, but cannot render a native chat card or prove which version an existing chat loaded.
-- `pnpm run typecheck` checks types. `pnpm run format` formats source and tests.
+- `pnpm lint` runs Biome on the files selected in [biome.json](biome.json). Experimental checks for unhandled promises, misused promises and unsafe property access report warnings. `pnpm typecheck` runs the TypeScript compiler.
+- `pnpm format` writes formatting changes across the configured files. For a scoped edit, run `pnpm exec biome format --write src/cli.ts` with your own file paths. Run `pnpm check` before integrating changes.
 
 This is a trusted, single-user local setup. Pairing scopes normal operations. Local processes with the user's filesystem permissions can read the database. Avoid storing secrets in reports. Desktop thread creation and messaging stay under the user's control.

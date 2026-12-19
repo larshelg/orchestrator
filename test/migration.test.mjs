@@ -139,7 +139,7 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
   seed.progress("worker", attemptId, "Partial output");
   seed.hook("worker", "turn", "Stop");
   const before = seed.board("lead");
-  seed.db.exec(oldAttempts + "PRAGMA user_version=4;");
+  seed.db.exec(`${oldAttempts}PRAGMA user_version=4;`);
   seed.db.close();
   const upgraded = new Store(file);
   assert.equal(upgraded.one("PRAGMA user_version").user_version, 5);

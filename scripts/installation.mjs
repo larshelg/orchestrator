@@ -41,7 +41,7 @@ export function checkRelease(dir, id) {
     readFileSync(join(dir, "build-id.txt"), "utf8").trim() !== id ||
     digest(dir) !== id
   )
-    throw Error("Release contents do not match build " + id);
+    throw Error(`Release contents do not match build ${id}`);
 }
 export function install(source, project = root) {
   const id = readFileSync(join(source, "build-id.txt"), "utf8").trim();
@@ -90,11 +90,10 @@ export function updateConfig(current, body) {
     throw Error(
       "Preserve custom Coordinator settings. Review .codex/config.toml before activating.",
     );
-  const next =
-    "# BEGIN Coordinator " + sha(body) + "\n" + body + "# END Coordinator";
+  const next = `# BEGIN Coordinator ${sha(body)}\n${body}# END Coordinator`;
   return block
     ? current.replace(managed, () => next)
-    : current + (current ? "\n" : "") + next + "\n";
+    : `${current}${current ? "\n" : ""}${next}\n`;
 }
 export function activate(id, command, project = root) {
   const dir = releaseDir(id, project);
@@ -104,13 +103,13 @@ export function activate(id, command, project = root) {
   const current = readConfig(project);
   const body = [
     "[mcp_servers.coordinator]",
-    "command = " + JSON.stringify(command),
-    "args = " + JSON.stringify([join(dir, "desktop.mjs"), "--stdio"]),
-    "enabled_tools = " + JSON.stringify(tools),
+    `command = ${JSON.stringify(command)}`,
+    `args = ${JSON.stringify([join(dir, "desktop.mjs"), "--stdio"])}`,
+    `enabled_tools = ${JSON.stringify(tools)}`,
     "",
     "[mcp_servers.coordinator.env]",
-    "COORDINATOR_BUILD = " + JSON.stringify(id),
-    "COORDINATOR_PROJECT_ROOT = " + JSON.stringify(project),
+    `COORDINATOR_BUILD = ${JSON.stringify(id)}`,
+    `COORDINATOR_PROJECT_ROOT = ${JSON.stringify(project)}`,
     'NODE_ENV = "production"',
     'SKYBRIDGE_TELEMETRY_DISABLED = "1"',
     "",

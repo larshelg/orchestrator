@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { z } from "zod";
 import {
   root,
   install,
@@ -31,14 +32,31 @@ const command =
 
 // Verify the installed bytes and the reviewed allowlist before changing the project pin.
 const args = [join(dir, "desktop.mjs"), "--stdio"];
-const allowed = JSON.parse(readFileSync(join(dir, "tools.json"), "utf8"));
+const toolNames = z.array(z.string());
+const allowed = toolNames.parse(
+  JSON.parse(readFileSync(join(dir, "tools.json"), "utf8")),
+);
 function verifyConfig() {
-  const config = JSON.parse(
-    execFileSync("codex", ["mcp", "get", "coordinator", "--json"], {
-      cwd: root,
-      encoding: "utf8",
-    }),
-  );
+  const config = z
+    .object({
+      enabled: z.boolean(),
+      enabled_tools: toolNames,
+      disabled_tools: toolNames.nullish(),
+      transport: z.object({
+        type: z.string(),
+        command: z.string(),
+        args: z.array(z.string()),
+        env: z.record(z.string(), z.string()),
+      }),
+    })
+    .parse(
+      JSON.parse(
+        execFileSync("codex", ["mcp", "get", "coordinator", "--json"], {
+          cwd: root,
+          encoding: "utf8",
+        }),
+      ),
+    );
   const t = config.transport;
   assert.ok(
     config.enabled && t.type === "stdio",

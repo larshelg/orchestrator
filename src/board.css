@@ -13,7 +13,7 @@
   color: var(--ink);
   color-scheme: light;
   font:
-    14px/1.45 system-ui,
+    14px / 1.45 system-ui,
     sans-serif;
   padding: 18px 20px 12px;
   container-type: inline-size;
@@ -38,6 +38,9 @@
 }
 .board :is(h2, h3, p) {
   margin: 0;
+}
+.board p {
+  white-space: pre-wrap;
 }
 .board h2 {
   font-size: 17px;
@@ -176,7 +179,10 @@
 .board .filters {
   gap: 5px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0 0 12px;
 }
 .board .filters button {
   padding: 5px 9px;
@@ -244,7 +250,7 @@
   color: var(--tone);
   background: color-mix(in srgb, var(--tone) 10%, var(--page));
   border-radius: 6px;
-  font: 600 12px/1.35 system-ui;
+  font: 600 12px / 1.35 system-ui;
 }
 .board .task[aria-expanded="true"] svg {
   transform: rotate(180deg);
@@ -271,9 +277,6 @@
 .board .delivery {
   padding-top: 12px;
 }
-.board p {
-  white-space: pre-wrap;
-}
 .board .entry {
   align-items: baseline;
   padding: 4px 0;
@@ -294,7 +297,7 @@
   justify-content: space-between;
   padding-top: 12px;
 }
-@container (max-width:365px) {
+@container (max-width: 365px) {
   .board .refresh span {
     display: none;
   }

@@ -145,7 +145,13 @@ export default function ShowBoard() {
       </div>
     );
   const supervisors = [board.coordinator, ...board.orchestrators];
-  const viewer = supervisors.find((s) => s.id === board.viewer)!;
+  const viewer = supervisors.find((s) => s.id === board.viewer);
+  if (!viewer)
+    return (
+      <div className="board" role="alert">
+        Reopen the board in the paired chat.
+      </div>
+    );
   const people = [...supervisors, ...board.workers];
   const matches = (t: BoardTask, name = filter) =>
     name === "All" || filters[name].includes(displayState(t));
@@ -183,6 +189,7 @@ export default function ShowBoard() {
         </div>
         {mode === "inline" && (
           <button
+            type="button"
             className="refresh"
             onClick={expand}
             aria-label="Expand board"
@@ -205,6 +212,7 @@ export default function ShowBoard() {
           </button>
         )}
         <button
+          type="button"
           className="refresh"
           aria-label="Refresh board"
           aria-busy={busy}
@@ -242,7 +250,11 @@ export default function ShowBoard() {
           <div className="grow">
             Reminder #{d.message_id} needs attention<div>{d.last_error}</div>
           </div>
-          <button disabled={busy} onClick={() => reload(d.message_id)}>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => reload(d.message_id)}
+          >
             Retry
           </button>
         </div>
@@ -258,12 +270,13 @@ export default function ShowBoard() {
           {done} of {board.tasks.length} done
         </span>
       </div>
-      <div className="filters" role="group" aria-label="Filter tasks">
+      <fieldset className="filters" aria-label="Filter tasks">
         {Object.keys(filters).map((name) => {
           const n = board.tasks.filter((t) => matches(t, name)).length;
           return (
             (name === "All" || n > 0 || filter === name) && (
               <button
+                type="button"
                 key={name}
                 aria-pressed={name === filter}
                 onClick={() => {
@@ -276,7 +289,7 @@ export default function ShowBoard() {
             )
           );
         })}
-      </div>
+      </fieldset>
       {!groups.length && (
         <div className="empty">
           {board.tasks.length
@@ -313,6 +326,7 @@ export default function ShowBoard() {
                 className={t.objective_id ? "child" : undefined}
               >
                 <button
+                  type="button"
                   className="task"
                   aria-expanded={expanded}
                   onClick={() => setOpen(expanded ? undefined : t.id)}

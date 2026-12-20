@@ -258,7 +258,7 @@ The [local pilot](reports/pilot.md) illustrates why **task state and inbox state
 
 ## Registered local ACP adapters
 
-[Stage 6H](plans/stage-6h-acp-adapters.md) uses schema 13. A trusted developer adds an [adapter](../src/acp-adapter.ts) to the [compiled registry](../src/acp-registry.ts). Reviewer tools and the operator runner use the same catalog. Only the local foreground runner starts an executable. A board may select a registered ID and settings. It has no control over module paths, arguments, credential sources, endpoints or profiles. Ordinary Desktop delivery stays separate.
+[Stage 6H](reports/stage-6h-acp-adapters.md) uses schema 13. A trusted developer adds an [adapter](../src/acp-adapter.ts) to the [compiled registry](../src/acp-registry.ts). Reviewer tools and the operator runner use the same catalog. Only the local foreground runner starts an executable. A board may select a registered ID and settings. It has no control over module paths, arguments, credential sources, endpoints or profiles. Ordinary Desktop delivery stays separate.
 
 | Boundary | Responsibility |
 | --- | --- |

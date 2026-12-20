@@ -4,11 +4,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · [Stage 6H](plans/stage-6h-acp-adapters.md) in development**
+**20 December 2026 · [Stage 6H](reports/stage-6h-acp-adapters.md) complete on local main**
 
-Local main 375a6b6 includes the [completed 6G trial](reports/stage-6g-gemini-antigravity.md#live-subscription-team). Dedicated codex/stage-6h started there. Baseline 139 tests and the scripted mixed replay passed on b878d55f74f1. The user approved autonomous adapter development, isolated subscription-only trials after credit checks and local integration. No production, cloud or publication authority. Keep 6F and 7 separate.
+Main includes e7cbceb and implementation b6db53c. Build `357ee01efbb1`, schema 13, passed [all 144 tests and the scripted replays](reports/stage-6h-acp-adapters.md#local-integration) after integration. The dedicated worktree and branch are retired. No push, open trial or pending reviewer action.
 
-The compiled adapter contract and schema 13 upgrade passed the [first checks](plans/stage-6h-acp-adapters.md#registration-and-policy). The [third adapter and shutdown regression](plans/stage-6h-acp-adapters.md#independent-adapter) passed. Both [subscription trials](plans/stage-6h-acp-adapters.md#harness-checks) passed on 357ee01efbb1 with scripted reviewers. Finish local integration and verification. Account for [OpenCode stalls](findings.md#worker-completion-and-harness-shutdown). No outstanding trial effects. Production stays on 6E, 52b455f31b1b, schema 11.
+[Register an adapter](architectur.md#add-a-compatible-harness) in a trusted build. An [independent simulation](reports/stage-6h-acp-adapters.md#independent-adapter) exposed a late report during shutdown. The regression now denies it. Real [MiniMax and Gemini Workers](reports/stage-6h-acp-adapters.md#harness-checks) passed with scripted reviewers and disabled credit fallback. Usage checks do not audit invoices. OpenCode stayed busy after a valid report and stopped after grace. The earlier missing submission remains unexplained. [Inspect the receipt and files](findings.md#worker-completion-and-harness-shutdown) before retrying.
+
+Keep evaluation supervised on disposable data. Production remains at 6E, `52b455f31b1b`, schema 11. A rollout needs separate approval, a backup, a [rehearsal on a copy](../README.md#install-and-reload) and native verification in the target chat. No further stage is authorized. Keep 6F and 7 separate.
 
 ## Verified development baseline
 

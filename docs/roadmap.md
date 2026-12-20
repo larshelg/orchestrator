@@ -8,7 +8,6 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Verification | [6H · Generalized ACP harness compatibility](plans/stage-6h-acp-adapters.md) | Register and test local adapters while preserving provider and review boundaries. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -18,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. Development only. |
 | [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |
 | [6E · Cloud Worker production readiness](reports/stage-6e-cloud-workers.md) | Installed the opt-in gateway and verified private Worker discovery, approval, reporting and revocation on disposable data. All 77 live records were preserved. |
 | [6D · Production readiness for local OpenCode Workers](reports/stage-6d-opencode-release.md) | Verified the installed runner and provider limits, completed a supervised mixed-team trial and preserved all 77 records in the live upgrade. |

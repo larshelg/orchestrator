@@ -198,7 +198,7 @@ Scope is enforced at collection and application. Treat local checkouts and comma
 
 ## Local ACP adapters
 
-The [6H development build](docs/plans/stage-6h-acp-adapters.md) uses schema 13. Keep tests on disposable boards. The selected 6E release uses schema 11. Older binaries cannot use the upgraded database. Follow the [upgrade and recovery procedure](#install-and-reload) before any separately approved rollout.
+The [6H development build](docs/reports/stage-6h-acp-adapters.md) uses schema 13. Keep tests on disposable boards. The selected 6E release uses schema 11. Older binaries cannot use the upgraded database. Follow the [upgrade and recovery procedure](#install-and-reload) before any separately approved rollout.
 
 Select the same harness on the runner and reviewer requests. The catalog currently includes the following choices.
 

@@ -1,10 +1,10 @@
 ---
 id: "6H"
 title: Generalized ACP harness compatibility
-status: verification
+status: completed
 owner: director
 depends_on: ["6D", "6G"]
-current_phase: "6H.6"
+current_phase: null
 ---
 
 # Stage 6H · Generalized ACP harness compatibility
@@ -36,6 +36,8 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 | --- | --- | --- | --- |
 | 2026-12-20 | Approve autonomous development, bounded trials, local integration and retirement | Included quota only after fallback checks. No release or live board operations. | User request in acting chat |
 | 2026-12-20 | Use compiled adapters and isolated registration tests | Prevent board-supplied executables and keep experiment code out of the release. Use scripted reviewers for deterministic trials. | Director within approved scope |
+| 2026-12-20 | End tool authority before teardown and reject recognized subscription credentials in metered modes | The third adapter exposed a late write. A restart trial showed why the runner must distinguish credential routes. | Director within approved scope |
+| 2026-12-20 | Retain deadlines and separate provider and tool observations | Interrupted streams failed promptly. No experiment established the cause of the 6G timeout. | Director within approved scope |
 
 ## Development checklist
 
@@ -58,7 +60,7 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 
 ### 6H.6 · Close development
 - [x] [Verification](#verification) · Pass pnpm check, verify reviewer tool contracts and pin, reconcile documentation and links.
-- [ ] Repeat the suite on local main and retire the merged worktree and branch.
+- [x] [Local integration](#local-integration) · Repeat the suite on local main and retire the merged worktree and branch.
 
 ## Evidence
 
@@ -107,3 +109,17 @@ These trials used real subscription Workers and deterministic reviewer scripts. 
 ### Verification
 
 20 December 2026. Candidate b6db53c built 357ee01efbb1 on schema 13. pnpm check passed again after the installed fixture correction. The registry lists only OpenCode and Antigravity. The operator instructions, architecture, selection guidance, specification, findings and handoff agree. Both reviewer skill validators passed. All 836 local Markdown references and fragments resolved. No diagrams or views changed. The fresh in-memory pin verifier confirmed 35 tools and both views on 52b455f31b1b. A sandbox PATH alias warning did not affect the result. No native candidate discovery or live upgrade.
+
+### Local integration
+
+20 December 2026. Fast-forwarded local `main` from 375a6b6 through e7cbceb. On main, `pnpm check` passed lint, formatting, type checking, build and 144 of 144 tests with no skips. The build ID matched the subscription trials, 357ee01efbb1. Repeated both reviewer skill checks and `pnpm run verify` against the unchanged installed pin with an in-memory store. The latter confirmed 35 tools and two offline views on 52b455f31b1b.
+
+Ran the scripted `acp-replay`, `acp-worktrees`, `acp-mixed`, `acp-stalls` and both `acp-installed` variants again on main. The mixed digest matched. Fragmented and delayed input produced valid seals. Truncation produced two reservations and no seal. Neither installed restart duplicated delivery. No additional live provider calls were needed. Confirmed ancestry and a clean checkout, then removed the dedicated worktree and deleted the merged local `codex/stage-6h` branch. No push or pull request.
+
+## Outcome and lessons
+
+All six phases passed for local development. A developer can [register a compatible harness](../architectur.md#add-a-compatible-harness) using the existing authority models. The independent example required no changes to common delivery or review. A new metered provider still needs explicit request validation and credential handling. The trial did not establish compatibility with arbitrary ACP implementations.
+
+Check the verified files and receipt before retrying. A tool may never receive its arguments, or a harness may stay busy after a successful report. The new diagnostics distinguish those observations. The original 6G timeout remains unexplained. Keep use supervised and limited to approved synthetic work.
+
+Production remains on 6E, schema 11. No live board, cloud Worker, global configuration or release change. Any rollout requires separate authorization, backup, migration rehearsal on a copy and native verification in the intended chat. Older releases cannot reopen schema 13. See [upgrade and recovery](../../README.md#install-and-reload).

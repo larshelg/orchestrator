@@ -16,6 +16,10 @@ import * as reminders from "../../dist/dispatcher.js";
 import { publish } from "../../dist/workspace-files.js";
 
 const runs = new AcpRuns(s, { project: "fixture", build: "fixture" });
+const runnerHint = ["R", "B", "C"].includes(options.variant);
+const deliveryHint = ["D", "B", "C"].includes(options.variant);
+const target = deliveryHint ? desktop.pollDesktop : desktop.deliverDesktop;
+const inbox = deliveryHint ? reminders.pollInbox : reminders.dispatch;
 const forbidden = async () => {
   throw Error("Unexpected delivery");
 };
@@ -75,21 +79,20 @@ async function execute({
       return true;
     case "tick":
       assert(runs.pulseRunner(reviewer));
-      assert(runs.pulseRunner(reviewer));
-      assert.equal(runs.take(reviewer), undefined);
+      assert(
+        runnerHint ? runs.ownsRunner(reviewer) : runs.pulseRunner(reviewer),
+      );
+      if (!runnerHint || runs.hasQueued(reviewer))
+        assert.equal(runs.take(reviewer), undefined);
       return true;
     case "target":
       assert.equal(
-        await desktop.deliverDesktop(
-          s,
-          { reviewer, worker, reply: false },
-          forbidden,
-        ),
+        await target(s, { reviewer, worker, reply: false }, forbidden),
         undefined,
       );
       return true;
     case "inbox":
-      assert.equal((await reminders.dispatch(s, reviewer, forbidden)).count, 0);
+      assert.equal((await inbox(s, reviewer, forbidden)).count, 0);
       return true;
     case "publish":
       return s.transaction(() => {

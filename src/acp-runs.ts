@@ -192,6 +192,27 @@ export class AcpRuns {
     });
     this.runnerToken = token;
   }
+  // Hints only. take() checks the lease, permissions and queue again under BEGIN IMMEDIATE.
+  ownsRunner(actor: string) {
+    return !!this.db.one(
+      "SELECT 1 FROM acp_runners JOIN acp_reviewers USING(reviewer) WHERE reviewer=? AND token=? AND stopping=0 AND expires>?",
+      actor,
+      this.runnerToken ?? null,
+      this.db.now(),
+    );
+  }
+  private queued(actor: string) {
+    return this.db.one<{ id: string }>(
+      "SELECT id FROM acp_runs WHERE reviewer=? AND project IS ? AND build IS ? AND harness=? AND state='queued' ORDER BY rowid LIMIT 1",
+      actor,
+      this.scope?.project ?? null,
+      this.scope?.build ?? null,
+      this.harness,
+    );
+  }
+  hasQueued(actor: string) {
+    return !!this.queued(actor);
+  }
   pulseRunner(actor: string) {
     const now = this.db.now();
     return !!this.db.run(
@@ -663,13 +684,7 @@ export class AcpRuns {
         )
       )
         return;
-      const next = this.db.one<{ id: string }>(
-        "SELECT id FROM acp_runs WHERE reviewer=? AND project IS ? AND build IS ? AND harness=? AND state='queued' ORDER BY rowid LIMIT 1",
-        actor,
-        this.scope?.project ?? null,
-        this.scope?.build ?? null,
-        this.harness,
-      );
+      const next = this.queued(actor);
       if (!next) return;
       const r = this.read(next.id);
       const grant =

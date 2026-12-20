@@ -131,15 +131,18 @@ async function main() {
     });
     const controller = new AbortController();
     const abort = () => controller.abort();
-    const active = () => {
+    const active = (renew = false) => {
       if (!target) return true;
-      return !runtimeInfo().reloadRequired && runs.pulseRunner(reviewer);
+      return (
+        !runtimeInfo().reloadRequired &&
+        (renew ? runs.pulseRunner(reviewer) : runs.ownsRunner(reviewer))
+      );
     };
     if (target) runs.startRunner(reviewer);
     const pulse = target
       ? setInterval(() => {
           try {
-            if (!active()) abort();
+            if (!active(true)) abort();
           } catch {
             abort();
           }
@@ -149,19 +152,21 @@ async function main() {
     try {
       if (target) output(status());
       while (!controller.signal.aborted && active()) {
-        const found = await runOne(
-          runs,
-          reviewer,
-          async (job, activity, canSend, reserve) => {
-            const permitted = () =>
-              !controller.signal.aborted &&
-              (!target || !runtimeInfo().reloadRequired) &&
-              canSend();
-            return create(job, activity, permitted, reserve);
-          },
-          controller.signal,
-          subscription,
-        );
+        const found =
+          (!target || runs.hasQueued(reviewer)) &&
+          (await runOne(
+            runs,
+            reviewer,
+            async (job, activity, canSend, reserve) => {
+              const permitted = () =>
+                !controller.signal.aborted &&
+                (!target || !runtimeInfo().reloadRequired) &&
+                canSend();
+              return create(job, activity, permitted, reserve);
+            },
+            controller.signal,
+            subscription,
+          ));
         if (option) break;
         if (!found) await delay(500);
       }

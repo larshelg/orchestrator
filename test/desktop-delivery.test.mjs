@@ -218,3 +218,54 @@ test("schema 13 migrates without creating send authority or altering assigned ta
   assert.deepEqual(next.all("SELECT * FROM desktop_sends"), []);
   assert.deepEqual(next.all("PRAGMA foreign_key_check"), []);
 });
+
+import { pollDesktop } from "../dist/desktop-delivery.js";
+import { pollInbox } from "../dist/dispatcher.js";
+test("empty polls skip locks, bind incomplete assignments and recheck both reservations", async (t) => {
+  const { db, open, assign, target, workspace, send, posted } = fixture(t);
+  const other = open();
+  const transaction = db.transaction.bind(db);
+  let locks = 0,
+    intervene;
+  db.transaction = (fn, read) => {
+    if (!read) {
+      locks++;
+      intervene?.();
+    }
+    return transaction(fn, read);
+  };
+  await pollDesktop(db, target, send);
+  await pollInbox(db, target.reviewer, send);
+  const first = assign(null);
+  locks = 0;
+  await pollDesktop(db, target, send);
+  assert.equal(target.attempt, first.attemptId);
+  assert.equal(locks, 0);
+  db.workspaces.prepare(target.reviewer, {
+    ...workspace,
+    attemptId: first.attemptId,
+  });
+  locks = 0;
+  intervene = () => other.claim(target.worker, first.attemptId);
+  await pollDesktop(db, target, send);
+  assert.equal(locks, 1);
+  assert.equal(posted.length, 0);
+  const { messageId } = other.send(target.worker, target.reviewer, "notice");
+  intervene = () => other.acknowledge(target.reviewer, messageId, "ack", "ok");
+  assert.equal((await pollInbox(db, target.reviewer, send)).count, 0);
+  intervene = undefined;
+  db.cancel(
+    target.reviewer,
+    db.one("SELECT task_id FROM attempts WHERE id=?", first.attemptId).task_id,
+  );
+  db.workspaces.cleanup(target.reviewer, { attemptId: first.attemptId }, true);
+  assign();
+  assert.equal(await pollDesktop(db, target, send), undefined);
+  assert.equal(posted.length, 0);
+  const next = { ...target, attempt: undefined };
+  assert.equal((await pollDesktop(db, next, send)).state, "queued");
+  assert.equal(posted.length, 1);
+  other.send(target.worker, target.reviewer, "mail");
+  assert((await pollInbox(db, target.reviewer, send)).sent);
+  assert.equal(posted.length, 2);
+});

@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { defaultPath } from "./database.js";
-import { dispatch, queueDesktop } from "./dispatcher.js";
+import { pollInbox, queueDesktop } from "./dispatcher.js";
 import { Store } from "./store.js";
 import { type Base, type Location, checkLocation } from "./workspace-files.js";
 
@@ -30,7 +30,7 @@ type Current = Base &
 const uuid = z.uuid();
 
 // Targets live only for the foreground run. Never follow a replacement attempt.
-function reserve(store: Store, target: Target, retry?: Retry) {
+function eligible(store: Store, target: Target, retry?: Retry) {
   const { reviewer, worker } = target;
   uuid.parse(reviewer);
   uuid.parse(worker);
@@ -96,6 +96,23 @@ function reserve(store: Store, target: Target, retry?: Retry) {
     if (!reply || (previous && previous.message_id !== reply.id)) return;
     message = reply.id;
   }
+  return { row, purpose, previous, message };
+}
+
+// Bind the first observed attempt even if preparation is incomplete. A
+// positive hint still needs a fresh check under the reservation lock.
+export async function pollDesktop(
+  store: Store,
+  target: Target,
+  send = queueDesktop,
+) {
+  if (!eligible(store, target)) return;
+  return deliverDesktop(store, target, send);
+}
+function reserve(store: Store, target: Target, retry?: Retry) {
+  const current = eligible(store, target, retry);
+  if (!current) return;
+  const { row, purpose, previous, message } = current;
   if (
     !store.workspaces.root ||
     row.root !== realpathSync(store.workspaces.root)
@@ -228,10 +245,10 @@ export async function desktopCommand(command: string, args: string[]) {
     const deadline = Date.now() + 15 * 60_000;
     while (Date.now() < deadline) {
       for (const target of targets) {
-        const result = await deliverDesktop(db, target);
+        const result = await pollDesktop(db, target);
         if (result) console.log(JSON.stringify(result));
       }
-      const notice = await dispatch(db, reviewer);
+      const notice = await pollInbox(db, reviewer);
       if (notice.count)
         console.log(
           JSON.stringify({ reminder: notice.sent, count: notice.count }),

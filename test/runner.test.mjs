@@ -269,3 +269,24 @@ test("schema 9 queues survive migration without silently assigning them to an in
   assert.equal(dev.take(owner), undefined);
   assert.equal(dev.status(owner, run.runId).providerDenial, "missing");
 });
+
+test("idle runner sees new work without renewing and stale reads confer no lease", (t) => {
+  const { a, connect, reviewer, input, advance } = fixture(t);
+  a.startRunner(reviewer);
+  const observer = connect();
+  const changes = () => a.db.one("SELECT total_changes() n").n;
+  const before = changes();
+  assert(a.ownsRunner(reviewer));
+  assert(!a.hasQueued(reviewer));
+  assert.equal(changes(), before);
+  const run = observer.launch(reviewer, input());
+  assert(a.hasQueued(reviewer));
+  advance();
+  observer.startRunner(reviewer);
+  assert(!a.ownsRunner(reviewer));
+  assert.throws(() => a.take(reviewer), /Inactive/);
+  assert.equal(observer.take(reviewer).runId, run.runId);
+  a.setEnabled(reviewer, false);
+  assert(!observer.ownsRunner(reviewer));
+  assert(!observer.pulseRunner(reviewer));
+});

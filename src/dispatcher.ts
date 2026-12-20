@@ -22,6 +22,27 @@ export async function queueDesktop(owner: string, prompt: string) {
   });
 }
 
+// Skip empty polls. dispatch still arbitrates busy hints, leases and retry
+// limits under the write lock, including deliveries that need attention.
+export async function pollInbox(
+  store: Store,
+  owner: string,
+  send = queueReminder,
+) {
+  store.reviewer(owner);
+  if (
+    !store.one(
+      `SELECT 1 FROM messages m JOIN deliveries d ON d.message_id=m.id
+    WHERE m.recipient=? AND m.acknowledged_at IS NULL AND d.next_at<=?
+    AND d.state IN ('pending','leased','awaiting_ack') LIMIT 1`,
+      owner,
+      store.now(),
+    )
+  )
+    return { sent: false, count: 0 };
+  return dispatch(store, owner, send);
+}
+
 // A single outstanding reminder covers every item in the recipient's inbox.
 export async function dispatch(
   store: Store,

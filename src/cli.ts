@@ -11,7 +11,7 @@ import { vmWatchdog, VerificationError } from "./verification-process.js";
 import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
 import { desktopCommand } from "./desktop-delivery.js";
-import { dispatch } from "./dispatcher.js";
+import { pollInbox } from "./dispatcher.js";
 import { readBoard } from "./board-page.js";
 import { Store } from "./store.js";
 
@@ -132,7 +132,7 @@ async function main() {
       db.reviewer(id);
       console.error("Watching reviewer", id);
       for (;;) {
-        const result = await dispatch(db, id);
+        const result = await pollInbox(db, id);
         if (result.count) console.log(JSON.stringify(result));
         if (option === "--once") {
           if (result.error) process.exitCode = 1;

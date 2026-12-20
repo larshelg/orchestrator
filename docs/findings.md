@@ -27,6 +27,8 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 Measure idle and active traffic separately before sizing a writer queue. Distinguish lock requests, wait time, time holding the lock and committed changes. Recheck when polling, lease policy or database ownership changes. The [service proposal](future-work/persistent-coordinator-service.md#where-to-measure-first) records the estimates and untested performance questions.
 
+**21 December 2026 · [Measured idle replay](plans/stage-8-9-concurrency.md#phase-c-evidence).** Count implicit updates as well as BEGIN calls. One 25-target sweep across four teams and two runner ticks requested 35 writes. Read-only hints and the retained timer reduced this to two. Bind the target before skipping an incomplete checkout and revalidate every positive hint inside the reservation. Repeat [replacement and stale-claim checks](../test/desktop-delivery.test.mjs) and [lease fencing](../test/runner.test.mjs) after any polling change. Idle savings do not predict burst capacity.
+
 ## Board pages and outstanding decisions
 
 A busy event stream can push a stalled attempt off every recent preview. For each open attempt, check its own latest task event and update time. Count inspections and pending mail across the reviewer's scope before selecting a page. A cursor continues one list. It cannot establish that other queues are empty.

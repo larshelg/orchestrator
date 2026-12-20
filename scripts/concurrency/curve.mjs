@@ -311,7 +311,7 @@ export async function matrix(
 }
 if (import.meta.main) {
   const [variants = "A", size, pattern] = process.argv.slice(2);
-  assert(/^[A]$/.test(variants));
+  assert(/^[ARDB]+$/.test(variants));
   if (size) assert(loads.includes(Number(size)));
   if (pattern) assert([...shapes, ...stress].includes(pattern));
   console.log(JSON.stringify({ host: host() }));

@@ -4,7 +4,7 @@ title: Concurrency and service readiness
 status: in_progress
 owner: director
 depends_on: ["8"]
-current_phase: "8.9C"
+current_phase: "8.9D"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
@@ -67,8 +67,8 @@ Before optimizing, record the target workload, latency and resource budgets, min
 
 ### 8.9C · Reduce contention in the current design
 
-- [ ] Measure each change independently. Start with [runner renewal](../../src/acp.ts) and [idle delivery checks](../../src/desktop-delivery.ts). Verify an idle interval produces fewer unnecessary write attempts while newly eligible work is still found.
-- [ ] Recheck stale reservations, replacement Workers, revocation and competing claims. Preserve the [review and recovery rules](../architectur.md#recovery-and-competing-updates) and the ability to undo failed file publication. Drop an optimization if its safety or benefit cannot be demonstrated.
+- [x] Measure each change independently. Start with [runner renewal](../../src/acp.ts) and [idle delivery checks](../../src/desktop-delivery.ts). Verify an idle interval produces fewer unnecessary write attempts while newly eligible work is still found. [Evidence](#phase-c-evidence)
+- [x] Recheck stale reservations, replacement Workers, revocation and competing claims. Preserve the [review and recovery rules](../architectur.md#recovery-and-competing-updates) and the ability to undo failed file publication. Drop an optimization if its safety or benefit cannot be demonstrated. [Evidence](#phase-c-evidence)
 
 ### 8.9D · Prototype a shared writer
 
@@ -117,6 +117,12 @@ Eight child processes multiplex sessions. Active lanes are the upper bound on si
 **Correction.** Discarded a 25-session smoke run. Async IPC handlers overlapped in a process and clobbered instrumentation (10 explicit transactions instead of 31 on one idle sweep, null percentiles). Serialize each connection's work and reject nonfinite series. Replayed the full matrix, including 31 explicit transactions plus four implicit renewals at idle 25. All 4,394 commands reconciled. No host aborts, busy failures or retries. Peak 282.4 ms CPU, 934,512 KiB summed RSS and 4,169,472 WAL bytes. Every final checkpoint drained and every child exited before fixture removal.
 
 **Results.** Idle, fixed and steady passed through 100. Burst passed at 1, 5 and 25. At 10 both p95s narrowly exceeded 100 ms. At 50 and 100 only one repeat passed. At 100 report lock waits reached 155 ms despite a 0.005 ms median. This is a noisy tail, not a monotonic capacity limit. At 25 the busy reviewer deferred the reminder, and a pinned read allowed zero of 732 frames to checkpoint until released. Both passed. Injecting 150 ms alongside real file publication under a write lock missed the budget twice (p95 214/209 ms). This isolates lock residence. Phase E tests the full integration path. Synthetic scale does not extend the 16-target Desktop command or establish live chat capacity. `pnpm check` passed 198 tests.
+
+### Phase C evidence
+
+Run `node scripts/concurrency/curve.mjs ARDB 25 idle`. [Separate replays](../reports/data/89-idle.jsonl) at build `541de60a428d` use the original loop calls (A), runner checks alone (R), delivery checks alone (D) and both (B) in forward then reverse order. Both repeats gave identical counts. Runner checks reduced renewal attempts from six to two (67% on that path, 35 to 31 overall), retaining the 500 ms timer, 15 s lease and transactional pickup. Delivery eliminated 29 of 29 empty reservations (35 to six overall). Together 35 to two, a 94% reduction. p95 was 22/22 ms for A and 1.5/1.5 ms for B. R alone was noisy at 13/24 ms. Keep the two independent reductions for their demonstrated write savings.
+
+The [runner test](../../test/runner.test.mjs) observes newly queued work, expiry, successor and disable. The [delivery test](../../test/desktop-delivery.test.mjs) injects a claim or acknowledgment after eligibility. An initial assertion counted preparation's own lock. Reset the counter immediately after preparation. The repeat passed with no stale send and a new eligible target delivered once. The full 200-test check also covers replacement, competing claims, interrupted work and failed publication rollback. All fixtures closed. No change to the schema, explicit retry rule or production pin.
 
 ## Outcome and lessons
 

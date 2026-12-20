@@ -2,11 +2,15 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+**Stage 5C.1 · 20 December 2026**
+
+[Two prepared cloud checkouts](reports/stage-5c-1.md) each passed 46 tests at the published baseline plus one scoped edit. Integration passed 47 and the final local suite passed 48. The private marker app was restored and tested. The Desktop pin remains `bf537b2cf946`.
+
+For [5D](improvements.md#cloud-execution-option), use a new pilot board, verify the current published base and follow the [repository Worker setup](../README.md#prepare-a-repository-worker). Check the mount path in the initial prompt on the next launch. Test local worktrees and mixed teams. Keep a planned pause with retained files distinct from a lost sandbox.
+
 **Stage 5C pilot · 20 December 2026**
 
 [Trial 3](reports/stage-5c.md) integrated two cloud-edited regression tests. The public base used npm and passed 35 tests on rerun. The current pnpm checkout passed 43. The original README is intact. The private app returned to the marker tool and the test clients stopped. The Desktop pin remains `bf537b2cf946`.
-
-For [5D](improvements.md#cloud-execution-option), verify the base again and point all participants at the same new pilot database. State the approved edit paths in the initial launch message and limit read-only instructions to the preflight turn. Distinguish a planned pause with retained files from a lost sandbox. Test local worktrees and a mixed team before closing Stage 5.
 
 **Stage 5B pilot · 20 December 2026**
 

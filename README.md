@@ -155,7 +155,7 @@ Repeat steps 3–5 with separate cloud threads, sharing the same stdio adapter. 
 
 ### Prepare a repository Worker
 
-Use a private development environment with this repository, Node 24, pnpm 11.25.0 and npm registry access for setup. Leave VPN and secrets unset. In the trusted setup checkout, run:
+Use a private development environment with this repository mounted at `/workspace/orchestrator`, Node 24, pnpm 11.25.0 and package manager domains enabled. Leave VPN and secrets unset. Run these commands in the trusted setup checkout.
 
 ```sh
 node scripts/cloud-worker.mjs prepare

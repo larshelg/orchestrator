@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Stage 5 is in progress.** [5C](reports/stage-5c.md) verified cloud repository edits, a supervised pause and local integration. Next, test [5D local and mixed teams](#cloud-execution-option). Keep overlapping edits in isolated workspaces and resolve conflicts during review.
+**Stage 5 is in progress.** [5C.1](reports/stage-5c-1.md) verified scoped edits and full checks in two prepared cloud checkouts. Next, test [5D local and mixed teams](#cloud-execution-option). Keep overlapping edits in isolated workspaces and resolve conflicts during review.
 
 Use the [architecture](architectur.md) for how Coordinator works today and the [Director skill](../.agents/skills/coordinator-director/SKILL.md) for developing and verifying a stage. The [testing handoff](director-handoff.md) records the last verified installation and [repeatable checks](stage-4-fixtures.md).
 
@@ -23,6 +23,7 @@ Use the [architecture](architectur.md) for how Coordinator works today and the [
 - [x] **5A · Single Worker.** Verify assignment-scoped native writes, blocker resolution and local acceptance on a disposable board. [Trial 1 evidence](reports/stage-5a.md).
 - [x] **5B · Parallel cloud orchestration.** One Orchestrator supervised two cloud Workers, resolved a blocker and integrated both reports. Local process tests covered isolation, a recovery race, restart and lost responses. [Trial 2 evidence and limits](reports/stage-5b.md).
 - [x] **5C · Cloud repository edits.** Verified the exact base, returned two edits, resolved a deliberate conflict and resumed a verified partial checkpoint. Full suites ran locally. [Trial 3 evidence and limits](reports/stage-5c.md).
+- [x] **5C.1 · Reproducible cloud execution.** Both original Workers used prepared dependencies and ran the full suite after assignment. One needed the repository mount path clarified. [Evidence and limits](reports/stage-5c-1.md).
 - [ ] **5D · Local and mixed teams.** Repeat the integration checks across local worktrees and mixed local and cloud attempts.
 
 Keep live boards disconnected until account authentication, credential handling and recovery under concurrent writes have been verified.

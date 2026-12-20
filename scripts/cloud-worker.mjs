@@ -9,6 +9,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const stamp = "node_modules/.coordinator-cloud-ready";
 const run = (command, ...args) =>
@@ -16,14 +18,14 @@ const run = (command, ...args) =>
 const git = (...args) => run("git", ...args);
 const pnpm = (...args) => execFileSync("pnpm", args, { stdio: "inherit" });
 
-export function fingerprint() {
+export function fingerprint(root = ".") {
   const hash = createHash("sha256");
   for (const path of [
     "package.json",
     "pnpm-lock.yaml",
     "pnpm-workspace.yaml",
   ]) {
-    hash.update(readFileSync(path)).update("\0");
+    hash.update(readFileSync(join(root, path))).update("\0");
   }
   return hash.digest("hex");
 }
@@ -38,7 +40,17 @@ export function prompt(path, commit, tree) {
   }
   return `You are a Coordinator cloud Worker in an isolated checkout. Only this first turn is read-only. After assignment, reviewer approval and a successful claim, you are explicitly authorized in subsequent turns to create and edit only ${path}, format that file using the local Biome binary, run pnpm check (including normal ignored build outputs) and report through the designated pilot app. Do not install packages, fetch, change dependencies, access secrets, use other apps, create chats, commit, push or open a PR. Use only disposable test data. Never disclose your session proof.
 
+Use the existing checkout at /workspace/orchestrator for every command. The initial /workspace directory is its parent.
+
 First turn only: discover the six native pilot actions without calling them. Verify pwd, git status --short including untracked files, git rev-parse HEAD and git rev-parse HEAD^{tree}. Require clean commit ${commit} and tree ${tree}. Only on an exact match run node scripts/cloud-worker.mjs verify. Report actual values, tool names and readiness, then wait for assignment. Stop and report any mismatch or failure without repairing it.`;
+}
+
+export function verifyStamp(expected, path = stamp) {
+  if (!existsSync(path) || readFileSync(path, "utf8") !== expected) {
+    throw Error(
+      "Missing or stale dependencies. Prepare and republish the environment.",
+    );
+  }
 }
 
 function ready(mode) {
@@ -61,11 +73,7 @@ function ready(mode) {
     pnpm("check");
     writeFileSync(stamp, evidence);
   }
-  if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== evidence) {
-    throw Error(
-      "Missing or stale dependencies. Prepare and republish the environment.",
-    );
-  }
+  verifyStamp(evidence);
   for (const bin of ["biome", "tsc", "skybridge"]) {
     accessSync(`node_modules/.bin/${bin}`, constants.X_OK);
   }
@@ -73,7 +81,7 @@ function ready(mode) {
   console.log(evidence);
 }
 
-if (import.meta.main) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, path, ...extra] = process.argv.slice(2);
   if (mode === "prompt" && path && !extra.length) {
     if (git("status", "--porcelain"))

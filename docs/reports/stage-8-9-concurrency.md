@@ -1,13 +1,15 @@
 ---
 id: "8.9"
 title: Concurrency and service readiness
-status: in_progress
+status: completed
 owner: director
 depends_on: ["8"]
-current_phase: "8.9F"
+current_phase: null
 ---
 
 # Stage 8.9 · Concurrency and service readiness
+
+**Completed in development · 21 December 2026.** [Comparison and recommendation](#phase-f-evidence) · [Failure and recovery trials](#phase-e-evidence) · [Reproduce and audit](#clean-repeat-and-audit)
 
 ## Objective and scope
 
@@ -51,6 +53,7 @@ Before optimizing, record the target workload, latency and resource budgets, min
 | 2026-12-21 | Explore persistent local execution with agent judgment preserved. | Evaluate database ownership separately from service lifecycle and deployment. | User direction and [service research](../future-work/persistent-coordinator-service.md) |
 | 2026-12-21 | Publish the completed Stage 8 checkpoint and formalize 8.9. | Keep one checklist here. Stage 8 stays closed, Stage 9 remains unscheduled and Stage 7 remains independently schedulable. | User accepted the Director's proposed sequence |
 | 2026-12-21 | Approved 8.9A–F at `fc9a298`, including one commit per phase. | Run only disposable experiments in the dedicated checkout. Independent review precedes any integration. No change to trust or deployment. | Direct user authorization to the Development Director |
+| 2026-12-21 | Retain optimized direct polling on this branch. Recommend evaluating a bounded writer for burst traffic. | [Matched and clean repeat](#phase-f-evidence). Keep service design, integration and rollout separate. | Director recommendation for independent review |
 
 ## Development checklist
 
@@ -82,17 +85,17 @@ Before optimizing, record the target workload, latency and resource budgets, min
 
 ### 8.9F · Recommend the service boundary
 
-- [ ] Publish the A/B/C comparison, failures, interventions and highest passing load per workload. Independently repeat the deciding case from a clean checkout. Run `pnpm check` for any code changes.
-- [ ] Recommend retaining direct writes, adopting a shared writer or investigating a specific remaining constraint. Explain the cost of another process and whether lifecycle management alone warrants a persistent service.
-- [ ] Hand off the [Stage 9 design questions](../future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) with evidence. Cover local supervision, transport, MCP compatibility, Worker ownership, multiple instances, upgrades and eventual remote hosting. Keep implementation and rollout as separate decisions.
+- [x] Publish the A/B/C comparison, failures, interventions and highest passing load per workload. Independently repeat the deciding case from a clean checkout. Run `pnpm check` for any code changes. [Evidence](#phase-f-evidence)
+- [x] Recommend retaining direct writes, adopting a shared writer or investigating a specific remaining constraint. Explain the cost of another process and whether lifecycle management alone warrants a persistent service. [Evidence](#phase-f-evidence)
+- [x] Hand off the [Stage 9 design questions](../future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) with evidence. Cover local supervision, transport, MCP compatibility, Worker ownership, multiple instances, upgrades and eventual remote hosting. Keep implementation and rollout as separate decisions. [Evidence](#phase-f-evidence)
 
 ## Evidence
 
 ### 2026-12-21 · Planning baseline
 
-Published implementation `241fff3` and research checkpoint `6f93210`. The [Stage 8 report](../reports/stage-8-system-review.md#repeatability-results) records development build `af73b82cd2e1`, schema 15, and 196 passing tests. The selected release remains `357ee01efbb1`, schema 13. The [polling estimates](../future-work/persistent-coordinator-service.md#where-to-measure-first) come from code inspection. No 8.9 benchmark has run.
+Published implementation `241fff3` and research checkpoint `6f93210`. The [Stage 8 report](../reports/stage-8-system-review.md#repeatability-results) records development build `af73b82cd2e1`, schema 15, and 196 passing tests. The selected release remains `357ee01efbb1`, schema 13. The [polling estimates](../future-work/persistent-coordinator-service.md#where-to-measure-first) come from code inspection. At planning time no 8.9 benchmark had run.
 
-For each experiment record the setup, hypotheses, expected and observed outcomes, interventions, repeat results, limitations and cleanup. Attach the workload definition and comparison budgets before recording B or C results.
+The original comparison rules are preserved in [phase A](#comparison-rules-fixed-before-optimization).
 
 ### Phase A evidence
 
@@ -110,9 +113,9 @@ Budget p95 ≤100 ms, p99 ≤250 ms and every operation ≤500 ms, including can
 
 ### Phase B evidence
 
-Run `node scripts/concurrency/curve.mjs A` after the build. [All 54 measured runs](../reports/data/89-baseline.jsonl) include one host record then JSON lines. Each cell restores a closed file with fresh synthetic identities, one owner and up to three delegated teams. The [driver](../../scripts/concurrency/curve.mjs) excludes setup and a full warm-up. A, B and C denote access strategies, distinct from phase letters. The [control](#phase-a-evidence) covers assignment and claim. The timed curve starts with claimed work. No real provider or transport participates.
+Run `node scripts/concurrency/curve.mjs A` after the build. [All 54 measured runs](data/89-baseline.jsonl) include one host record then JSON lines. Each cell restores a closed file with fresh synthetic identities, one owner and up to three delegated teams. The [driver](../../scripts/concurrency/curve.mjs) excludes setup and a full warm-up. A, B and C denote access strategies, distinct from phase letters. The [control](#phase-a-evidence) covers assignment and claim. The timed curve starts with claimed work. No real provider or transport participates.
 
-Eight child processes multiplex sessions. Active lanes are the upper bound on simultaneous contenders, SQLite still admits one writer. From scheduled time, include timer slip, prerequisite delays, IPC and pending commands in latency. Queue measures through start of execution. Each offered second includes two 500 ms runner ticks and one dispatcher sweep for idle (a compressed two-second poll, groups ≤16), 100 updates at 10 ms intervals for fixed, or progress/report/review at 20/320/650 ms plus a seed-89 rotation over 240 ms for steady. Burst removes the offsets. Dependencies still wait for receipts. Count whole commands separately from explicit write transactions and implicit UPDATE calls. Throughput uses at least the full offered second. Resource figures sum CPU deltas and process lifetime RSS peaks, a conservative bound that can include earlier parent peaks. WAL bytes measure allocated size after truncation and replay. End frames can be lower after auto-checkpoint.
+Eight child processes multiplex sessions. Active lanes bound the number of simultaneous contenders. SQLite still admits one writer. From scheduled time, include timer slip, prerequisite delays, IPC and pending commands in latency. Queue measures through start of execution. Each offered second includes two 500 ms runner ticks and one dispatcher sweep for idle (a compressed two-second poll, groups ≤16), 100 updates at 10 ms intervals for fixed, or progress/report/review at 20/320/650 ms plus a seed-89 rotation over 240 ms for steady. Burst removes the offsets. Dependencies still wait for receipts. Count whole commands separately from explicit write transactions and implicit UPDATE calls. Throughput uses at least the full offered second. Resource figures sum CPU deltas and process lifetime RSS peaks, a conservative bound that can include earlier parent peaks. WAL bytes measure allocated size after truncation and replay. End frames can be lower after auto-checkpoint.
 
 **Correction.** Discarded a 25-session smoke run. Async IPC handlers overlapped in a process and clobbered instrumentation (10 explicit transactions instead of 31 on one idle sweep, null percentiles). Serialize each connection's work and reject nonfinite series. Replayed the full matrix, including 31 explicit transactions plus four implicit renewals at idle 25. All 4,394 commands reconciled. No host aborts, busy failures or retries. Peak 282.4 ms CPU, 934,512 KiB summed RSS and 4,169,472 WAL bytes. Every final checkpoint drained and every child exited before fixture removal.
 
@@ -120,15 +123,15 @@ Eight child processes multiplex sessions. Active lanes are the upper bound on si
 
 ### Phase C evidence
 
-Run `node scripts/concurrency/curve.mjs ARDB 25 idle`. [Separate replays](../reports/data/89-idle.jsonl) at build `541de60a428d` use the original loop calls (A), runner checks alone (R), delivery checks alone (D) and both (B) in forward then reverse order. Both repeats gave identical counts. Runner checks reduced renewal attempts from six to two (67% on that path, 35 to 31 overall), retaining the 500 ms timer, 15 s lease and transactional pickup. Delivery eliminated 29 of 29 empty reservations (35 to six overall). Together 35 to two, a 94% reduction. p95 was 22/22 ms for A and 1.5/1.5 ms for B. R alone was noisy at 13/24 ms. Keep the two independent reductions for their demonstrated write savings.
+Run `node scripts/concurrency/curve.mjs ARDB 25 idle`. [Separate replays](data/89-idle.jsonl) at build `541de60a428d` use the original loop calls (A), runner checks alone (R), delivery checks alone (D) and both (B) in forward then reverse order. Both repeats gave identical counts. Runner checks reduced renewal attempts from six to two (67% on that path, 35 to 31 overall), retaining the 500 ms timer, 15 s lease and transactional pickup. Delivery eliminated 29 of 29 empty reservations (35 to six overall). Together 35 to two, a 94% reduction. p95 was 22/22 ms for A and 1.5/1.5 ms for B. R alone was noisy at 13/24 ms. Keep the two independent reductions for their demonstrated write savings.
 
 The [runner test](../../test/runner.test.mjs) observes newly queued work, expiry, successor and disable. The [delivery test](../../test/desktop-delivery.test.mjs) injects a claim or acknowledgment after eligibility. An initial assertion counted preparation's own lock. Reset the counter immediately after preparation. The repeat passed with no stale send and a new eligible target delivered once. The full 200-test check also covers replacement, competing claims, interrupted work and failed publication rollback. All fixtures closed. No change to the schema, explicit retry rule or production pin.
 
 ### Phase D evidence
 
-Run `node scripts/concurrency/curve.mjs ABC` and `node scripts/concurrency/pressure.mjs`. [Matched runs](../reports/data/89-comparison.jsonl) use the same seed-89 schedule, snapshot bytes, Store code and durability. Each order ABC warms up, then ABC and CBA are measured. A invokes the Stage 8 operations directly on the new build. B adds the read hints. C runs B through [one queue](../../scripts/concurrency/writer.mjs) and a single short-lived Store process. Clients exchange opaque sequence IDs over private IPC with the trusted driver, which binds each operation to its channel. Execution still checks current scope. No listener, authentication claim or permanent receipt table. Existing Store receipts survive restart. In-memory queue IDs correlate replies during a run only.
+Run `node scripts/concurrency/curve.mjs ABC` and `node scripts/concurrency/pressure.mjs`. [Matched runs](data/89-comparison.jsonl) use the same seed-89 schedule, snapshot bytes, Store code and durability. Each order ABC warms up, then ABC and CBA are measured. A invokes the Stage 8 operations directly on the new build. B adds the read hints. C runs B through [one queue](../../scripts/concurrency/writer.mjs) and a single short-lived Store process. Clients exchange opaque sequence IDs over private IPC with the trusted driver, which binds each operation to its channel. Execution still checks current scope. No listener, authentication claim or permanent receipt table. Existing Store receipts survive restart. In-memory queue IDs correlate replies during a run only.
 
-The queue admits 128 waiting commands plus one executing, reserves two places for controls and serves at most two urgent items before waiting ordinary work. The limit covers admission, not all upstream IPC buffers. Latency includes the return path. Queue includes schedule slip through execution start. WriterQueue isolates just time awaiting the writer. Transport is residual round-trip time after subtracting execution and writer queue, including any client backlog. Do not sum overlapping metrics. C clients load less code than direct clients, so RSS is a fixture comparison only. One short pressure replay overlapped the early small-load sweep. Repeat the deciding case separately.
+The queue admits 128 waiting commands plus one executing, reserves two places for controls and serves at most two urgent items before waiting ordinary work. The limit covers admission, not all upstream IPC buffers. Latency includes the return path. Queue includes schedule slip through execution start. WriterQueue isolates just time awaiting the writer. Transport is residual round-trip time after subtracting execution and writer queue, including any client backlog. Do not sum overlapping metrics. C clients load less code than direct clients, so RSS is a fixture comparison only. An early small-load sweep overlapped a brief pressure replay. The deciding case ran separately in the clean repeat.
 
 **Pressure.** Three runs of 183 requests each gave 128 committed (126 progress, cancellation and ACP disable), 53 explicit overloads, two denials and zero unresolved. The cancellation overtook queued progress on its attempt and the stale command failed. A mismatched Worker failed too. All recorded progress IDs matched. Cancel/revoke ms were 2.65/3.02, 7.96/12.41 and 1.78/2.13, ahead of normal drain at 46.82, 106.61 and 46.06 ms. Timed at queue admission, excluding the client hop. This cannot preempt an executing transaction.
 
@@ -152,6 +155,81 @@ Run `node scripts/concurrency/recovery.mjs`, `node scripts/concurrency/pressure.
 
 **Limit.** The final case deliberately demonstrates a [recovery gap](../findings.md#interrupted-file-publication). Rewriting the fixture after inspection is a compensating action. There was one interrupted file write and a subsequent authorized publication. No blind retry, duplicate committed application or stale application occurred. An OS crash or partially published multi-file patch still needs separate investigation.
 
+### Phase F evidence
+
+**Decision for independent review, 21 December 2026.** Retain optimized direct writes in the development build. Recommend a bounded shared writer as the first design to evaluate for a separately authorized local service handling simultaneous completions. Its measured advantage is burst latency. The experiment did not establish a higher sustained throughput ceiling. No database ownership, deployment or trust change is approved by this result.
+
+#### Highest load passing both repeats
+
+These are simulated Worker sessions in the matched ABC comparison. Single-load stress cases ran only at 25. A dash means no tested size passed twice. The [original baseline](#phase-b-evidence) and clean repeat are independent checks on variability.
+
+| Workload | A current | B optimized | C shared |
+| --- | ---: | ---: | ---: |
+| Idle sweep and ticks | 100 | 100 | 100 |
+| Fixed 100 updates/s | 100 | 100 | 100 |
+| Staggered progress, completion and review | 100 | 100 | 100 |
+| Synchronized waves | 10 | 10 | 100 |
+| Busy reviewer | — | 25 | 25 |
+| Pinned reader | — | — | 25 |
+| Slow publication | — | — | — |
+
+**All matched measurements.** Each cell gives the two p95 values in ms, using the maximum for fewer than 20 calls. A failure means the whole run missed a predeclared budget. [Full distributions and resources](data/89-comparison.jsonl) include queue, transport, lock and transaction breakdowns. The same schedule offered 300 commands/s at 100 active Workers and all three completed that steady load. Resource maxima across the matrix were 327.2 ms CPU, 944,480 KiB summed RSS and 4,169,472 bytes of WAL. No checkpoint remained pinned after reader exit.
+
+| Case and sessions | A | B | C |
+| --- | --- | --- | --- |
+| idle 1 | 2.6 / 2.1 | 1.6 / 5.0 | 4.3 / 5.5 |
+| idle 5 | 24.4 / 24.3 | 1.6 / 1.7 | 4.2 / 2.7 |
+| idle 10 | 40.0 / 24.3 | 5.7 / 6.5 | 9.8 / 3.2 |
+| idle 25 | 28.3 / 23.1 | 1.7 / 1.5 | 4.5 / 5.1 |
+| idle 50 | 12.0 / 24.8 | 2.1 / 2.1 | 7.0 / 7.0 |
+| idle 100 | 26.6 / 42.5 | 2.8 / 2.9 | 10.9 / 13.0 |
+| fixed 1 | 5.3 / 3.8 | 5.3 / 5.0 | 4.0 / 4.8 |
+| fixed 5 | 3.3 / 4.5 | 6.4 / 5.4 | 5.5 / 5.6 |
+| fixed 10 | 5.0 / 5.2 | 5.3 / 4.9 | 5.2 / 5.4 |
+| fixed 25 | 5.2 / 3.8 | 5.0 / 3.0 | 4.7 / 5.0 |
+| fixed 50 | 2.5 / 6.6 | 7.9 / 4.4 | 2.6 / 7.2 |
+| fixed 100 | 7.3 / 4.4 | 6.6 / 2.0 | 3.7 / 2.0 |
+| steady 1 | 6.2 / 5.4 | 3.6 / 7.5 | 4.0 / 6.2 |
+| steady 5 | 7.0 / 7.2 | 6.9 / 3.9 | 8.5 / 7.7 |
+| steady 10 | 7.6 / 3.5 | 6.9 / 2.8 | 7.0 / 7.2 |
+| steady 25 | 6.1 / 4.4 | 2.6 / 5.6 | 5.8 / 5.2 |
+| steady 50 | 3.1 / 3.8 | 2.9 / 3.7 | 3.9 / 4.5 |
+| steady 100 | 2.2 / 2.0 | 3.8 / 2.2 | 3.3 / 3.2 |
+| burst 1 | 7.7 / 3.2 | 7.0 / 3.4 | 10.1 / 9.3 |
+| burst 5 | 44.6 / 42.4 | 44.4 / 25.6 | 11.3 / 9.7 |
+| burst 10 | 99.2 / 50.2 | 67.9 / 97.5 | 9.9 / 13.7 |
+| burst 25 | 110.8 fail / 105.5 fail | 102.4 fail / 133.7 fail | 28.7 / 23.9 |
+| burst 50 | 134.6 fail / 125.9 fail | 100.1 fail / 123.1 fail | 39.3 / 38.2 |
+| burst 100 | 106.2 fail / 101.7 fail | 158.1 fail / 126.7 fail | 62.1 / 47.5 |
+| busy 25 | 99.6 / 130.2 fail | 99.6 / 99.1 | 29.7 / 16.2 |
+| reader 25 | 104.4 fail / 97.7 | 98.9 / 104.8 fail | 26.6 / 30.7 |
+| slow 25 | 467.3 fail / 475.9 fail | 256.6 fail / 471.1 fail | 148.5 fail / 151.8 fail |
+
+#### Clean repeat and audit
+
+The first clean index export passed 201/202 tests. [Cloud workspace preflight](../../test/cloud.test.mjs) uses the checkout as a Git root and rejected an uncommitted plain directory. Repeated inside a fresh disposable repository in the dedicated checkout using all 222 tracked files from `d652698`. Matched every file and Git tree `5f15ed51c765e1dee8f0c39964bf823b6ae87954`. The temporary fixture commit `de78166` in the [repeat header](data/89-repeat.jsonl) refers to that tree. No linked worktree or clone. Ran the frozen offline install, all 202 tests and the deciding case on a clean build `541de60a428d`, schema 15, then rechecked files and removed the export. Same host and Director, independent build, fresh snapshots and child processes. A separate human review remains outstanding.
+
+From a clean committed checkout on the [recorded host versions](#phase-a-evidence), use the following commands. Omit `--offline` if the pnpm cache has not been populated. Only dependency installation may need network access.
+
+```sh
+pnpm install --offline --frozen-lockfile
+pnpm check
+node scripts/concurrency/control.mjs
+node scripts/concurrency/curve.mjs A
+node scripts/concurrency/curve.mjs ARDB 25 idle
+node scripts/concurrency/curve.mjs ABC
+node scripts/concurrency/pressure.mjs
+node scripts/concurrency/recovery.mjs
+node scripts/concurrency/curve.mjs ABC 25 burst
+node scripts/concurrency/audit.mjs
+```
+
+The last command checks the four saved datasets, independently recomputes verdicts from aggregates and prints the comparison. It does not rerun the measurements. The [audit](../../scripts/concurrency/audit.mjs) checked 230 measured runs and 18,274 scheduled and acknowledged commands across the four files. Negative controls and warm-ups are separate. A missing or erroneous reply stops a normal replay before publishing a passing row. Initial headers record dirty development revisions because the instrumentation was under construction. Use the clean repeat as the exact source checkpoint for the deciding case. The final branch also passed `pnpm check` with 202 tests. Closure checks resolved 496 local references across eight documents and confirmed all 19 existing Mermaid diagrams were unchanged.
+
+**Independent 25-Worker burst p95, ms.** A produced 103.9/98.2, B 68.5/98.3 and C 22.4/22.8. B passed twice here after missing twice in the matched comparison. A passed twice in the earlier baseline. Treat exact direct cutoffs as uncertain. Across matched and clean cases, even the slowest C p95 (28.7) beat the fastest B (68.5) by 58%. C met the predeclared improvement rule and retained every passing B case. A single Worker burst and the optimized idle sweep often favored direct access. At 100 idle sessions B recorded 2.8/2.9 ms against C at 10.9/13.0. No clear general benefit for staggered work.
+
 ## Outcome and lessons
 
-Pending the measurement and recovery trials. No change to database ownership has been selected.
+The bottleneck depends on arrival timing. A single writer reduced lock contention when many reports arrived together. It also adds IPC, admission limits, one point of failure and a recovery obligation for every unconfirmed reply. Direct reads and writes remain adequate for the measured staggered work. Keep the simpler path if representative teams rarely burst, or if authenticated MCP transport, longer runs, ordinary background load or a different host eliminate the advantage. Two repeats on one Mac cannot predict hosted performance, real provider traffic or a live Desktop team limit.
+
+Lifecycle supervision has its own rationale. A closed chat cannot settle an uncertain send, fence a stale runner or reconcile published bytes by itself. A supervised service could retain that responsibility while leaving judgment with reviewers. It would still need explicit ownership, durable recovery and an operator. The [Stage 9 questions](../future-work/persistent-coordinator-service.md#evidence-for-a-possible-stage-9) include multi-instance fencing, transport, Worker ownership, upgrades and hosting. Investigate interrupted and slow publication before depending on automatic restart. No service was installed or left running. No live board, provider, credential, Desktop chat, activation, push or merge was used. The recorded installed baseline stays `357ee01efbb1`, schema 13.

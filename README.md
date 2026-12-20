@@ -101,6 +101,8 @@ node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"
 
 ## Local development
 
+- For the [concurrency rehearsal](docs/reports/stage-8-9-concurrency.md#clean-repeat-and-audit), run `node scripts/concurrency/audit.mjs` to check the saved results. After `pnpm check` in a committed Git root, `node scripts/concurrency/curve.mjs ABC 25 burst` runs a fresh comparison using temporary boards and simulated Workers. No installed service or provider is required.
+
 - `pnpm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.
 - `pnpm run call get_inbox '{}'` runs a fresh stdio MCP client from a Codex shell using its `CODEX_THREAD_ID`. It can diagnose a stale catalog and run tools, but cannot render a native chat card or prove which version an existing chat loaded.
 - `pnpm lint` runs Biome on the files selected in [biome.json](biome.json). Experimental checks for unhandled promises, misused promises and unsafe property access report warnings. `pnpm typecheck` runs the TypeScript compiler.

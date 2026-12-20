@@ -4,7 +4,7 @@
 
 **Direction agreed with the user on 21 December 2026.** Keep authorized work recoverable when a chat closes, a Worker crashes, a harness restarts or a new Director takes over. Give a persistent local service responsibility for execution and continuity. Keep planning and judgment with the people and agents who own each decision.
 
-The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 plan](../plans/stage-8-9-concurrency.md) now covers measurement and comparison. Stage 9 remains an unscheduled design proposal. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
+The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. Stage 9 remains an unscheduled design proposal. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
 
 ## What we know today
 
@@ -67,7 +67,7 @@ flowchart TB
     R -. Optional .-> G[Cloud gateway]
 ```
 
-Central ownership can simplify lifecycle management even if direct SQLite transactions prove fast enough. Compare a bounded shared writer with direct transactions before choosing either. A queue in every MCP process would still leave multiple independent contenders. If a shared writer is selected, define limits, admission failures and fair scheduling so progress updates cannot starve cancellation or revocation. If the service is unavailable, clients should report it and reconnect without silently starting another writer.
+Central ownership can simplify lifecycle management even if direct SQLite transactions prove fast enough. The [matched comparison](../reports/stage-8-9-concurrency.md#phase-f-evidence) favors a bounded shared writer for synchronized completions. Direct access remains competitive for staggered traffic. A queue in every MCP process would still leave multiple independent contenders. If a shared writer is selected, define limits, admission failures and fair scheduling so progress updates cannot starve cancellation or revocation. If the service is unavailable, clients should report it and reconnect without silently starting another writer.
 
 ### Who decides and who acts
 
@@ -167,9 +167,21 @@ Use separate identities, databases, credentials, workspaces and delivery routes.
 
 ## How to evaluate the direction
 
-### Possible 8.9 · Concurrency and service readiness
+### Evidence for a possible Stage 9
 
-On 21 December 2026 the user selected this research for [Stage 8.9 planning](../plans/stage-8-9-concurrency.md#development-checklist). That plan owns the workload, acceptance criteria and evidence. The service can still be useful for managing Worker lifecycles if direct SQLite access wins the comparison.
+The [8.9 comparison](../reports/stage-8-9-concurrency.md#phase-f-evidence) supports evaluating a single bounded writer for synchronized work. The optimized direct path is the development implementation. A shared service remains a proposal. The prototype assumed trusted private pipes and one driver. It neither authenticates external clients nor controls other SQLite processes.
+
+| Design question | Evidence still required before adoption |
+| --- | --- |
+| Local supervision | Prove one owner per canonical board, a bounded start and drain, crash detection, explicit unavailable responses and reconnect without silent writer fallback. Separate operational health from permission to run. |
+| Transport and write ownership | Bind identity to the connection, revalidate scope at execution and bound bytes and requests before admission. Exercise fairness under slow publication and audit idempotency per command across restarts. Decide how to fence older direct clients. |
+| MCP compatibility | Preserve stdio, tool schemas, discovery changes, viewer scope, paged reads, decisions, denials and lost-response recovery. Compare real tool latency including serialization with direct access. |
+| Worker lifecycle | Fence obsolete leases, preserve stopped-writer evidence and provider reservations, and require inspection of uncertain effects. Distinguish queued work from authorized delivery, and reminders from assignment sends. |
+| Multiple instances | Test separate project, board, release, credential and workspace identities. Competing supervisors must agree which owns a board. Two board locks cannot arbitrate one destination. |
+| Recovery and upgrades | Reconcile file hashes and verification with application receipts before resuming. Rehearse partial publication, draining, backup, migration and rollback on copies, including schema-skewed clients. |
+| Eventual hosting | Measure network partitions, ambiguous replies, storage durability and isolation separately. Define authenticated remote authority and placement of files and verification. The local Mac experiment cannot select a hosted database. |
+
+Recovery and lifecycle supervision are independently useful even on the direct path. A persistent process would also need an operator, diagnostics, upgrades and recovery when it fails. Test that trade-off with an interrupted real objective only under separate authorization.
 
 ### Possible Stage 9 · Persistent Coordinator service
 
@@ -188,4 +200,4 @@ The Director suggested this sequence for discussion. Each step needs its own evi
 
 An operator might eventually use `coordinator start`, `status`, `stop`, `restart`, `upgrade` and `doctor`. Status should identify the instance, build, schema, database health, queue depth, running Workers by harness, pending reviews, blockers and uncertain deliveries. These commands are illustrative. Use the [current runbook](../operator.md) for today's project.
 
-**When to revisit.** Return here when planning persistent execution, when multiple teams need independent supervision, or when observed lock waits affect delivery. The first decision is whether to authorize the measurement work. Keep [skill governance](../plans/stage-7-skill-governance.md) independently schedulable.
+**When to revisit.** Return here when planning persistent execution, when multiple teams need independent supervision, or when observed lock waits affect delivery. The open decision is whether to commission Stage 9 design and which workload it should serve. Keep [skill governance](../plans/stage-7-skill-governance.md) independently schedulable.

@@ -4,11 +4,29 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9E passed](plans/stage-8-9-concurrency.md#phase-e-evidence). Next use a clean export of this commit to repeat the 25-Worker burst and close the comparison. No service design has been adopted. No trial processes remain. See the original preparation below for checkout and boundaries.
+**21 December 2026 · Stage 8.9 complete in development · Ready for independent review**
+
+**Goal and scope.** Compare direct SQLite access with a temporary shared writer while preserving review, recovery and external-effect safety. The user authorized 8.9A–F and one commit per phase. The [completed report](reports/stage-8-9-concurrency.md#phase-f-evidence) owns the checklist and data.
+
+**Baseline and verification.** Open the sibling `coordinator-stage-8-9` on `codex/stage-8-9-concurrency`, based at `fc9a298`. Inspect the six local phase commits with `git log --oneline fc9a298..HEAD`. A clean copy of the tree at `d652698` and the final branch with the audit script passed 202 tests on `541de60a428d`, schema 15. No project pin in this checkout. The recorded main installation remains `357ee01efbb1`, schema 13. Remote state was not checked during this stage.
+
+**Recommendation.** Review the idle polling changes for integration. The shared writer is benchmark-only. Its synchronized 25-Worker p95 advantage survived the clean repeat. Direct thresholds varied and all variants missed the slow publication budget. [Hard termination during publication](findings.md#interrupted-file-publication) required one scripted reconciliation per rehearsal. Stage 9 design and rollout remain open decisions.
+
+**In flight and authority.** No active trials, processes, workspaces, uncertain sends or external calls remain. The benchmark did not access production. This handoff grants no board access, deployment, Desktop messaging, provider use, push, integration or next-stage execution.
+
+**Next action.** Verify branch, clean status and ancestry at `fc9a298` and `d652698`. Run `node scripts/concurrency/audit.mjs` and expect four complete datasets and 230 measured runs. Inspect [the clean repeat](reports/stage-8-9-concurrency.md#clean-repeat-and-audit) and review the source and tests independently. Resolve discrepancies before integrating.
+
+### Prompt for the next Director
+
+> Act as the supervising Director using $coordinator-director. Review the six Stage 8.9 commits in coordinator-stage-8-9 against fc9a298. Read docs/director-handoff.md and docs/reports/stage-8-9-concurrency.md, audit the evidence and assess integration readiness. Keep production, release and Stage 9 changes separate.
+
+## Original preparation for Stage 8.9
+
+Historical context only. The completed report and current handoff supersede the preparation status.
 
 ### Prepared handoff
 
-**21 December 2026 · Development Director · [Stage 8.9](plans/stage-8-9-concurrency.md) prepared for 8.9A**
+**21 December 2026 · Development Director · [Stage 8.9](reports/stage-8-9-concurrency.md) prepared for 8.9A**
 
 **Goal.** Determine whether multiple teams can complete work together without losing decisions or delaying oversight. Compare the current store, optimized direct SQLite access and a temporary shared writer. The [service proposal](future-work/persistent-coordinator-service.md#proposed-service-boundary) explains the longer-term direction. Stage 8 remains complete. The Stage 9 architecture is an open decision.
 
@@ -16,15 +34,15 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Evidence.** In the fresh worktree, Node 26.7.0 and pnpm 11.25.0 installed the frozen lockfile offline. `pnpm check` passed all 196 tests. `pnpm run releases` can verify the matching development build `af73b82cd2e1`, schema 15. The explicit full-board export test produced a Skybridge size warning. Keep routine reads paged. The [Stage 8 external repeat](reports/stage-8-system-review.md#external-objective-repeat) showed two local Workers could deliver a verified result with zero manual relays after setup. The [idle polling finding](findings.md#sqlite-writes-during-idle-polling) comes from code inspection. There is no measured concurrency limit, lock bottleneck or demonstrated advantage for a shared writer.
 
-**Scope and supervision.** The user requested preparation. The plan is proposed until the user authorizes execution in the receiving chat. The development Director owns the experiment and records evidence against the [single checklist](plans/stage-8-9-concurrency.md#development-checklist). The supervising Director can inspect the branch, worktree status, per-phase results and tests on request. Leave integration into main and release decisions to a separate review. No automatic monitoring is running.
+**Scope and supervision.** The user requested preparation. The plan is proposed until the user authorizes execution in the receiving chat. The development Director owns the experiment and records evidence against the [single checklist](reports/stage-8-9-concurrency.md#development-checklist). The supervising Director can inspect the branch, worktree status, per-phase results and tests on request. Leave integration into main and release decisions to a separate review. No automatic monitoring is running.
 
 **In flight.** No Stage 8.9 benchmark, live Worker, dispatcher or provider run has started. The primary project's installed release remains `357ee01efbb1`, schema 13. This worktree has no project pin. Use explicit temporary file-backed boards, disposable repositories and simulated providers and delivery. Do not use the primary board, enable a service, open or message chats, spend provider credits, activate, push or merge. Do not commit without explicit permission.
 
-**First step.** Verify the checkout and summarize the proposed [8.9A controls](plans/stage-8-9-concurrency.md#89a--instrument-one-complete-workflow). Once authorized, run one complete assignment through review using independent processes. Show a known lock wait, a bounded busy failure with protected state intact and a verifier that rejects a missing receipt. Preserve failed cases and corrections. Record the comparison rules before testing optimizations. Pause on a change to scope, trust, architecture or external effects that requires user judgment.
+**First step.** Verify the checkout and summarize the proposed [8.9A controls](reports/stage-8-9-concurrency.md#89a--instrument-one-complete-workflow). Once authorized, run one complete assignment through review using independent processes. Show a known lock wait, a bounded busy failure with protected state intact and a verifier that rejects a missing receipt. Preserve failed cases and corrections. Record the comparison rules before testing optimizations. Pause on a change to scope, trust, architecture or external effects that requires user judgment.
 
-### Prompt for the next Director
+### Original briefing prompt
 
-> Act as the development Director using $coordinator-director. Read docs/director-handoff.md and docs/plans/stage-8-9-concurrency.md. Verify the worktree, baseline and scope. Brief me on 8.9A and its controls before starting any experiments.
+> Act as the development Director using $coordinator-director. Read docs/director-handoff.md and docs/reports/stage-8-9-concurrency.md. Verify the worktree, baseline and scope. Brief me on 8.9A and its controls before starting any experiments.
 
 ### Installed baseline
 

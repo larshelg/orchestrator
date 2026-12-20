@@ -8,7 +8,6 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Active | [8.9 · Concurrency and service readiness](plans/stage-8-9-concurrency.md) | Measure contention and recovery on disposable boards. Compare current and optimized direct access with a shared writer before choosing a service design. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -18,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). Development only. |
 | [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |
 | [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |
 | [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |
@@ -36,7 +36,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 ## Exploring
 
-[Persistent Coordinator service](future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) describes a possible Stage 9. The service would manage authorized work across restarts while agents retain review decisions. Revisit the design after the 8.9 comparison.
+[Persistent Coordinator service](future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) describes a possible Stage 9. The service would manage authorized work across restarts while agents retain review decisions. Review the [8.9 evidence](reports/stage-8-9-concurrency.md#phase-f-evidence) before scheduling a design.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience.
 

@@ -24,6 +24,10 @@ Trust follows the execution environment and explicit grants. Model choice, reaso
 
 In the Restricted pilot, keep the grant on the control side. Check scope, expiry, revocation and current assignment on each operation. Replacing a connection invalidates its predecessor. A connection cannot choose another identity, board or attempt. A report is a receipt. Decisions and verification remain separate. Record the actual mode, reviewer, evidence and remaining human checks at acceptance. No live installation or change to existing provider grants is implied.
 
+## Stage 8.9 · Idle polling in development
+
+Skip empty reservations when read-only checks find no eligible assignment, reminder or installed job. Preserve the first observed Worker attempt across polls. Recheck positive hints, current authority and ownership inside the write transaction. Keep the runner renewal timer and existing delivery deadlines. A shared writer remains an [experiment](docs/reports/stage-8-9-concurrency.md#phase-d-evidence).
+
 ## Assign and review work
 
 ### Delegated objectives

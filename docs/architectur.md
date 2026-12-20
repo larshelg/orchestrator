@@ -312,9 +312,9 @@ This is an application-level boundary for trusted local processes. A Git worktre
 
 ## Cloud Workers
 
-### Stage 6E candidate
+### Installed cloud gateway
 
-The [6E plan](plans/stage-6e-cloud-workers.md) preserves Desktop stdio and adds a separate, opt-in [gateway](../src/cloud-gateway.ts). The operator selects one mode at startup. The single-operator trial used a private ChatGPT connection on disposable data. OAuth was rehearsed locally with synthetic access tokens. See [operator instructions](../README.md#installed-cloud-worker-gateway).
+The [6E release](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) preserves Desktop stdio and adds a separate, opt-in [gateway](../src/cloud-gateway.ts). The operator selects one mode at startup. The single-operator trial used a private ChatGPT connection on disposable data. OAuth was rehearsed locally with synthetic access tokens. See [operator instructions](../README.md#installed-cloud-worker-gateway).
 
 ```mermaid
 flowchart LR

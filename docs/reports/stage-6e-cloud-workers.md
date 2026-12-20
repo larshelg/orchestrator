@@ -1,13 +1,15 @@
 ---
 id: "6E"
 title: Production readiness for cloud Workers
-status: in_progress
+status: completed
 owner: director
 depends_on: ["5E", "6D"]
-current_phase: "6E.7"
+current_phase: null
 ---
 
 # Stage 6E · Cloud Worker production readiness
+
+**Completed 20 December 2026.** Build `52b455f31b1b` is installed on schema 11. The [installed check](#installed-release-and-cloud-check) used a disposable board. The live board remains local. The gateway is off pending a dedicated production key and private app.
 
 ## Objective and scope
 
@@ -29,6 +31,7 @@ A local reviewer can authorize a Codex Cloud Worker on an existing Coordinator b
 | 2026-12-20 | Keep schema 11. Use a process-local grant table and persist approval and revocation events. | Director decision. Restart drops authority and leaves the evidence and current board format intact. A separate release header selects the added artifacts. |
 | 2026-12-20 | Reconcile the two cloud role guides in the project checkout. | The user explicitly approved applying both edits after the initial review blocked them. This covers the guides only. |
 | 2026-12-20 | Permit private mode for the current personal installation. | User accepted the trade-off and approved one isolated trial with a local reviewer, local Worker and cloud Worker. Refresh the dedicated app, reference Studio’s key file for this run only, restore the marker and stop the test tunnel. No rollout. |
+| 2026-12-20 | Install the verified release, keep the live board local and leave cloud off. | The user approved 6E.7 after committing the implementation, with a fresh local reviewer and one cloud Worker on a disposable board. Use Studio’s key file by reference for this check only, restore the marker and stop the client. Defer ongoing use until a dedicated production key and app are chosen. |
 
 ## Development checklist
 
@@ -64,8 +67,8 @@ A local reviewer can authorize a Codex Cloud Worker on an existing Coordinator b
 
 ### 6E.7 Production rollout
 
-- [ ] With separate approval, preserve the pin, configuration, board and recovery path. Rehearse on a copy with sends disabled. Account for later writes.
-- [ ] Activate the verified candidate, check board data, inboxes, Desktop build and private catalog, and verify authorized cloud access and revocation. Leave optional services off unless requested. Reconcile setup, design, findings and handoff.
+- [x] With separate approval, preserve the pin, configuration, board and recovery path. Rehearse on a copy with sends disabled. Account for later writes. [Rehearsal and rollback](#rollout-rehearsal-and-recovery)
+- [x] Activate the verified candidate, check board data, inboxes, Desktop build and private catalog, and verify authorized cloud access and revocation. Leave optional services off unless requested. Reconcile setup, design, findings and handoff. [Installed evidence and limits](#installed-release-and-cloud-check)
 
 ## Evidence
 
@@ -99,7 +102,7 @@ The Worker reported a blocker. Revocation denied progress. A fresh grant allowed
 
 ### Private mode verification
 
-**20 December 2026 · Candidate `52b455f31b1b`, schema 11.** Both modes use the same grant implementation and seven tool names. They have separate catalog IDs and security metadata. The private configuration requires a dedicated tunnel, rejects account settings and uses a Unix socket inside an owner-only directory. The foreground client receives a per-run transport secret. A private connection provides no account identity. See the [design and trust boundary](../architectur.md#stage-6e-candidate).
+**20 December 2026 · Candidate `52b455f31b1b`, schema 11.** Both modes use the same grant implementation and seven tool names. They have separate catalog IDs and security metadata. The private configuration requires a dedicated tunnel, rejects account settings and uses a Unix socket inside an owner-only directory. The foreground client receives a per-run transport secret. A private connection provides no account identity. See the [design and trust boundary](../architectur.md#installed-cloud-gateway).
 
 **Local checks.** `pnpm check` passed with 120 tests. The [grant tests](../../test/cloud-release.test.mjs) covered expiry and concurrent sessions attempting to exchange proofs and assignments. The [installed rehearsal](../../scripts/cloud-installed.mjs) passed both modes, including all seven private calls, missing and wrong link credentials, a mismatched catalog, wrong session, replay, revocation and shutdown after a pin change. The rehearsal found no proof or bearer in captured logs, SQLite or its WAL. The in-memory Skybridge preview exposed exactly 35 Desktop tools and was stopped. Both project role guides passed validation after the mode clarification.
 
@@ -123,4 +126,24 @@ The Worker reported a blocker. Revocation denied progress. A fresh grant allowed
 
 The Director removed the temporary installation, disposable repository, board and trial logs after verifying the result.
 
-**Next decision.** 6E.7 requires separate approval for release preparation and live changes. Agree on the production connection, key source, data scope, recovery plan and any verification chats first. The restored probe has no standing Worker access.
+### Rollout rehearsal and recovery
+
+**20 December 2026 · 6E.7.** Implementation commit `d8205e8` reproduced build `52b455f31b1b` with all 120 tests passing. The installed 6D release `b5c1b8a83d25` and the new release both use schema 11. Both digests passed. The Director confirmed the configured root, default board path and workspace access. No migration was needed.
+
+**Backup.** SQLite online backup captured committed WAL changes. The previous board, project configuration and pin are in `~/.local/share/coordinator/2204f91f75eb5874/board.sqlite.stage6e-dgjs1qro/` as `before.sqlite`, `config.toml` and `pin.txt`. The directory is mode 0700 and each file is mode 0400.
+
+**Rehearsal.** Two private copies used only the packaged CLI status command with no sends. On reopening the candidate copy with both versions, all four reviewer views matched the original apart from snapshot time. The comparison checked schema, all columns and rows by primary key across 16 tables, four empty reviewer inboxes, integrity and foreign keys. A simulated later change to a single session timestamp was detected.
+
+**Recovery.** Stop gateways, runners and dispatchers and reconcile any active cloud attempts first. The old code predates cloud grant enforcement. Preserve the current database using SQLite backup and compare all later writes before considering restoration. For a compatible code rollback, select `pnpm run activate b5c1b8a83d25`, verify the config and native connections and recheck reviewer views. Keep the current schema 11 board if healthy. Never overwrite later work with the rehearsal snapshot. See [rollback guidance](../findings.md#what-survives-rollback).
+
+### Installed release and cloud check
+
+**Local activation · 20 December 2026.** The live rows, schema and project configuration matched the backup immediately before activation. The installer selected `52b455f31b1b` and preserved the workspace root and unrelated configuration. The live board matched all 77 original rows, including four blocked tasks, three done tasks and seven acknowledged deliveries. All six OpenCode tables stayed empty. The installed CLI returned the same four reviewer views and all inboxes remained empty. Integrity and foreign keys passed. The live board still matched after the cloud check.
+
+**Desktop.** A fresh `pnpm run verify` checked 35 tools, both offline views and both mode-specific seven-tool catalogs. The new local reviewer's native `get_server_info` returned `52b455f31b1b` for loaded, disk and configured builds with `reloadRequired: false`. The older Director connection still loaded 6D with `reloadRequired: true`. [Reconnect older sessions](../../README.md#install-and-reload) before board writes. No Desktop shutdown was attempted.
+
+**Cloud access.** The selected project release ran the private gateway against a fresh, explicitly selected disposable board. The Director relayed prompts and operated the local controls. The temporary connection used the dedicated Coordinator tunnel and Studio's key by file reference. After the manual refresh, one new repository-free Worker independently identified the seven tools and catalog prefix `725ec3fc`. The reviewer checked the challenge against the assigned thread and attempt before approval. The Worker registered, claimed, reported progress and submitted a text-only result. The reviewer independently confirmed four values, sum 59 and mean 59/4, accepted the report and cleared the inbox.
+
+**Revocation evidence and limit.** Local revocation succeeded and persisted once. The native completion succeeded before revocation and the one replay after revocation showed `failed` in the cloud thread. The Worker could not classify that error, so its exact cause is unknown. The gateway remained ready, a second local revoke failed, and SQLite showed one completion, one receipt and one acceptance. The installed scripted rehearsal on the same build separately demonstrated explicit rejection of the revoked proof and receipt reuse before revocation. The earlier [three-chat trial](#three-chat-trial) also reported an explicit denial.
+
+**Final state.** ChatGPT confirmed the refresh back to the marker-only service. A native call matched the marker digest recorded on the Mac. The gateway and client exited and no trial tunnel or marker process remained. The temporary board, copies and scripts were removed. The recovery backup and two verification chats remain. No production app, runtime credential or background service was configured. Cloud access to the live board and real OAuth sign-in were outside the approved scope. Choose a dedicated key and app and agree on data scope before enabling ongoing use.

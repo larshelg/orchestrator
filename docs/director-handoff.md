@@ -4,21 +4,25 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6E private trial passed · 6E.7 awaits a rollout decision**
+**20 December 2026 · Stage 6G proposed · Stage 6E installed with cloud off**
 
-**Goal and scope.** The user approved [Stage 6E](plans/stage-6e-cloud-workers.md) before Stage 7 and accepted private mode for one trusted operator. OAuth remains available for local testing. Private mode trusts an unshared app and dedicated tunnel, with no account identity. Session metadata and a leaked proof could allow replay while the grant remains active.
+**Goal and scope.** The user approved 6E.7 with the live board kept local. The [installed release](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) supports private mode for one trusted operator. No permanent cloud connection was requested. A dedicated production key, private app and data scope remain future decisions. Private mode supplies no account identity. Revisit OAuth before sharing or hosting.
 
-**Baseline.** The uncommitted candidate on `d120baf` builds as `52b455f31b1b`, schema 11. It includes the [gateway](../src/cloud-gateway.ts), two [catalogs](../src/cloud-catalog.ts), [operator commands](../README.md#installed-cloud-worker-gateway) and role guidance. The verified project pin remains [Stage 6D](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) `b5c1b8a83d25`, schema 11. It has no installed cloud gateway.
+**Baseline.** Implementation commit `d8205e8` on local main builds as `52b455f31b1b`, schema 11. The project pin and a fresh native Desktop reviewer verified 6E. Reconnect previously open chats before board writes. The original Director still loaded `b5c1b8a83d25` at last check. The [backup and recovery procedure](reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery) covers the previous pin and board. Preserve later writes.
 
-**Evidence.** [Local checks](plans/stage-6e-cloud-workers.md#private-mode-verification) passed 120 tests and both installed rehearsals. The [three-chat trial](plans/stage-6e-cloud-workers.md#three-chat-trial) confirmed native discovery, registration, local approval, a sealed cloud upload alongside a local patch, denial after revocation and independent review. The reviewer verified and applied the combined result only in the synthetic repository. The Director relayed prompts. Live OAuth and production data remain untested.
+**Evidence.** All 120 tests passed. Both installed modes passed scripted checks. The [three-chat trial](reports/stage-6e-cloud-workers.md#three-chat-trial) verified a mixed integration. In the installed check the Worker reported to a separate disposable board. The replay failed after revocation, with the precise cloud error unavailable. The live board retained 77 records and four empty reviewer inboxes. OAuth was tested locally only.
 
-**In flight and authority.** The reviewer retired all trial workspaces. The gateway stopped and the private probe was restored to its single marker, checked and stopped. The three test chats remain. Chat and key permissions covered only this trial. No live board access, installation change, credentials, additional chats or remote registration changes are authorized for rollout.
+**In flight and authority.** The private test app was restored to its marker and verified. The temporary gateway and marker stopped. Test chats and the recovery backup remain. No chat, credential or tunnel approval carries over. Leave cloud and OpenCode off.
 
-**Next action.** Discuss [6E.7](plans/stage-6e-cloud-workers.md#6e7-production-rollout) before proceeding. Select a dedicated connection and runtime key source, agree on allowed data and verification, and get explicit authorization. Preserve the current pin, configuration and board. Rehearse on a backup with sends disabled and account for later writes using the [6D recovery guidance](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery). Keep services off by default.
+**Deferred proposal.** The user requested [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) for later consideration only. Leave the installation and private connections unchanged. Stage 7 can proceed independently.
+
+**Current planning.** The user requested [6G · Local Gemini Workers through Antigravity ACP](plans/stage-6g-gemini-antigravity.md) first. Antigravity Desktop 2.42.0 was present. The standalone CLI was not found in the shell or standard locations. Authentication, subscription limits and tool isolation remain unverified. No implementation or Gemini trial has started.
+
+**Next action.** Review the 6G scope and pass conditions with the user before execution. Start with 6G.1 if approved. Reserve broader ACP compatibility for a separate 6H plan. [Stage 7](plans/stage-7-skill-governance.md) remains proposed.
 
 ### Prompt for the next Director
 
-> Act as the Director. Review the 6E private trial and brief me on the 6E.7 rollout decision. Leave accounts, the live board and the installation unchanged.
+> Act as the Director. Read the handoff, roadmap and 6G plan. Brief me on the Antigravity research and the first local verification step. Keep the live board local and cloud services off.
 
 ## Verified development baseline
 

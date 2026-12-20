@@ -34,7 +34,7 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
-Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E candidate](#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E release](#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
 **Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
 
@@ -44,7 +44,7 @@ The [App Server API](https://developers.openai.com/codex/app-server/) documents 
 
 **Upgrading an existing board** — Stop dispatchers, runners and other writers before changing the pin. Save the current config and build ID, make a private SQLite backup that includes committed WAL changes and [rehearse on a separate copy](docs/reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery). Even a board status command using a newer CLI can migrate the database. Compare the records, reviewer views, inboxes, integrity and foreign keys before and after activation. Verify the new build ID and reconnect old sessions before writing.
 
-**Recovery** — Stage 6B cannot reopen a schema 11 board. Preserve any later writes before considering a restore. A rollback across incompatible schemas requires a compatible database and release together. Keep old WAL and shared memory files separate from the restored database. See [rollback constraints](docs/findings.md#what-survives-rollback).
+**Recovery** — Before rolling 6E back to 6D, stop the gateway and reconcile cloud attempts. Both releases use schema 11. Follow the [6E recovery procedure](docs/reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery). Stage 6B cannot reopen a schema 11 board. Preserve any later writes before considering a restore. A rollback across incompatible schemas requires a compatible database and release together. Keep old WAL and shared memory files separate from the restored database. See [rollback constraints](docs/findings.md#what-survives-rollback).
 
 ## Run one project
 
@@ -335,7 +335,7 @@ An interrupted lease cannot establish that a process stopped. Inspect OpenCode, 
 
 ## Installed cloud Worker gateway
 
-**Stage 6E candidate for isolated testing.** The installed [6D release](docs/reports/stage-6d-opencode-release.md) has no gateway. The [6E plan](docs/plans/stage-6e-cloud-workers.md) tracks verification and the separate rollout decision. Keep the candidate on disposable data. Starting Desktop or upgrading the project never starts a tunnel.
+**Installed, off by default.** [Stage 6E](docs/reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) verified the selected release with a private cloud Worker on a disposable board. The live board remains local. Choose a dedicated production key and private app and agree on the permitted data before connecting it. Starting Desktop or upgrading the project never starts a tunnel.
 
 ### Run the local rehearsal
 

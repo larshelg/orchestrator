@@ -15,7 +15,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 Verify the local manifest, tunnel readiness and native Worker discovery separately. A matching list of tool names can hide a changed input schema or security scheme. Compare the full contract for the selected mode, refresh the private connection when the contract or mode changes and check registration from a fresh chat. A catalog ID is public and grants no access. Never paste a new ID into a Worker prompt to get around a stale schema.
 
-**Evidence and limits · 20 December 2026.** The [6E rehearsal](plans/stage-6e-cloud-workers.md#local-release-rehearsal) rejected a missing or stale registration ID. In the [three-chat trial](plans/stage-6e-cloud-workers.md#three-chat-trial) the app description still referred to its marker after refresh. A fresh cloud Worker saw all seven private tools and registered using its own schema. The real client also required a [launcher correction](plans/stage-6e-cloud-workers.md#private-mode-verification) that the stand-in had missed. Check the actual client and a new conversation after changing modes or updating the connection. OAuth remains locally tested only. See the [OpenAI refresh procedure](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+**Evidence and limits · 20 December 2026.** The [6E rehearsal](reports/stage-6e-cloud-workers.md#local-release-rehearsal) rejected a missing or stale registration ID. In the [three-chat trial](reports/stage-6e-cloud-workers.md#three-chat-trial) the app description still referred to its marker after refresh. A fresh cloud Worker saw all seven private tools and registered using its own schema. The real client also required a [launcher correction](reports/stage-6e-cloud-workers.md#private-mode-verification) that the stand-in had missed. Check the actual client and a new conversation after changing modes or updating the connection. OAuth remains locally tested only. See the [OpenAI refresh procedure](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
 ## Worker completion and harness shutdown
 
@@ -49,6 +49,8 @@ In the [6D.5 installed trial](reports/stage-6d-opencode-release.md#independent-i
 Use this guide when a chat sees an older build, loses its connection or needs access to an existing board. For the design behind reviewer identity, see [ownership and review](architectur.md#ownership-and-review).
 
 ## Pinned releases and Desktop reloads
+
+The [6E rollout](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) showed this within one Desktop session. A new reviewer loaded 6E while the Director still had 6D. Check the actual chat that will perform the work.
 
 **Activating a release selects the build for new connections. An open chat can keep running the previous build.** Follow the [upgrade and rollback procedure](../README.md#install-and-reload), then call `get_server_info` in the chat that will supervise workers.
 

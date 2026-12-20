@@ -11,7 +11,7 @@ current_phase: "7A"
 
 ## Objective and scope
 
-Help reviewers choose skills that improve an assignment and recognize when ordinary reasoning is enough. The [roadmap](../roadmap.md#open-stages) places this work after [Stage 6D](../reports/stage-6d-opencode-release.md).
+Help reviewers choose skills that improve an assignment and recognize when ordinary reasoning is enough. The [roadmap](../roadmap.md#open-stages) places this work after [Stage 6E](../reports/stage-6e-cloud-workers.md).
 
 Start with recommendations only. Keep the [existing roles](../architectur.md#who-makes-each-decision) in charge. Use general reasoning when a specialist skill adds no clear value. A skill cannot change a role, expand permissions or extend file ownership.
 

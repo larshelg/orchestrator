@@ -17,7 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). Development only. |
+| [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [8.9G corrections](reports/stage-8-9-concurrency.md#phase-g-evidence) integrated locally with 205 passing tests. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). No rollout. |
 | [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |
 | [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |
 | [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |

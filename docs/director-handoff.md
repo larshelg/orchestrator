@@ -4,21 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 8.9 complete in development · Ready for independent review**
+**21 December 2026 · Stage 8.9G complete · Integrated into local main**
 
-**Goal and scope.** Compare direct SQLite access with a temporary shared writer while preserving review, recovery and external-effect safety. The user authorized 8.9A–F and one commit per phase. The [completed report](reports/stage-8-9-concurrency.md#phase-f-evidence) owns the checklist and data.
+**Goal and result.** The [completed report](reports/stage-8-9-concurrency.md#phase-g-evidence) records the supervising Director's independent review of `c7abb51`, all three benchmark corrections and the repeated measurements. The user authorized the local merge. Local `main` advanced from `fc9a298` to the verified corrections at `488b991` by fast-forward, followed by documentation only. The branch `codex/stage-8-9-concurrency` remains in the sibling checkout. Nothing was pushed.
 
-**Baseline and verification.** Open the sibling `coordinator-stage-8-9` on `codex/stage-8-9-concurrency`, based at `fc9a298`. Inspect the six local phase commits with `git log --oneline fc9a298..HEAD`. A clean copy of the tree at `d652698` and the final branch with the audit script passed 202 tests on `541de60a428d`, schema 15. No project pin in this checkout. The recorded main installation remains `357ee01efbb1`, schema 13. Remote state was not checked during this stage.
+**Evidence.** The dedicated worktree passed 205 tests on `541de60a428d`, schema 15. The expanded audit covers eight files, 254 measured runs and 20,296 acknowledged commands including the historical 100-Worker idle rows superseded by [corrected groups](reports/stage-8-9-concurrency.md#corrected-measurements). The 800 ms hold now records missed deadlines and reconciles all commands. No trial processes, workspaces or uncertain sends remain.
 
-**Recommendation.** Review the idle polling changes for integration. The shared writer is benchmark-only. Its synchronized 25-Worker p95 advantage survived the clean repeat. Direct thresholds varied and all variants missed the slow publication budget. [Hard termination during publication](findings.md#interrupted-file-publication) required one scripted reconciliation per rehearsal. Stage 9 design and rollout remain open decisions.
+**Decision and authority.** Optimized direct polling is integrated. The bounded writer stays experimental. Its burst advantage survived the repeat, while [interrupted publication](findings.md#interrupted-file-publication) still requires inspection. No Stage 9 work, provider access, Desktop actions, push or rollout is authorized. The recorded installed release stays `357ee01efbb1`, schema 13. Do not open a live board for development checks.
 
-**In flight and authority.** No active trials, processes, workspaces, uncertain sends or external calls remain. The benchmark did not access production. This handoff grants no board access, deployment, Desktop messaging, provider use, push, integration or next-stage execution.
-
-**Next action.** Verify branch, clean status and ancestry at `fc9a298` and `d652698`. Run `node scripts/concurrency/audit.mjs` and expect four complete datasets and 230 measured runs. Inspect [the clean repeat](reports/stage-8-9-concurrency.md#clean-repeat-and-audit) and review the source and tests independently. Resolve discrepancies before integrating.
+**Next action.** Verify `git merge-base --is-ancestor 488b991 HEAD` and run `node scripts/concurrency/audit.mjs` to inspect the saved evidence. If the revision is absent, locate local main before relying on the benchmark. Refer to the [service design questions](future-work/persistent-coordinator-service.md#evidence-for-a-possible-stage-9) only when that discussion is requested.
 
 ### Prompt for the next Director
 
-> Act as the supervising Director using $coordinator-director. Review the six Stage 8.9 commits in coordinator-stage-8-9 against fc9a298. Read docs/director-handoff.md and docs/reports/stage-8-9-concurrency.md, audit the evidence and assess integration readiness. Keep production, release and Stage 9 changes separate.
+> Act as Director using $coordinator-director. Verify the local Stage 8.9G integration at 488b991, read docs/director-handoff.md and the linked report, and summarize the evidence and remaining risks. Keep production and Stage 9 separate.
 
 ## Original preparation for Stage 8.9
 

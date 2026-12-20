@@ -1,15 +1,15 @@
 ---
 id: "8.9"
 title: Concurrency and service readiness
-status: verification
+status: completed
 owner: director
 depends_on: ["8"]
-current_phase: "8.9G"
+current_phase: null
 ---
 
 # Stage 8.9 · Concurrency and service readiness
 
-**Stage 8.9 · 21 December 2026.** [Independent review corrections](#phase-g-evidence) · [Comparison and recommendation](#phase-f-evidence) · [Failure and recovery trials](#phase-e-evidence) · [Reproduce and audit](#clean-repeat-and-audit)
+**Completed and integrated locally · 21 December 2026.** [Independent review corrections](#phase-g-evidence) · [Comparison and recommendation](#phase-f-evidence) · [Failure and recovery trials](#phase-e-evidence) · [Reproduce and audit](#clean-repeat-and-audit)
 
 ## Objective and scope
 
@@ -96,7 +96,7 @@ Before optimizing, record the target workload, latency and resource budgets, min
 - [x] Add regression tests for each finding. [Evidence](#phase-g-evidence)
 - [x] Repeat affected measurements and distinguish superseded evidence. [Evidence](#phase-g-evidence)
 - [x] Record independent review evidence and reconcile the recommendation. [Evidence](#phase-g-evidence)
-- [ ] Perform final integration review and merge to local main.
+- [x] Perform final integration review and merge to local main. [Evidence](#local-integration)
 
 ## Evidence
 
@@ -265,6 +265,10 @@ Run `node scripts/concurrency/curve.mjs` with each argument list below after the
 **Missed deadlines.** With the 800 ms hold, all six runs completed and failed the latency budget. Each recorded 50 reports or reviews delayed past their scheduled start by a prerequisite. Counts over the 500 ms end-to-end deadline were A 60/66, B 51/54 and C 51/50. These calls eventually returned and reconciled, so they are separate from transport timeouts. With the original 150 ms hold, every run exceeded the p95 budget and none exceeded 500 ms. In the burst repeat, A and B each passed once, C passed twice. The service recommendation stands. Direct thresholds remain variable and interrupted file publication still needs inspection.
 
 **Integration review.** The Development Director checked the complete diff from `fc9a298`, confirmed that positive hints still recheck ownership and eligibility in the transaction, and verified that the prototype stays outside production entry points. The final `pnpm check` passed 205 tests on `541de60a428d`, schema 15. The expanded audit checks 254 recorded runs and 20,296 acknowledged commands in eight files, including superseded historical rows. The 24 new runs account for 2,022 commands with zero unresolved replies. No new release or provider access was needed.
+
+#### Local integration
+
+On 21 December 2026 the Development Director verified a clean local `main` at `fc9a298`, checked ancestry and the complete integration diff, and fast-forwarded it to `488b991` after the 205-test check. Both checkouts were clean at the same revision. The closing documentation records this verified merge. Nothing was pushed, activated or migrated. The development build remains separate from the installed schema 13 release.
 
 ## Outcome and lessons
 

@@ -25,6 +25,46 @@ The original proposal handed an approved plan directly to a development Orchestr
 
 These are defaults. The Director can implement a large change independently, or delegate research, write the fix personally and ask another agent to verify it.
 
+## Multiple Directors, one development Coordinator
+
+**Proposed principle.** Each Director is an independent conversation with a defined area of responsibility. The user can discuss OpenCode with one Director and explore [memory](memory.md) with another. Both retain the ability to work directly. When they need a team, they share one development Coordinator and one persistent development board.
+
+```mermaid
+flowchart TD
+    U[User] <-->|Spending controls| A[OpenCode Director]
+    U <-->|Memory design| B[Memory Director]
+    A <-->|Objective A and evidence| C[Development Coordinator]
+    B <-->|Objective B and evidence| C
+    C <--> D[(Shared development board)]
+    C <--> O[Implementation Orchestrator]
+    O <--> W[Workers in separate worktrees]
+    C <--> R[Research Worker]
+```
+
+**Possible today.** Two chats can discuss different features and investigate read-only questions independently. Each sees the files available in its checkout. A decision made in one conversation reaches the other only when someone shares or records it. Automatic routing, conflict detection across plans and independent handoffs still need design and testing.
+
+| Shared across Directors | Kept separate for each area |
+| --- | --- |
+| Product vision, roadmap, architecture, Director skill and engineering findings | Conversation context, research questions, plan ownership and handoff |
+| Development Coordinator, board and integration process | Objectives, acceptance criteria, assigned files, worktrees and test fixtures |
+
+### When two features overlap
+
+Suppose both Directors propose a SQLite migration. Separate worktrees let both teams edit files, but both could still choose the same next schema version.
+
+1. **Identify the overlap.** Each Director records the plan, responsible session, base revision, affected files and shared interfaces. Include direct edits so the Coordinator can see dependencies even when neither Director delegates implementation.
+2. **Keep independent work moving.** The Coordinator flags the conflict to both Directors and proposes an order. The user resolves competing priorities or incompatible product decisions. Research and unrelated tests can continue.
+3. **Integrate in order.** Agree on one owner for the shared migration and related architecture edits. Record the decision in Git, link the dependent objective and update its base after the first change lands. Coordinate writes to shared documents the same way.
+4. **Verify together.** Rehearse both changes on a disposable board and test the combined candidate. Return the relevant evidence to each Director. The user retains the release decision.
+
+### Resume the right conversation
+
+The [current handoff protocol](../../.agents/skills/coordinator-director/references/handoff-protocol.md) maintains one current entry. Two Directors replacing it could erase each other's next steps. One option is to keep [the main handoff](../director-handoff.md) as an index and give each area a stable file such as `docs/handoffs/opencode.md` or `docs/handoffs/memory.md`. A replacement Director would inherit the area's record and reconcile its outstanding objectives before acting.
+
+The Coordinator would need to associate each objective with its originating area and route results, blockers and shared decisions to the right sessions. Keep the Director outside SQLite's board roles. Changing the responsible chat must preserve review ownership and respect the receiving chat's permissions.
+
+**First experiment to consider.** Give two Directors independent read-only questions, then introduce a shared dependency. Resume one area in a fresh chat. Check that each answer reaches the right Director, both see the dependency, and neither loses its handoff or repeats work. Use the result to decide whether to try parallel implementation.
+
 ## Two versions, three environments
 
 The **stable version** manages work. The **candidate version** is what the team is changing. The Director proposes using the same stable release for ordinary projects and development management, with separate data and identities. Only the candidate environment needs to be rebuilt for each trial.

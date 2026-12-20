@@ -1,0 +1,9 @@
+[
+  "claim_task",
+  "complete_task",
+  "fail_task",
+  "register_session",
+  "report_blocker",
+  "submit_changes",
+  "update_progress"
+]

@@ -1,3 +1,4 @@
+import { verifyCloud } from "./cloud-catalog.mjs";
 import { execFileSync } from "node:child_process";
 import { realpathSync, existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -83,6 +84,27 @@ function verifyConfig() {
   assert.deepEqual(config.enabled_tools, allowed);
   assert.ok(!config.disabled_tools?.some((name) => allowed.includes(name)));
   return t;
+}
+for (const mode of ["oauth", "private"]) {
+  const cloud = verifyCloud(id, previous, root, mode);
+  if (cloud.state === "unavailable") {
+    console.log("Cloud mode unavailable:", mode);
+    continue;
+  }
+  console.log(
+    "Verified",
+    mode,
+    cloud.count,
+    "local cloud tools. Catalog",
+    cloud.id,
+  );
+  if (cloud.state === "refresh")
+    console.log(
+      "New or changed catalog. Refresh the matching private app after authorized startup.",
+    );
+  console.log(
+    "Remote catalog unverified. Refresh on any mode change and verify the seven tools from a fresh Worker.",
+  );
 }
 const effective = verify ? verifyConfig() : undefined;
 const client = new Client({ name: "coordinator-install", version: "1" });

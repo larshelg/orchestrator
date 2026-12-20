@@ -4,27 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6D complete · Installed and verified in Desktop**
+**20 December 2026 · Stage 6E private trial passed · 6E.7 awaits a rollout decision**
 
-**Goal and scope.** The requested [6D.6 rollout](reports/stage-6d-opencode-release.md#6d6-upgrade-and-verify-the-live-release) passed after the user restarted Desktop. The [Stage 6D report](reports/stage-6d-opencode-release.md) contains the completed checklist. No further activation or migration is needed.
+**Goal and scope.** The user approved [Stage 6E](plans/stage-6e-cloud-workers.md) before Stage 7 and accepted private mode for one trusted operator. OAuth remains available for local testing. Private mode trusts an unshared app and dedicated tunnel, with no account identity. Session metadata and a leaked proof could allow replay while the grant remains active.
 
-**Director procedure.** The [stage completion review](../.agents/skills/coordinator-director/references/stage-completion.md) from `codex/stage-completion` is part of the Director skill. For a completed stage, verify all phases, reconcile the report and related documentation, then brief the user in chat. The procedure is separate from the installed Coordinator release.
+**Baseline.** The uncommitted candidate on `d120baf` builds as `52b455f31b1b`, schema 11. It includes the [gateway](../src/cloud-gateway.ts), two [catalogs](../src/cloud-catalog.ts), [operator commands](../README.md#installed-cloud-worker-gateway) and role guidance. The verified project pin remains [Stage 6D](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) `b5c1b8a83d25`, schema 11. It has no installed cloud gateway.
 
-**Baseline.** The project pin is `b5c1b8a83d25`, schema 11. Local commit `28bd294` on `main` records the verified 6D.3–6D.6 work, including the [approval code](../src/acp-provider.ts), [credential loader](../src/minimax-credentials.ts), [reviewer guide](../.agents/skills/coordinator-orchestrate/references/choose-worker.md), [installed rehearsal](../scripts/acp-installed.mjs) and [tests](../test/worker-choice.test.mjs). The local project config, release and database are outside version control.
+**Evidence.** [Local checks](plans/stage-6e-cloud-workers.md#private-mode-verification) passed 120 tests and both installed rehearsals. The [three-chat trial](plans/stage-6e-cloud-workers.md#three-chat-trial) confirmed native discovery, registration, local approval, a sealed cloud upload alongside a local patch, denial after revocation and independent review. The reviewer verified and applied the combined result only in the synthetic repository. The Director relayed prompts. Live OAuth and production data remain untested.
 
-**Evidence.** [Production checks](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) preserved 77 records, four reviewer views and four inboxes. Four blocked attempts stayed open. All four reviewers had OpenCode disabled and no approvals. The rollout build passed 113 tests. After the restart, native `get_server_info` in this Director chat returned `b5c1b8a83d25` for all three IDs with `reloadRequired: false`. The 35 native tools matched the reviewed catalog. A fresh `pnpm run verify` passed for the pin, all 35 tools and both offline views.
+**In flight and authority.** The reviewer retired all trial workspaces. The gateway stopped and the private probe was restored to its single marker, checked and stopped. The three test chats remain. Chat and key permissions covered only this trial. No live board access, installation change, credentials, additional chats or remote registration changes are authorized for rollout.
 
-**Recovery.** The [private backup and restore rehearsal](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery) cover the schema 8 snapshot, pin and config in `~/.local/share/coordinator/2204f91f75eb5874/board.sqlite.stage6d-TEeHYd/`. Stage 6B cannot open schema 11. Before any restore, stop writers, back up the newer data and reconcile intervening writes. Preserve later work and prefer a compatible fix. Never roll back the pin alone.
-
-**Decisions and limits.** The [live trial](reports/stage-6d-opencode-release.md#verified-live-integration) used `303cd9fdb51f` and needed two supervised timeout recoveries. Their cause remains unknown. [Credential loading](reports/stage-6d-opencode-release.md#minimax-credential-integration) on this release was verified only with synthetic keys. No paid work, reviewer enablement, service startup, new chats, messages, commits or pushes are authorized by this handoff.
-
-**In flight.** No rollout process, trial or cleanup is pending. No dispatcher or runner was started. Other chats should [verify their own connection](findings.md#pinned-releases-and-desktop-reloads) before using the board.
-
-**Next action.** The next [roadmap](roadmap.md) proposal is [Stage 7A](plans/stage-7-skill-governance.md#7a--test-recommendations-before-enabling-installation), testing skill recommendations before installation. Await the user's decision before starting it.
+**Next action.** Discuss [6E.7](plans/stage-6e-cloud-workers.md#6e7-production-rollout) before proceeding. Select a dedicated connection and runtime key source, agree on allowed data and verification, and get explicit authorization. Preserve the current pin, configuration and board. Rehearse on a backup with sends disabled and account for later writes using the [6D recovery guidance](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery). Keep services off by default.
 
 ### Prompt for the next Director
 
-> Act as the Director. Read the current handoff and brief me on the scope and pass conditions for the proposed Stage 7A. Leave the installed release and production board unchanged.
+> Act as the Director. Review the 6E private trial and brief me on the 6E.7 rollout decision. Leave accounts, the live board and the installation unchanged.
 
 ## Verified development baseline
 

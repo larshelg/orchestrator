@@ -175,6 +175,8 @@ export class Workspaces {
         throw Error("Conflicting workspace plan.");
       return this.inspect(actor, id);
     }
+    if (this.db.cloudAttempt(id))
+      throw Error("Prepare the workspace before granting cloud access.");
     const b = source(this.root, kind === "isolated_directory");
     if (plan.base && b.base !== plan.base)
       throw Error("Requested base mismatch.");
@@ -203,6 +205,8 @@ export class Workspaces {
       }
       this.db.transaction(() => {
         check();
+        if (this.db.cloudAttempt(id))
+          throw Error("Cloud access changed during preparation.");
         this.db.run(
           "INSERT INTO workspaces(attempt_id,kind,root,base,tree,manifest,paths,location,identity,restored_from) VALUES(?,?,?,?,?,?,?,?,?,?)",
           id,

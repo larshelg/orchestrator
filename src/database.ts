@@ -428,7 +428,7 @@ export class Database {
           this.one<{ user_version: number }>("PRAGMA user_version")
             ?.user_version !== schemaVersion
         )
-          throw Error("Upgrade the board before using OpenCode.");
+          throw Error("Upgrade the board before using a Worker adapter.");
         return;
       } catch (error) {
         this.db.close();

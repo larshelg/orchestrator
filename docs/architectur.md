@@ -312,6 +312,37 @@ This is an application-level boundary for trusted local processes. A Git worktre
 
 ## Cloud Workers
 
+### Stage 6E candidate
+
+The [6E plan](plans/stage-6e-cloud-workers.md) preserves Desktop stdio and adds a separate, opt-in [gateway](../src/cloud-gateway.ts). The operator selects one mode at startup. The single-operator trial used a private ChatGPT connection on disposable data. OAuth was rehearsed locally with synthetic access tokens. See [operator instructions](../README.md#installed-cloud-worker-gateway).
+
+```mermaid
+flowchart LR
+  C[Cloud Worker] --> P[Private MCP connection]
+  P --> T[Secure MCP Tunnel]
+  T -->|Private mode| U[Unix socket and per-run secret]
+  T -->|OAuth mode| H[Loopback HTTP and account token]
+  U --> A[Session, proof and attempt checks]
+  H --> A
+  R[Local reviewer] -->|Control socket| A
+  R --> D[Desktop stdio]
+  A --> S[Coordinator Store]
+  D --> S
+  S --> B[(SQLite board)]
+```
+
+**Catalog.** The verified CLI header selects the [release file list](../src/release.ts) independently of SQLite version. The digest includes `cloud.mjs`, `cloud-tools.json` (OAuth) and `cloud-private-tools.json` alongside the six existing files. The [catalog generator](../src/cloud-catalog.ts) hashes the sorted definitions with a fixed placeholder, then binds that SHA-256 ID into the registration schema. The two modes have different security metadata and IDs. The installer verifies both manifests against the server and the [seven allowed names](../scripts/cloud-tools.json). A stale literal fails before challenge creation. A correct ID is public and conveys no authority. Only a fresh native check establishes remote discovery.
+
+**Access.** In OAuth mode the [HTTP adapter](../src/cloud-http.ts) validates a signed access token for the selected subject on each tool call. In private mode it serves HTTP over a Unix socket in an owner-only directory and requires a per-run header from the dedicated tunnel client on tool calls. This checks the local transport. It provides no account identity. The trusted local account and unshared app are part of the boundary. Revisit OAuth before sharing or hosting.
+
+**Assignment.** In both modes the [grant layer](../src/cloud-grants.ts) binds registration to an opaque session and a random short-lived proof. The reviewer independently matches the challenge in the intended Worker thread before local approval. Someone with connection access, session metadata and the proof could replay the grant while valid. The proof can appear in tool traces. Never put a durable key in a tool call.
+
+**Lifetime.** An explicit existing database is opened without migration. The process holds the grant hashes in a connection-local SQLite TEMP table. Only the approval and revocation events persist on the board. The latest event ID for the attempt identifies the authorized grant generation. The grant, expiry, current task and generation are checked in the same transaction as a protected write. A new approval fences an old connection. An approved attempt stays on the cloud path even after revocation. Local workspace and ACP attempts cannot be converted. A restart loses every pending registration and grant while preserving earlier receipts.
+
+**Operation.** A separate Unix socket accepts local commands for one board, reviewer and build under the trusted OS account. The [tunnel supervisor](../src/cloud-tunnel.ts) supplies the key by file reference and configures one local destination. In private mode the child reads the per-run secret from its minimal environment. A stale pin, expired health check or client exit prevents further access. The release never starts the gateway automatically. Remote account configuration, board access and actual Worker launch require separate authorization.
+
+### Earlier disposable pilot
+
 **Stage 5 pilot, disposable boards only.** The Coordinator, reviewers and authoritative SQLite board stay on the Mac. [Experiments A–C5](reports/cloud-workers.md) tested routing and isolation. [Trial 1](reports/stage-5a.md) verified one cloud Worker writing through a separate [stdio adapter](../src/cloud.ts). [Trial 2](reports/stage-5b.md) verified two cloud Workers sharing that adapter under an independent local Orchestrator. Both paths use the same assignment, evidence, review and [recovery rules](#recovery-and-competing-updates). The cloud adapter runs from the working copy, outside the installed Desktop release.
 
 ```mermaid
@@ -345,7 +376,7 @@ Keep [Desktop pairing](../src/server.ts) on separate local connections. Its sing
 | How do we route this tool call? | Treat `openai/session` as an opaque routing hint. The trials correlated it with a known chat using a fresh marker. No equivalence to the Desktop thread ID was established. |
 | What may this caller do? | Authenticate the caller and require an independently approved, expiring binding to one board, Worker and attempt. The tunnel credential covers the connection. Session metadata alone grants no permissions. |
 
-The [pilot](../src/cloud-pilot.ts) returns a public challenge and private proof on registration. Neither grants board access on its own. The local reviewer verifies the challenge in the intended thread and approves that exact Worker and attempt within five minutes. Approval consumes the challenge, retires the unused Desktop pairing code and replaces any prior grant for that attempt. The 15-minute grant requires the same session and proof on every call. SQLite stores keyed hashes of both in a pilot-only table. The process holds the key, so a restart requires fresh approval.
+The [pilot](../src/cloud-pilot.ts) uses the [shared grant logic](../src/cloud-grants.ts) and returns a public challenge and private proof on registration. Neither grants board access on its own. The local reviewer verifies the challenge in the intended thread and approves that exact Worker and attempt within five minutes. Approval consumes the challenge, retires the unused Desktop pairing code and replaces any prior grant for that attempt. The 15-minute grant requires the same session and proof on every call. SQLite stores keyed hashes of both in a pilot-only table. The process holds the key, so a restart requires fresh approval.
 
 For delegated work the Orchestrator approves each child grant. Within one adapter process, a chat with a valid grant for an open attempt cannot receive a second grant for a different open attempt. A rejected approval preserves the existing grants. The Orchestrator receives blockers and child reports. The Coordinator reviews the integrated objective after the Orchestrator has verified the children.
 

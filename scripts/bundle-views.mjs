@@ -1,4 +1,6 @@
 import { readFile, writeFile, copyFile } from "node:fs/promises";
+import assert from "node:assert/strict";
+import { cloudCatalog } from "../dist/cloud-catalog.js";
 import { schemaVersion } from "../dist/database.js";
 import { digest } from "./installation.mjs";
 import { build } from "esbuild";
@@ -47,6 +49,7 @@ await build({
     desktop: "dist/__entry.js",
     cli: "dist/cli.js",
     acp: "dist/acp.js",
+    cloud: "dist/cloud-gateway.js",
   },
   outdir: "dist",
   outExtension: { ".js": ".mjs" },
@@ -56,9 +59,27 @@ await build({
   target: "node24",
   external: ["vite"],
   banner: {
-    js: `// Coordinator schema ${schemaVersion}\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
+    js: `// Coordinator schema ${schemaVersion}\n// Coordinator cloud v2\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
   },
 });
 await copyFile("scripts/tools.json", "dist/tools.json");
+
+const expected = z
+  .array(z.string())
+  .parse(JSON.parse(await readFile("scripts/cloud-tools.json", "utf8")));
+for (const mode of ["oauth", "private"]) {
+  const catalog = await cloudCatalog(mode);
+  assert.deepEqual(
+    catalog.tools.map((tool) => tool.name),
+    expected,
+    "Review the cloud Worker allowlist",
+  );
+  await writeFile(
+    mode === "private"
+      ? "dist/cloud-private-tools.json"
+      : "dist/cloud-tools.json",
+    `${JSON.stringify(catalog, null, 2)}\n`,
+  );
+}
 // Written last so that an incomplete build cannot be activated.
 await writeFile("dist/build-id.txt", `${digest("dist")}\n`);

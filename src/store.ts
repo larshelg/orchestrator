@@ -126,6 +126,14 @@ export class Store extends Database {
     super(path, now, mode);
     this.workspaces = new Workspaces(this, workspaceRoot);
   }
+  cloudAttempt(id: number) {
+    return Boolean(
+      this.one(
+        "SELECT 1 FROM events WHERE attempt_id=? AND kind='cloud_approved'",
+        id,
+      ),
+    );
+  }
   isLocalWorker(id: string) {
     return Boolean(this.one("SELECT 1 FROM acp_runs WHERE worker=?", id));
   }
@@ -475,7 +483,7 @@ export class Store extends Database {
   recordWorkerSettings(actor: string, id: number, input: WorkerSettings) {
     return this.transaction(() => {
       this.reviewer(actor);
-      const { task, attempt } = this.work(input.workerId, id);
+      const { task, attempt } = this.work(input.workerId, id, true);
       if (task.reviewer !== actor || task.orchestrator)
         throw Error("Only the assigned Worker reviewer may record settings.");
       if (!input.model.trim() || !input.turnId.trim())
@@ -516,7 +524,17 @@ export class Store extends Database {
     });
   }
 
-  private work(identity: WorkerIdentity, attemptId: number) {
+  private work(
+    identity: WorkerIdentity,
+    attemptId: number,
+    recordingSettings = false,
+  ) {
+    if (
+      typeof identity === "string" &&
+      !recordingSettings &&
+      this.cloudAttempt(attemptId)
+    )
+      throw Error("Use the scoped cloud connection.");
     const worker =
       typeof identity === "string" ? identity : identity(attemptId);
     if (typeof identity === "string" && this.isLocalWorker(worker))

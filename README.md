@@ -34,7 +34,7 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
-Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. Update the allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E candidate](#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
 **Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
 
@@ -332,6 +332,79 @@ Only a trusted local operator should run `enable`, `disable`, `approve` or `revo
 Use `node dist/acp.js disable "$CODEX_THREAD_ID"` to revoke access. It cancels queued sends and requests shutdown of active runs. Inspect status and receipts before recovery. Revocation cannot recall a request already sent. Re-enabling a reviewer leaves stopped attempts stopped.
 
 An interrupted lease cannot establish that a process stopped. Inspect OpenCode, the runner and any external effects before [supervised recovery](#recover-interrupted-work). Use `cancel_task` for an unwanted open task once stopped. Never relaunch an uncertain turn blindly. Remove only your disposable board and temporary profile after checking cleanup. Close pilot shells before returning to regular Desktop work.
+
+## Installed cloud Worker gateway
+
+**Stage 6E candidate for isolated testing.** The installed [6D release](docs/reports/stage-6d-opencode-release.md) has no gateway. The [6E plan](docs/plans/stage-6e-cloud-workers.md) tracks verification and the separate rollout decision. Keep the candidate on disposable data. Starting Desktop or upgrading the project never starts a tunnel.
+
+### Run the local rehearsal
+
+From the development checkout, run `pnpm check` and then `node scripts/cloud-installed.mjs`. The [rehearsal](scripts/cloud-installed.mjs) creates its own installation, schema 11 board, test account keys and Git repository. It exercises the packaged Desktop server over stdio, the OAuth endpoint over loopback HTTP, the private endpoint over a Unix socket and a local stand-in for the tunnel client. The test needs local TCP and Unix sockets. It requires no private app, paid chat, actual runtime key or OAuth provider.
+
+### Choose a release and verify the catalog
+
+For an authorized test installation, use its checkout and an explicit absolute `COORDINATOR_DB` pointing to an initialized disposable **ordinary** board. Use a registered local reviewer UUID. The [older pilot](#disposable-cloud-worker-pilot) has its own database and entry point.
+
+- Run `pnpm run cloud catalog private` for private mode or `pnpm run cloud catalog oauth` for OAuth (the default). This reads the selected release without opening a board. Compare its ID and seven definitions with the connection. The [cloud allowlist](scripts/cloud-tools.json) is independent of Desktop.
+- On upgrade the installer compares full contracts, including input schemas, descriptions, annotations and OAuth metadata. A new or changed contract requires a refresh. The result describes the local release only. A matching local catalog cannot establish what a remote chat has cached.
+- After authorized startup, use [OpenAI's private connection refresh procedure](https://developers.openai.com/plugins/deploy/connect-chatgpt). Check the metadata in ChatGPT and test a new authorized Worker. Expect only `register_session`, `claim_task`, `update_progress`, `report_blocker`, `submit_changes`, `complete_task` and `fail_task`. Stop if an unexpected tool appears. A marker-only connection is still the earlier test app.
+
+### Account and tunnel settings
+
+Keep configuration outside Git in an operator-owned regular file writable only by that account. For either tunnel mode, use a dedicated [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) and an absolute path to an operator-owned runtime key file with mode 0600. The launcher runs `~/.local/bin/tunnel-client` with a minimal environment. Keep the key out of the configuration, board and prompts.
+
+**Private mode for a single trusted operator.** Use a private custom MCP connection with no app-level authentication. Set the tunnel ID and key file path in this example.
+
+```json
+{
+  "mode": "private",
+  "tunnel": {
+    "id": "tunnel_REPLACE_ME",
+    "keyFile": "/absolute/path/to/private-runtime-key"
+  }
+}
+```
+
+Private mode requires `start`, rejects an `account` setting and serves the Worker endpoint over a private Unix socket. The client adds a per-run secret to forwarded requests. This checks the local transport only. Anyone with access to the connection, session metadata and proof could replay an active grant. Keep the app unshared, verify the challenge in the assigned thread and revoke promptly. Revisit account authentication before sharing or hosting.
+
+**OAuth mode.** Omit `mode` or set it to `oauth`. Use an OAuth connection with the following public verification values. For `rehearse`, omit `tunnel`. For `start`, add the top-level `tunnel` object shown above.
+
+The local rehearsal uses a provisional signed access token profile. Before a real connection, confirm that the provider can issue a scoped access token for the MCP resource reached through the tunnel. Verify discovery, account identity, key rotation, token lifetime and the exact audience using the actual connection. This gateway verifies access tokens. The provider handles sign-in and token issuance.
+
+The example is illustrative and cannot authenticate a user.
+
+```json
+{
+  "account": {
+    "issuer": "https://issuer.example.invalid",
+    "resource": "https://resource.example.invalid/mcp",
+    "subject": "expected-account-subject",
+    "jwks": {
+      "keys": [{ "kty": "RSA", "kid": "key-id", "n": "public-modulus", "e": "AQAB" }]
+    }
+  }
+}
+```
+
+The verifier requires RS256, a matching public key ID, `at+jwt`, issuer, audience, subject, issue and expiry times, and the `coordinator.worker` scope. Supply only public keys. Rotate pins by restarting with the reviewed configuration. Stop the gateway to invalidate grants immediately. The local verifier has no online revocation check.
+
+### Operate one reviewer gateway
+
+Run from the selected project. Use the same board path and reviewer in both operator terminals. Choose one foreground mode. The status command talks to its local Unix socket.
+
+| Command | Effect |
+| --- | --- |
+| `pnpm run cloud rehearse "$REVIEWER_ID" "$CONFIG"` | Serve an authenticated loopback endpoint without a tunnel. |
+| `pnpm run cloud start "$REVIEWER_ID" "$CONFIG"` | Start the gateway and its dedicated tunnel client. |
+| `pnpm run cloud status "$REVIEWER_ID"` | Inspect the build, catalog ID, authentication mode, readiness and OAuth endpoint if applicable. A tunnel must pass both health probes. |
+| `pnpm run cloud approve "$REVIEWER_ID" "$WORKER_ID" "$ATTEMPT_ID" "$CHALLENGE"` | Bind a fresh registration to the checked Worker and its current attempt for 15 minutes. |
+| `pnpm run cloud revoke "$REVIEWER_ID" "$ATTEMPT_ID"` | Remove the current grant. Inspect the actual Worker before recovery. |
+| `pnpm run cloud stop "$REVIEWER_ID"` | Request shutdown. Confirm the foreground process exits. Ctrl+C also requests shutdown. |
+
+1. Confirm the board, build, authentication mode, private connection and approved data scope. Check the account for OAuth. For private mode confirm the app is unshared. Obtain direct authorization for Desktop or cloud chats and messages. Check the new Worker's exposed tool definitions. Use its actual thread UUID for `assign_task`. Keep the Desktop pairing code local. For managed edits prepare `cloud_sandbox` with exact paths and base **before approval**.
+2. Have the Worker use the catalog literal from its own `register_session` schema. A stale or missing literal must trigger a refresh and new chat check. Never supply a replacement literal in a prompt. Match the returned public challenge in that exact thread, then approve locally within five minutes. The private proof stays with the Worker.
+3. The Worker claims once and uses the same session and proof for protected calls. The reviewer checks submissions and evidence through Desktop. After expiry, interruption or restart inspect the attempt, receipt and side effects before fresh approval. A running attempt resumes without a second claim. Revocation removes board access and leaves the cloud chat running.
+4. Revoke finished grants and stop the gateway before changing the pin. Verify exit and reconcile unfinished assignments. A changed pin or failed tunnel closes access. Never treat a disconnected client as proof that the Worker stopped. Keep any recovery of a stale control socket local to the verified board and confirm there is no active gateway first.
 
 ## Disposable cloud Worker pilot
 

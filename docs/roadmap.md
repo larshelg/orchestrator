@@ -8,7 +8,8 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Next proposal | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
+| In progress | [6E · Cloud Worker production readiness](plans/stage-6e-cloud-workers.md) | The private mixed-team trial passed. [6E.7](plans/stage-6e-cloud-workers.md#6e7-production-rollout) awaits a separate rollout decision. |
+| Later proposal | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 

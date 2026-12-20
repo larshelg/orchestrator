@@ -96,6 +96,12 @@ Allow a scoped Worker to include a completion report with a final patch. Commit 
 
 Let a reviewer coordinate a local Codex Worker and an OpenCode Worker on the same disposable board. A launch may include instructions for that attempt alongside the original criteria. Bind them to the launch request and keep review notes private. A reviewed retry inherits its effort and starts a new session and worktree. Preserve the previous receipt and sealed submission. Verify the combined candidate using only current successful attempts and require both acceptances before applying its verified digest.
 
+## Stage 6E · Installed cloud Workers
+
+Keep cloud access off by default. Verify a separate seven-tool catalog and packaged gateway with the selected release. A change in tool definitions requires a private app refresh and verification in a fresh Worker chat. Keep the Desktop catalog and local reviewer controls off the tunnel.
+
+Start one foreground gateway for an explicit reviewer and compatible existing board. Use OAuth for account identity, or explicitly select private mode for a single operator using a dedicated Secure MCP Tunnel. Private mode must never expose an unauthenticated TCP listener or accept a request that selects or downgrades the mode. Require the local tunnel client’s per-process secret, but make no account identity claim. Both modes require an expiring registration proof, session binding and explicit local approval of the current Worker and attempt. Deny a stale release or catalog, local-only workspaces, OpenCode attempts and revoked or replaced grants. Preserve committed receipts when stopping. Keep credentials out of board records and model-visible tool arguments apart from the short-lived assignment proof.
+
 ## Stage 5 cloud pilot
 
 Run the separate stdio Worker adapter only on a newly initialized disposable board. The local reviewer creates a task and assigns it to the authorized cloud thread. A registration returns a public challenge and a private proof. The reviewer verifies the challenge in that thread and approves the exact Worker and attempt locally. Only then can the Worker claim, update progress, report a blocker, complete or fail the attempt. Keep reviewer tools, pairing administration and the board off the tunnel.

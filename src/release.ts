@@ -13,9 +13,18 @@ const legacy = [
 export function releaseFiles(dir: string) {
   // The verified CLI declares the format. Missing runner bytes must never
   // silently select the legacy digest.
-  const header = readFileSync(join(dir, "cli.mjs"), "utf8").match(
-    /^\/\/ Coordinator schema (\d+)\n/,
-  );
+  const cli = readFileSync(join(dir, "cli.mjs"), "utf8");
+  const header = cli.match(/^\/\/ Coordinator schema (\d+)\n/);
+  if (/^\/\/ Coordinator schema \d+\n\/\/ Coordinator cloud v2\n/.test(cli))
+    return [
+      ...legacy,
+      "acp.mjs",
+      "cloud.mjs",
+      "cloud-tools.json",
+      "cloud-private-tools.json",
+    ];
+  if (/^\/\/ Coordinator schema \d+\n\/\/ Coordinator cloud v1\n/.test(cli))
+    return [...legacy, "acp.mjs", "cloud.mjs", "cloud-tools.json"];
   return header && Number(header[1]) >= 10 ? [...legacy, "acp.mjs"] : legacy;
 }
 export function digest(dir: string) {

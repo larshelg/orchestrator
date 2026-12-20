@@ -7,8 +7,15 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
 | A local Worker prompt can trigger several provider requests | [Reserve each send at the relay](#provider-request-accounting) |
 | A fresh connection passes but a Desktop chat still has old tools | [Verify the build loaded in the target chat](#pinned-releases-and-desktop-reloads) |
+| A local cloud catalog matches the build | [Check remote discovery separately](#cloud-tool-discovery-after-an-upgrade) |
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
+
+## Cloud tool discovery after an upgrade
+
+Verify the local manifest, tunnel readiness and native Worker discovery separately. A matching list of tool names can hide a changed input schema or security scheme. Compare the full contract for the selected mode, refresh the private connection when the contract or mode changes and check registration from a fresh chat. A catalog ID is public and grants no access. Never paste a new ID into a Worker prompt to get around a stale schema.
+
+**Evidence and limits · 20 December 2026.** The [6E rehearsal](plans/stage-6e-cloud-workers.md#local-release-rehearsal) rejected a missing or stale registration ID. In the [three-chat trial](plans/stage-6e-cloud-workers.md#three-chat-trial) the app description still referred to its marker after refresh. A fresh cloud Worker saw all seven private tools and registered using its own schema. The real client also required a [launcher correction](plans/stage-6e-cloud-workers.md#private-mode-verification) that the stand-in had missed. Check the actual client and a new conversation after changing modes or updating the connection. OAuth remains locally tested only. See the [OpenAI refresh procedure](https://developers.openai.com/plugins/deploy/connect-chatgpt).
 
 ## Worker completion and harness shutdown
 

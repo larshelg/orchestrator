@@ -80,3 +80,35 @@ test("schema 13 binds request grants, immutable routes and follow-up replay to t
   assert.throws(() => wrong.message(...args), /denied/);
   assert.equal(runs.message(...args).turns.length, 2);
 });
+
+test("unsupported ACP versions and missing capabilities stop before creating a session", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const { stdioAgent } = await import("../dist/acp-stdio.js");
+  for (const reply of [
+    { protocolVersion: 2, agentCapabilities: {} },
+    { protocolVersion: 1 },
+  ]) {
+    const child = spawn(
+      process.execPath,
+      [
+        "-e",
+        `
+     process.stdin.once("data",()=>console.log(JSON.stringify({jsonrpc:"2.0",id:1,result:${JSON.stringify(reply)}})));
+     process.stdin.resume();
+   `,
+      ],
+      { env: {} },
+    );
+    const agent = stdioAgent(
+      {},
+      () => assert.fail(),
+      child,
+      process.cwd(),
+      () => {},
+      { modelKey: "engine", effortKey: "intensity", canSend: () => false },
+    );
+    t.after(() => agent.close());
+    await assert.rejects(agent.start(), /protocolVersion|agentCapabilities/);
+    await agent.close();
+  }
+});

@@ -110,8 +110,13 @@ export async function runOne(
     clearInterval(pulse);
     signal.removeEventListener("abort", abort);
     clearTimeout(timeout);
-    await agent?.close();
-    runs.close(job, expired ? interrupted : reason);
+    const closed = expired ? interrupted : reason;
+    try {
+      runs.endDelivery(job, closed);
+    } finally {
+      await agent?.close();
+    }
+    runs.close(job, closed);
   }
   return true;
 }

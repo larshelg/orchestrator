@@ -8,7 +8,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 Local main 375a6b6 includes the [completed 6G trial](reports/stage-6g-gemini-antigravity.md#live-subscription-team). Dedicated codex/stage-6h started there. Baseline 139 tests and the scripted mixed replay passed on b878d55f74f1. The user approved autonomous adapter development, isolated subscription-only trials after credit checks and local integration. No production, cloud or publication authority. Keep 6F and 7 separate.
 
-The compiled adapter contract and schema 13 upgrade passed the [first checks](plans/stage-6h-acp-adapters.md#registration-and-policy). Next exercise isolated registration. Account for [OpenCode stalls](findings.md#worker-completion-and-harness-shutdown). No outstanding trial effects. Production stays on 6E, 52b455f31b1b, schema 11.
+The compiled adapter contract and schema 13 upgrade passed the [first checks](plans/stage-6h-acp-adapters.md#registration-and-policy). The [third adapter and shutdown regression](plans/stage-6h-acp-adapters.md#independent-adapter) passed. Next isolate provider and tool timing. Account for [OpenCode stalls](findings.md#worker-completion-and-harness-shutdown). No outstanding trial effects. Production stays on 6E, 52b455f31b1b, schema 11.
 
 ## Verified development baseline
 

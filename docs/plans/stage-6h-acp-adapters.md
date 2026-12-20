@@ -4,7 +4,7 @@ title: Generalized ACP harness compatibility
 status: in_progress
 owner: director
 depends_on: ["6D", "6G"]
-current_phase: "6H.4"
+current_phase: "6H.5"
 ---
 
 # Stage 6H · Generalized ACP harness compatibility
@@ -50,7 +50,7 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 - [x] [Registration and policy](#registration-and-policy) · Test credentials, quota, request and turn limits, scoped tools, cancellation, lease loss, recovery and receipt races.
 
 ### 6H.4 · Exercise an independent adapter
-- [ ] Through an isolated build prove selection, real stdio negotiation with distinct option keys, scoped work, one decision and no replay. Check denial and cancellation. Verify the ordinary build excludes it.
+- [x] [Independent adapter](#independent-adapter) · Through an isolated build prove selection, real stdio negotiation with distinct option keys, scoped work, one decision and no replay. Check denial and cancellation. Verify the ordinary build excludes it.
 
 ### 6H.5 · Investigate and verify both harnesses
 - [ ] Compare complete and interrupted exchanges and a delayed tool or response on real OpenCode. Add bounded diagnostics and regression checks. Keep failed cases and unknowns.
@@ -72,3 +72,9 @@ The temporary path selected a different pnpm store. Used the local dependency co
 The first suite after the change passed 137 of 139. The new SQL grant trigger denied a raw launch before the old reviewer trigger. Updated the assertion to require the new denial. A schema 9 job lost provider authority as required, but the new status field exposed an outdated fixture expectation. Assert unknown billing when no grant exists. The registry supplies reviewer choices, preparation, prompt guidance and session policy. The operator CLI retains the 6G commands.
 
 Build 2ec8639986b9 passed all 139 existing tests. Two added [adapter tests](../../test/adapters.test.mjs) passed separately. A separate upgrade used the actual 6G b878d55f74f1 Store, both queued profiles, one working lease and an unconfirmed reservation on a synthetic board. Forced process exit inside the schema 13 transaction left schema 12 and all 16 rows across ten tables intact. Two reopens matched original fields and rowids, both launch replays returned their original attempts, the reservation remained unconfirmed and integrity and foreign keys passed. The old binary rejected schema 13. No live database. OpenCode reconnect, mixed review and installed subscription simulation passed, including cancellation, one acceptance after grace, three reservations and no restart send.
+
+### Independent adapter
+
+20 December 2026. [Compatibility test](../../test/compatibility.test.mjs) added one [example adapter](../../scripts/acp-example/adapter.mjs) during temporary bundling. An independent Node [peer](../../scripts/acp-example/agent.mjs) negotiated engine and intensity from grouped choices. It used a real scoped MCP subprocess. The installed reviewer rejected an ungranted launch and the wrong harness. Shell permission and the sibling read were denied. The Worker submitted 42 from 41, the reviewer checked the bytes and replayed acceptance, and one worktree was retired with source unchanged. A separate pending run cancelled with no receipt. The ordinary build lists only two adapters.
+
+The first drift test only checked disconnect. A stronger version tried to report on stdin closure after an unauthorized effort change. A second receipt appeared. The driver now ends delivery before awaiting exit and MCP requires a live turn. The repeat denied the write. The runner lease check now applies to both paths. One existing denial test encountered the more specific lease error, so the error retains explicit denial wording. The full suite passed 143 tests on bad75bca598c including bad version and missing capability responses.

@@ -705,11 +705,11 @@ export class AcpRuns {
       r.lease !== job.lease ||
       r.attempt !== job.attemptId ||
       this.expired(r) ||
+      !this.runnerHeld(r) ||
       (adapter(r.harness).policy.unit === "turns" &&
-        (!this.runnerHeld(r) ||
-          turnStatus(this.db, r.id, r.harness)?.state !== "active"))
+        turnStatus(this.db, r.id, r.harness)?.state !== "active")
     )
-      throw Error("Lost local Worker lease.");
+      throw Error("Lost local Worker lease. Access denied.");
     return r;
   }
   renew(job: Job) {
@@ -745,6 +745,7 @@ export class AcpRuns {
       const r = this.held(job);
       if (
         attempt !== r.attempt ||
+        (!claim && !this.liveTurn(r.id)) ||
         !r.current ||
         r.state !== (claim ? "starting" : "busy") ||
         (claim &&
@@ -820,7 +821,27 @@ export class AcpRuns {
       };
     });
   }
+  private liveTurn(id: string) {
+    return this.db.one(
+      "SELECT 1 FROM acp_turns WHERE run=? AND started IS NOT NULL AND reason IS NULL",
+      id,
+    );
+  }
+  // Disconnect and option drift can leave the MCP subprocess alive during
+  // teardown. Close delivery authority before waiting for child exit.
+  endDelivery(job: Job, reason: string) {
+    this.db.run(
+      `UPDATE acp_turns SET reason=? WHERE run=? AND started IS NOT NULL AND reason IS NULL
+      AND EXISTS(SELECT 1 FROM acp_runs WHERE id=? AND lease=? AND expires>?)`,
+      reason,
+      job.runId,
+      job.runId,
+      job.lease,
+      this.db.now(),
+    );
+  }
   canSend(job: Job) {
+    if (!this.liveTurn(job.runId)) return false;
     if (adapter(job.harness).policy.unit === "turns") {
       const r = this.read(job.runId);
       if (

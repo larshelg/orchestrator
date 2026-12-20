@@ -67,24 +67,38 @@ export async function fixture(fn, prepare) {
     prepare?.(file, root);
     s = new Store(file, Date.now, root);
     const expected = settings(s);
-    async function start(options = {}) {
-      const child = fork(new URL("actor.mjs", import.meta.url), [], {
-        execArgv: [],
-        env: {
-          PATH: process.env.PATH,
-          TMPDIR: dir,
-          HOME: dir,
-          COORDINATOR_DB: file,
-          COORDINATOR_WORKSPACE_ROOT: root,
-          OPTIONS: JSON.stringify(options),
+    async function start(options = {}, queue) {
+      const child = fork(
+        new URL(queue ? "client.mjs" : "actor.mjs", import.meta.url),
+        [],
+        {
+          execArgv: [],
+          env: {
+            PATH: process.env.PATH,
+            TMPDIR: dir,
+            HOME: dir,
+            COORDINATOR_DB: file,
+            COORDINATOR_WORKSPACE_ROOT: root,
+            OPTIONS: JSON.stringify(options),
+          },
         },
-      });
+      );
       const exited = once(child, "exit");
       children.push({ child, exited });
       let id = 0;
       const pending = new Map();
       child.on("message", ({ seq, ...reply }) => {
-        pending.get(seq)?.resolve(reply);
+        const entry = pending.get(seq);
+        if (reply.forward && queue && entry && !entry.forwarded) {
+          entry.forwarded = true;
+          // The channel and ID select a driver-bound operation. Never trust
+          // actor names or arguments supplied by a forwarding client.
+          queue.submit(entry.command).then((receipt) => {
+            if (child.connected) child.send({ seq, receipt });
+          }, entry.reject);
+          return;
+        }
+        entry?.resolve(reply);
         pending.delete(seq);
       });
       child.on("exit", () => {
@@ -94,12 +108,13 @@ export async function fixture(fn, prepare) {
       const request = (command) => {
         const seq = ++id;
         const p = Promise.withResolvers();
-        pending.set(seq, p);
+        pending.set(seq, { ...p, command });
         child.send({ seq, command });
         return p.promise;
       };
       const ready = await request({ op: "ready" });
-      assert.deepEqual(ready.settings, expected);
+      if (queue) assert(ready.ready);
+      else assert.deepEqual(ready.settings, expected);
       return { child, request, exited };
     }
     return await fn({ s, start, dir, file, root, settings: expected });

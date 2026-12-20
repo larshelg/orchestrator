@@ -74,6 +74,10 @@ async function execute({
   detail,
 }) {
   switch (op) {
+    case "cancel":
+      return s.cancel(reviewer, task).cancelled;
+    case "revoke":
+      return !runs.setEnabled(reviewer, false).enabled;
     case "setup":
       runs.startRunner(reviewer);
       return true;

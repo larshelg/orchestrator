@@ -51,3 +51,28 @@ test("fixed arrivals preserve offered work and nearest ranks expose tails", () =
     99,
   );
 });
+
+import { Queue } from "../scripts/concurrency/writer.mjs";
+test("bounded writer reserves control capacity without starving normal work", async () => {
+  const order = [];
+  const queue = new Queue(
+    {
+      async request({ id }) {
+        order.push(id);
+        return { value: true };
+      },
+    },
+    4,
+  );
+  const results = await Promise.all(
+    ["progress", "progress", "progress", "progress", "cancel", "revoke"].map(
+      (op, id) => queue.submit({ op, id }),
+    ),
+  );
+  assert.equal(results[3].error, "overload");
+  assert.deepEqual(order, [0, 4, 5, 1, 2]);
+  assert.deepEqual(
+    results.map((x) => x.id),
+    [0, 1, 2, 3, 4, 5],
+  );
+});

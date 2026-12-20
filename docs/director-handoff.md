@@ -4,7 +4,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9C passed](plans/stage-8-9-concurrency.md#phase-c-evidence). Next compare a disposable writer against the same direct calls. No trial processes remain. See the original preparation below for checkout and boundaries.
+**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9D passed](plans/stage-8-9-concurrency.md#phase-d-evidence). Next inject crashes and reconcile durable outcomes before choosing a recommendation. No trial processes remain. See the original preparation below for checkout and boundaries.
 
 ### Prepared handoff
 

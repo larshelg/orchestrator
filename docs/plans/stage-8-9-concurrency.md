@@ -4,7 +4,7 @@ title: Concurrency and service readiness
 status: in_progress
 owner: director
 depends_on: ["8"]
-current_phase: "8.9D"
+current_phase: "8.9E"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
@@ -72,8 +72,8 @@ Before optimizing, record the target workload, latency and resource budgets, min
 
 ### 8.9D · Prototype a shared writer
 
-- [ ] Run a single temporary writer with a bounded queue, explicit overload response and per-request receipts. Compare it with A and B including client transport costs. Validate scope at execution time and acknowledge authoritative changes only after commit.
-- [ ] Test fair access for cancellation and revocation during a progress burst. Compare immediate recording with optional batching of independent telemetry at 50 ms or 100 samples, whichever comes first. Keep telemetry loss separate from board correctness.
+- [x] Run a single temporary writer with a bounded queue, explicit overload response and per-request receipts. Compare it with A and B including client transport costs. Validate scope at execution time and acknowledge authoritative changes only after commit. [Evidence](#phase-d-evidence)
+- [x] Test fair access for cancellation and revocation during a progress burst. Compare immediate recording with optional batching of independent telemetry at 50 ms or 100 samples, whichever comes first. Keep telemetry loss separate from board correctness. [Evidence](#phase-d-evidence)
 
 ### 8.9E · Verify failures and recovery
 
@@ -123,6 +123,18 @@ Eight child processes multiplex sessions. Active lanes are the upper bound on si
 Run `node scripts/concurrency/curve.mjs ARDB 25 idle`. [Separate replays](../reports/data/89-idle.jsonl) at build `541de60a428d` use the original loop calls (A), runner checks alone (R), delivery checks alone (D) and both (B) in forward then reverse order. Both repeats gave identical counts. Runner checks reduced renewal attempts from six to two (67% on that path, 35 to 31 overall), retaining the 500 ms timer, 15 s lease and transactional pickup. Delivery eliminated 29 of 29 empty reservations (35 to six overall). Together 35 to two, a 94% reduction. p95 was 22/22 ms for A and 1.5/1.5 ms for B. R alone was noisy at 13/24 ms. Keep the two independent reductions for their demonstrated write savings.
 
 The [runner test](../../test/runner.test.mjs) observes newly queued work, expiry, successor and disable. The [delivery test](../../test/desktop-delivery.test.mjs) injects a claim or acknowledgment after eligibility. An initial assertion counted preparation's own lock. Reset the counter immediately after preparation. The repeat passed with no stale send and a new eligible target delivered once. The full 200-test check also covers replacement, competing claims, interrupted work and failed publication rollback. All fixtures closed. No change to the schema, explicit retry rule or production pin.
+
+### Phase D evidence
+
+Run `node scripts/concurrency/curve.mjs ABC` and `node scripts/concurrency/pressure.mjs`. [Matched runs](../reports/data/89-comparison.jsonl) use the same seed-89 schedule, snapshot bytes, Store code and durability. Each order ABC warms up, then ABC and CBA are measured. A invokes the Stage 8 operations directly on the new build. B adds the read hints. C runs B through [one queue](../../scripts/concurrency/writer.mjs) and a single short-lived Store process. Clients exchange opaque sequence IDs over private IPC with the trusted driver, which binds each operation to its channel. Execution still checks current scope. No listener, authentication claim or permanent receipt table. Existing Store receipts survive restart. In-memory queue IDs correlate replies during a run only.
+
+The queue admits 128 waiting commands plus one executing, reserves two places for controls and serves at most two urgent items before waiting ordinary work. The limit covers admission, not all upstream IPC buffers. Latency includes the return path. Queue includes schedule slip through execution start. WriterQueue isolates just time awaiting the writer. Transport is residual round-trip time after subtracting execution and writer queue, including any client backlog. Do not sum overlapping metrics. C clients load less code than direct clients, so RSS is a fixture comparison only. One short pressure replay overlapped the early small-load sweep. Repeat the deciding case separately.
+
+**Pressure.** Three runs of 183 requests each gave 128 committed (126 progress, cancellation and ACP disable), 53 explicit overloads, two denials and zero unresolved. The cancellation overtook queued progress on its attempt and the stale command failed. A mismatched Worker failed too. All recorded progress IDs matched. Cancel/revoke ms were 2.65/3.02, 7.96/12.41 and 1.78/2.13, ahead of normal drain at 46.82, 106.61 and 46.06 ms. Timed at queue admission, excluding the client hop. This cannot preempt an executing transaction.
+
+**Separate telemetry.** In a disposable FULL WAL database, issuing 240 samples took 12.54/12.01/13.42 ms immediate versus 0.32/0.29/0.24 ms producer time with batching. The latter committed at 100, 100 and a 50 ms timer for 40. Simulated shutdown before the next flush lost ten more samples versus zero with immediate recording. This tests volatile loss and producer cost, not durable latency. Never batch board evidence this way.
+
+**Comparison.** Across 162 measured runs, all 13,182 commands reconciled. A/B/C passed 44/45/52 of 54 runs respectively. No host abort, busy error or lease failure. At 25 synchronized Workers, B report p95 lock acquisition took 93/123 ms. C took 0.034/0.012 ms there, with 25/20 ms waiting in the writer queue and 3.9/4.4 ms residual transport p95. These are separate distributions. C peaked at 104 waiting in the matrix. All strategies missed the slow publication budget. All child processes exited and disposable data was removed. `pnpm check` passed 201 tests. The final comparison and independent repeat follow in phase F.
 
 ## Outcome and lessons
 

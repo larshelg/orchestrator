@@ -22,6 +22,7 @@ import {
   settings,
 } from "./fixture.mjs";
 
+import { Queue } from "./writer.mjs";
 const loads = [1, 5, 10, 25, 50, 100];
 const shapes = ["idle", "fixed", "steady", "burst"];
 const stress = ["busy", "reader", "slow"];
@@ -127,9 +128,16 @@ function summarize(rows) {
     Object.entries(Object.groupBy(rows, (x) => x.op)).map(([op, group]) => [
       op,
       Object.fromEntries(
-        ["latency", "queue", "wait", "body", "commit", "implicitMs"].map(
-          (k) => [k, distribution(group.map((x) => x[k]))],
-        ),
+        [
+          "latency",
+          "queue",
+          "writerQueue",
+          "transport",
+          "wait",
+          "body",
+          "commit",
+          "implicitMs",
+        ].map((k) => [k, distribution(group.map((x) => x[k]))]),
       ),
     ]),
   );
@@ -177,8 +185,10 @@ async function run(shape, variant, model, source) {
     async ({ s, start, file, root, settings }) => {
       const { owner, jobs } = model;
       const commands = schedule(shape, model);
+      const writer = variant === "C" ? await start({ variant }) : undefined;
+      const queue = writer ? new Queue(writer) : undefined;
       const lanes = await Promise.all(
-        Array.from({ length: 8 }, () => start({ variant })),
+        Array.from({ length: 8 }, () => start({ variant }, queue)),
       );
       const ask = (cmd) => lanes[cmd.lane].request(cmd);
       if (shape === "idle")
@@ -194,7 +204,11 @@ async function run(shape, variant, model, source) {
       }
       const usage = async () => [
         process.resourceUsage(),
-        ...(await Promise.all(lanes.map((l) => l.request({ op: "usage" })))),
+        ...(await Promise.all(
+          (writer ? [...lanes, writer] : lanes).map((l) =>
+            l.request({ op: "usage" }),
+          ),
+        )),
       ];
       const before = await usage(),
         base = clock(),
@@ -207,15 +221,22 @@ async function run(shape, variant, model, source) {
           if (cmd.op === "report") await updates.get(cmd.attempt);
           if (cmd.op === "review")
             cmd.receipt = (await reports.get(cmd.attempt)).value;
+          const sent = clock();
           const result = ask(cmd);
           if (cmd.op === "progress") updates.set(cmd.attempt, result);
           if (cmd.op === "report") reports.set(cmd.attempt, result);
           const r = await result;
+          if (writer) assert.equal(r.id, cmd.id);
           assert.ifError(r.error);
           assert(r.value);
           return {
             ...cmd,
             ...r,
+            transport: Math.max(
+              0,
+              clock() - sent - r.elapsed - (r.writerQueue ?? 0),
+            ),
+            writerQueue: r.writerQueue ?? 0,
             queue: Math.max(0, r.started - due),
             latency: clock() - due,
           };
@@ -233,7 +254,7 @@ async function run(shape, variant, model, source) {
       const walBytes = wal();
       let pinned;
       if (shape === "reader") {
-        pinned = await lanes[0].request({ op: "checkpoint" });
+        pinned = await (writer ?? lanes[0]).request({ op: "checkpoint" });
         assert(pinned.checkpointed < pinned.log);
         s.db.exec("COMMIT");
       }
@@ -259,6 +280,7 @@ async function run(shape, variant, model, source) {
         n: jobs.length,
         seed,
         settings,
+        queuePeak: queue?.peak,
         lanes: lanes.length,
         activeLanes: new Set(commands.map((c) => c.lane)).size,
         scheduled: commands.length,
@@ -311,7 +333,7 @@ export async function matrix(
 }
 if (import.meta.main) {
   const [variants = "A", size, pattern] = process.argv.slice(2);
-  assert(/^[ARDB]+$/.test(variants));
+  assert(/^[ARDBC]+$/.test(variants));
   if (size) assert(loads.includes(Number(size)));
   if (pattern) assert([...shapes, ...stress].includes(pattern));
   console.log(JSON.stringify({ host: host() }));

@@ -344,6 +344,8 @@ test("Desktop MCP preflight is reviewer-only, read-only and rechecks before Work
   };
   writeFileSync(join(root, ".env.example"), "do-not-export");
   const blocked = await call("preflight_workspace", plan);
+  assert.equal(blocked.failure.code, "UNSUPPORTED_REPOSITORY");
+  assert.ok(blocked.failure.action);
   assert.equal(blocked.ready, false);
   assert.equal(blocked.issues[0].code, "private");
   await assert.rejects(call("assign_task", input), /private/);

@@ -47,11 +47,16 @@ export function probeOpenCode(binary = executable) {
     const v = probe(["--version"]);
     if (v.error && "code" in v.error && v.error.code === "ENOENT")
       return { state: "missing" };
+    if (v.error && "code" in v.error && v.error.code === "ETIMEDOUT")
+      return { state: "timeout" };
     if (v.status !== 0 || !/^\d+\.\d+\.\d+[-+.\w]*$/.test(v.stdout.trim()))
       return { state: "unavailable" };
     const version = v.stdout.trim();
+    if (!version.startsWith("1.")) return { state: "incompatible" };
     const h = probe(["acp", "--help"]);
     // OpenCode 1.18.18 writes successful help output to stderr.
+    if (h.error && "code" in h.error && h.error.code === "ETIMEDOUT")
+      return { state: "timeout" };
     const help = `${h.stdout}\n${h.stderr}`;
     if (h.status !== 0 || !help.includes("--pure") || !help.includes("--cwd"))
       return { state: "incompatible", version };

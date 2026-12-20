@@ -1,8 +1,7 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import { useDisplayMode, useUser } from "skybridge/web";
 import { useCallTool, useToolInfo } from "../helpers.js";
-import type { Board } from "../store.js";
-import type { runtimeInfo } from "../runtime.js";
+import type { BoardPage as Board, BoardQuery } from "../board-page.js";
 import "../board.css";
 
 const states: Record<string, string> = {
@@ -27,17 +26,31 @@ const states: Record<string, string> = {
   acknowledged: "Acknowledged",
   needs_attention: "Delivery failed",
 };
-const filters: Record<string, string[]> = {
-  All: [],
-  Ready: ["ready"],
-  Waiting: ["waiting"],
-  Inspect: ["stale", "stopped", "interrupted", "recovery_hold"],
-  Active: ["assigned", "running"],
-  Review: ["review"],
-  Blocked: ["blocked"],
-  Failed: ["failed"],
-  Closed: ["done", "cancelled"],
+const sections = {
+  tasks: "Tasks",
+  people: "People",
+  inbox: "Inbox",
+  attempts: "Attempts",
+  evidence: "Evidence",
+  events: "Activity",
+  deliveries: "Deliveries",
+  workspaces: "Workspaces",
+  integrations: "Integrations",
 };
+const taskFilters = {
+  open: "Open",
+  ready: "Ready",
+  waiting: "Waiting",
+  active: "Active",
+  inspect: "Inspect",
+  review: "Review",
+  blocked: "Blocked",
+  failed: "Failed",
+  closed: "Closed",
+  objectives: "Closed objectives",
+};
+type Section = Board["page"]["section"];
+type Filter = Board["page"]["filter"];
 type BoardTask = Board["tasks"][number];
 function Reasoning({ attempt: a }: { attempt: Board["attempts"][number] }) {
   if (!a.requested_effort && !a.observed_model && !a.next_effort) return null;
@@ -104,13 +117,19 @@ export default function ShowBoard() {
   const [mode, setMode] = useDisplayMode();
   const refresh = useCallTool("get_board");
   const retry = useCallTool("retry_delivery");
-  const [snapshot, setSnapshot] = useState<
-    Board & { runtime?: ReturnType<typeof runtimeInfo> }
-  >();
-  const [filter, setFilter] = useState("All");
-  const [open, setOpen] = useState<number>();
+  const [snapshot, setSnapshot] = useState<Board>();
+  const [history, setHistory] = useState<BoardQuery[]>([]);
   const [error, setError] = useState("");
   const board = snapshot ?? output;
+  const current: BoardQuery = board
+    ? {
+        section: board.page.section,
+        filter: board.page.filter,
+        cursor: board.page.cursor,
+        taskId: board.page.taskId,
+        limit: board.page.limit,
+      }
+    : {};
   const busy = refresh.isPending || retry.isPending;
   const poll = useEffectEvent(() => {
     if (document.visibilityState === "visible" && !busy) void reload();
@@ -130,7 +149,7 @@ export default function ShowBoard() {
     }
     setError("This host could not expand the board.");
   }
-  async function reload(messageId?: number) {
+  async function reload(query = current, trail = history, messageId?: number) {
     setError("");
     try {
       if (messageId !== undefined) {
@@ -140,8 +159,12 @@ export default function ShowBoard() {
             "Retry was not accepted. Refresh to check the latest state.",
           );
       }
-      const result = await refresh.callToolAsync({});
-      if (result.isError || !result.structuredContent)
+      const result = await refresh.callToolAsync(query);
+      if (
+        result.isError ||
+        !result.structuredContent ||
+        !("page" in result.structuredContent)
+      )
         throw Error("Could not refresh this board.");
       if (
         result.structuredContent.coordinator.id !== output?.coordinator.id ||
@@ -151,8 +174,13 @@ export default function ShowBoard() {
           "Coordinator changed. Reopen the board in the paired chat.",
         );
       setSnapshot(result.structuredContent);
+      setHistory(trail);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not reach Coordinator.");
+      setError(
+        e instanceof Error && !(e instanceof TypeError)
+          ? e.message
+          : "Connection lost. Refresh to reconnect. Showing the last successful read.",
+      );
     }
   }
   if (!board)
@@ -161,34 +189,29 @@ export default function ShowBoard() {
         Loading board…
       </div>
     );
-  const supervisors = [board.coordinator, ...board.orchestrators];
-  const viewer = supervisors.find((s) => s.id === board.viewer);
-  if (!viewer)
-    return (
-      <div className="board" role="alert">
-        Reopen the board in the paired chat.
-      </div>
+  const { counts, page, self: viewer } = board;
+  const { section, filter, taskId, nextCursor } = page;
+  const tasks = section === "summary" || section === "tasks";
+  const navigate = (target: Section, filter: Filter = "all", id?: number) =>
+    reload(
+      { section: target, filter, taskId: id },
+      id ? [...history, current] : [],
     );
-  const people = [...supervisors, ...board.workers];
-  const matches = (t: BoardTask, name = filter) =>
-    name === "All" || filters[name].includes(displayState(t));
-  // Retain the objective as context when a filter matches only a child.
-  const groups = board.tasks
-    .filter((t) => t.objective_id === null)
-    .map((root) => {
-      const children = root.orchestrator
-        ? board.tasks.filter((t) => t.objective_id === root.id && matches(t))
-        : [];
-      return { root, children };
-    })
-    .filter((g) => matches(g.root) || g.children.length);
-  const failures = board.deliveries.filter(
-    (d) => d.state === "needs_attention" && d.recipient === board.viewer,
-  );
-  const done = board.tasks.filter((t) => t.state === "done").length;
-  const pending = board.deliveries.filter(
-    (d) => d.state !== "acknowledged" && d.recipient === board.viewer,
-  ).length;
+  const back = history.at(-1);
+  const choices = tasks
+    ? taskFilters
+    : section === "people"
+      ? { inactive: "Inactive", available: "Available" }
+      : section === "deliveries"
+        ? { exhausted: "My failed deliveries" }
+        : {};
+  const rows = tasks
+    ? board.tasks
+    : section === "people"
+      ? [...board.workers, ...board.orchestrators]
+      : section === "evidence"
+        ? board.attempts
+        : board[section];
   return (
     <main className="board" data-theme={theme} data-mode={mode}>
       <header>
@@ -198,10 +221,10 @@ export default function ShowBoard() {
           <div className="muted">
             {viewer.role === "orchestrator"
               ? "Orchestrator · "
-              : board.orchestrators.length > 0 &&
-                `${board.orchestrators.length} orchestrator${board.orchestrators.length === 1 ? "" : "s"} · `}
-            {board.workers.length} worker{board.workers.length === 1 ? "" : "s"}{" "}
-            · {pending} unread
+              : counts.orchestrators > 0 &&
+                `${counts.orchestrators} orchestrator${counts.orchestrators === 1 ? "" : "s"} · `}
+            {counts.workers} worker{counts.workers === 1 ? "" : "s"} ·{" "}
+            {counts.inbox} unread
           </div>
         </div>
         {mode === "inline" && (
@@ -262,287 +285,406 @@ export default function ShowBoard() {
           New build detected. Reconnect Coordinator to load it.
         </div>
       )}
-      {failures.map((d) => (
-        <div className="notice" key={d.message_id}>
-          <div className="grow">
-            Reminder #{d.message_id} needs attention<div>{d.last_error}</div>
-          </div>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => reload(d.message_id)}
-          >
-            Retry
-          </button>
-        </div>
-      ))}
       <div className="progress">
         <strong>Tasks</strong>
         <span className="track" aria-hidden="true">
-          {board.tasks.map((t) => (
-            <i key={t.id} data-state={displayState(t)} />
-          ))}
+          <i
+            data-state="done"
+            style={{ width: `${(100 * counts.done) / (counts.tasks || 1)}%` }}
+          />
         </span>
         <span>
-          {done} of {board.tasks.length} done
+          {counts.done} of {counts.tasks} done
         </span>
       </div>
-      <fieldset className="filters" aria-label="Filter tasks">
-        {Object.keys(filters).map((name) => {
-          const n = board.tasks.filter((t) => matches(t, name)).length;
-          return (
-            (name === "All" || n > 0 || filter === name) && (
+      <fieldset
+        className="filters"
+        aria-label="Outstanding decisions"
+        disabled={busy}
+      >
+        {(!tasks || taskId) && counts.inspect > 0 && (
+          <button
+            type="button"
+            className="attention"
+            onClick={() => navigate("tasks", "inspect")}
+          >
+            Inspect {counts.inspect}
+          </button>
+        )}
+        {(!tasks || taskId) && counts.blocked > 0 && (
+          <button
+            type="button"
+            className="attention"
+            onClick={() => navigate("tasks", "blocked")}
+          >
+            Blocked {counts.blocked}
+          </button>
+        )}
+        {(!tasks || taskId) && counts.review > 0 && (
+          <button
+            type="button"
+            className="attention"
+            onClick={() => navigate("tasks", "review")}
+          >
+            Review {counts.review}
+          </button>
+        )}
+        {counts.exhausted > 0 && (
+          <button
+            type="button"
+            className="attention"
+            onClick={() => navigate("deliveries", "exhausted")}
+          >
+            Failed deliveries {counts.exhausted}
+          </button>
+        )}
+      </fieldset>
+      <fieldset
+        className="filters tabs"
+        aria-label="Board sections"
+        disabled={busy}
+      >
+        {Object.entries(sections).map(([key, label]) => (
+          <button
+            type="button"
+            key={key}
+            aria-pressed={section === key || (key === "tasks" && tasks)}
+            onClick={() => navigate(key as Section)}
+          >
+            {label}
+            {key === "inbox" && <span>{counts.inbox}</span>}
+          </button>
+        ))}
+      </fieldset>
+      {!taskId && Object.keys(choices).length > 0 && (
+        <fieldset className="filters" aria-label="Filters" disabled={busy}>
+          <button
+            type="button"
+            aria-pressed={filter === "all"}
+            onClick={() => navigate(section)}
+          >
+            All
+          </button>
+          {Object.entries(choices).map(([key, label]) => {
+            const count = counts[key as keyof typeof counts];
+            if (!count && filter !== key) return null;
+            return (
               <button
                 type="button"
-                key={name}
-                aria-pressed={name === filter}
-                onClick={() => {
-                  setFilter(name);
-                  setOpen(undefined);
-                }}
+                key={key}
+                className={
+                  ["inspect", "blocked", "review"].includes(key)
+                    ? "attention"
+                    : undefined
+                }
+                aria-pressed={filter === key}
+                onClick={() => navigate(section, key as Filter)}
               >
-                {name} <span>{n}</span>
+                {label}
+                <span>{count}</span>
               </button>
-            )
-          );
-        })}
-      </fieldset>
-      {!groups.length && (
-        <div className="empty">
-          {board.tasks.length
-            ? "No matching tasks."
-            : "No tasks yet. Ask the coordinator to create a task."}
-        </div>
-      )}
-      {groups.map(({ root, children }) => (
-        <div
-          key={root.id}
-          className={root.orchestrator ? "objective" : undefined}
-        >
-          {[root, ...children].map((t) => {
-            const state = displayState(t);
-            const prerequisites = t.prerequisites ?? [];
-            const waiting = prerequisites.filter((p) => p.state !== "done");
-            const attempt = board.attempts.find((a) => a.id === t.attempt_id);
-            const previous = board.attempts.filter(
-              (a) => a.task_id === t.id && a.id !== t.attempt_id,
-            );
-            const worker = people.find(
-              (w) => w.id === (t.orchestrator ?? attempt?.worker),
-            );
-            const reviewer = supervisors.find((s) => s.id === t.reviewer);
-            const expanded = open === t.id;
-            const detail = attempt?.summary ?? attempt?.progress;
-            const deliveries = board.deliveries.filter(
-              (d) => attempt && d.attempt_id === attempt.id,
-            );
-            return (
-              <article
-                key={t.id}
-                data-state={state}
-                className={t.objective_id ? "child" : undefined}
-              >
-                <button
-                  type="button"
-                  className="task"
-                  aria-expanded={expanded}
-                  onClick={() => setOpen(expanded ? undefined : t.id)}
-                >
-                  <span className="dot" />
-                  <span className="grow">
-                    {t.orchestrator && (
-                      <span className="objective-label">
-                        Objective #{t.id} · {worker?.label}
-                      </span>
-                    )}
-                    <strong>{t.title}</strong>
-                    <span
-                      className="muted byline"
-                      title={dateTime(t.updated_at)}
-                    >
-                      {t.orchestrator
-                        ? "Orchestrator"
-                        : `#${t.id} · ${worker?.label ?? (state === "recovery_hold" ? "Coordinator decision" : "Unassigned")}`}{" "}
-                      · {when(t.updated_at)}
-                      {t.recoverySignal &&
-                        state !== "recovery_hold" &&
-                        ` · ${states[t.state]}`}
-                      {previous.length > 0 &&
-                        ` · ${previous.length} earlier attempt${previous.length === 1 ? "" : "s"}`}
-                    </span>
-                    {state === "waiting" && waiting.length > 0 && (
-                      <span className="waiting-for">
-                        Needs #{waiting[0].id} {waiting[0].title} ·{" "}
-                        {states[waiting[0].state]}
-                        {waiting.length > 1 && ` + ${waiting.length - 1} more`}
-                      </span>
-                    )}
-                  </span>
-                  <span className="status">{states[state]}</span>
-                  <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    aria-hidden="true"
-                  >
-                    <path d="m4 6 4 4 4-4" />
-                  </svg>
-                </button>
-                {expanded && (
-                  <section>
-                    {t.recoverySignal && (
-                      <div className="inspection">
-                        <strong>
-                          {state === "recovery_hold"
-                            ? "Recovery on hold"
-                            : "Inspection needed"}
-                        </strong>
-                        <p>{advice[t.recoverySignal]}</p>
-                        {state !== "recovery_hold" && (
-                          <p>
-                            Routine recoveries remaining ·{" "}
-                            {t.recoveriesRemaining}
-                          </p>
-                        )}
-                      </div>
-                    )}
-                    {t.scope && (
-                      <>
-                        <h3>Scope</h3>
-                        <p>{t.scope}</p>
-                      </>
-                    )}
-                    <h3>Reviewer</h3>
-                    <p>
-                      {reviewer?.label} {attempt && `· Attempt #${attempt.id}`}
-                    </p>
-                    {t.effort_min && (
-                      <p>
-                        Worker effort · {t.effort_min}–{t.effort_max}
-                      </p>
-                    )}
-                    {attempt && <Reasoning attempt={attempt} />}
-                    <h3>Acceptance criteria</h3>
-                    <p>{t.criteria}</p>
-                    {prerequisites.length > 0 && (
-                      <>
-                        <h3>
-                          Prerequisites ·{" "}
-                          {prerequisites.length - waiting.length} of{" "}
-                          {prerequisites.length} accepted
-                        </h3>
-                        <ul className="prerequisites">
-                          {prerequisites.map((p) => (
-                            <li key={p.id} data-state={p.state}>
-                              <span className="grow">
-                                #{p.id} {p.title}
-                              </span>
-                              <span className="status">{states[p.state]}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </>
-                    )}
-                    {detail && (
-                      <>
-                        <h3>
-                          {attempt?.summary
-                            ? "Report"
-                            : t.state === "blocked"
-                              ? "Blocker"
-                              : "Progress"}
-                        </h3>
-                        <p>{detail}</p>
-                      </>
-                    )}
-                    {attempt?.evidence && (
-                      <>
-                        <h3>Evidence</h3>
-                        <p>{attempt.evidence}</p>
-                      </>
-                    )}
-                    {worker && (
-                      <>
-                        <h3>
-                          {t.orchestrator ? "Orchestrator" : "Worker"} session
-                        </h3>
-                        <code>{worker.id}</code>
-                      </>
-                    )}
-                    {deliveries.map((delivery) => (
-                      <p className="delivery" key={delivery.message_id}>
-                        Message #{delivery.message_id} · {delivery.kind} ·{" "}
-                        {states[delivery.state]}
-                      </p>
-                    ))}
-                    {previous.length > 0 && (
-                      <>
-                        <h3>Earlier attempts</h3>
-                        {previous.map((a) => {
-                          const who = people.find((w) => w.id === a.worker);
-                          const decision = board.deliveries.find(
-                            (d) => d.message_id === a.recovery_message_id,
-                          );
-                          return (
-                            <div key={a.id} className="prior-attempt">
-                              <strong>
-                                #{a.id} · {who?.label ?? a.worker} ·{" "}
-                                {states[a.outcome ?? ""] ?? a.outcome}
-                              </strong>
-                              <Reasoning attempt={a} />
-                              {a.progress && <p>Last update · {a.progress}</p>}
-                              {a.summary && (
-                                <p>
-                                  {a.outcome === "abandoned"
-                                    ? "Inspection"
-                                    : "Report"}{" "}
-                                  · {a.summary}
-                                </p>
-                              )}
-                              {a.evidence && (
-                                <p>
-                                  {a.outcome === "abandoned"
-                                    ? "Partial work"
-                                    : "Evidence"}{" "}
-                                  · {a.evidence}
-                                </p>
-                              )}
-                              {a.side_effects && (
-                                <p>Side effects · {a.side_effects}</p>
-                              )}
-                              {decision && (
-                                <p>
-                                  Recovery #{decision.message_id} ·{" "}
-                                  {states[decision.state]}
-                                </p>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </>
-                    )}
-                    <h3>Activity</h3>
-                    {board.events
-                      .filter((e) => e.task_id === t.id)
-                      .map((e) => (
-                        <div className="entry" key={e.id}>
-                          <time title={dateTime(e.created_at)}>
-                            {when(e.created_at)}
-                          </time>
-                          <span>
-                            <b>{e.kind.replaceAll("_", " ")}</b> · {e.detail}
-                          </span>
-                        </div>
-                      ))}
-                  </section>
-                )}
-              </article>
             );
           })}
-        </div>
+        </fieldset>
+      )}
+      {(back || page.cursor || taskId || nextCursor) && (
+        <fieldset className="filters pager" aria-label="Pages" disabled={busy}>
+          {back ? (
+            <button
+              type="button"
+              onClick={() => reload(back, history.slice(0, -1))}
+            >
+              {back.section === section && back.taskId === taskId
+                ? "Previous"
+                : "Back"}
+            </button>
+          ) : (
+            page.cursor && (
+              <button
+                type="button"
+                onClick={() => reload({ ...current, cursor: undefined }, [])}
+              >
+                First page
+              </button>
+            )
+          )}
+          <span className="grow">
+            {taskId && `Task #${taskId} · `}
+            {section === "prerequisites"
+              ? "Prerequisites"
+              : `${rows.length} shown`}
+          </span>
+          {nextCursor && (
+            <button
+              type="button"
+              onClick={() =>
+                reload({ ...current, cursor: nextCursor }, [
+                  ...history,
+                  current,
+                ])
+              }
+            >
+              Next →
+            </button>
+          )}
+        </fieldset>
+      )}
+      {!rows.length && <div className="empty">No matching records.</div>}
+      {board.tasks.map((t) => {
+        const state = displayState(t);
+        const expanded = taskId === t.id;
+        const waiting = t.prerequisites.find((p) => p.state !== "done");
+        return (
+          <article key={t.id} data-state={state}>
+            <button
+              type="button"
+              className="task"
+              aria-expanded={expanded}
+              disabled={busy}
+              onClick={() =>
+                expanded
+                  ? back
+                    ? reload(back, history.slice(0, -1))
+                    : navigate("tasks")
+                  : navigate("tasks", "all", t.id)
+              }
+            >
+              <span className="dot" />
+              <span className="grow">
+                {t.objective_id && (
+                  <span className="objective-label">
+                    Objective #{t.objective_id} · {t.objectiveTitle}
+                  </span>
+                )}
+                <strong>{t.title}</strong>
+                <span className="muted byline" title={dateTime(t.updated_at)}>
+                  {t.orchestrator ? "Objective " : ""}#{t.id} ·{" "}
+                  {t.workerLabel ??
+                    (t.orchestrator
+                      ? "Orchestrator"
+                      : state === "recovery_hold"
+                        ? "Coordinator decision"
+                        : "Unassigned")}{" "}
+                  · {when(t.updated_at)}
+                </span>
+                {state === "waiting" && waiting && (
+                  <span className="waiting-for">
+                    Needs #{waiting.id} {waiting.title}
+                  </span>
+                )}
+              </span>
+              <span className="status">{states[state]}</span>
+            </button>
+            {expanded && (
+              <section>
+                {t.recoverySignal && (
+                  <div className="inspection">
+                    <strong>Inspection needed</strong>
+                    <p>{advice[t.recoverySignal]}</p>
+                    <p>
+                      Routine recoveries remaining · {t.recoveriesRemaining}
+                    </p>
+                  </div>
+                )}
+                {t.scope && (
+                  <>
+                    <h3>Scope</h3>
+                    <p>{t.scope}</p>
+                  </>
+                )}
+                <h3>Reviewer</h3>
+                <p>
+                  {t.reviewerLabel}{" "}
+                  {t.attempt_id && `· Attempt #${t.attempt_id}`}
+                </p>
+                {t.effort_min && (
+                  <p>
+                    Worker effort · {t.effort_min}–{t.effort_max}
+                  </p>
+                )}
+                <h3>Acceptance criteria</h3>
+                <p>{t.criteria}</p>
+                {(t.worker || t.orchestrator) && (
+                  <>
+                    <h3>Session</h3>
+                    <code>{t.worker ?? t.orchestrator}</code>
+                  </>
+                )}
+                <fieldset
+                  className="filters links"
+                  aria-label="Task details"
+                  disabled={busy}
+                >
+                  {t.prerequisiteCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => navigate("prerequisites", "all", t.id)}
+                    >
+                      Prerequisites {t.prerequisiteCount}
+                    </button>
+                  )}
+                  {t.attemptCount > 0 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => navigate("attempts", "all", t.id)}
+                      >
+                        Attempts {t.attemptCount}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("evidence", "all", t.id)}
+                      >
+                        Evidence
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate("workspaces", "all", t.id)}
+                      >
+                        Workspaces
+                      </button>
+                    </>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => navigate("events", "all", t.id)}
+                  >
+                    Activity
+                  </button>
+                </fieldset>
+              </section>
+            )}
+          </article>
+        );
+      })}
+      {section === "people" &&
+        [...board.workers, ...board.orchestrators]
+          .sort((a, b) => b.id.localeCompare(a.id))
+          .map((p) => (
+            <section key={p.id}>
+              <strong>{p.label}</strong> · {p.role}
+              {!!p.inactive && " · Inactive"}
+              {!!p.available && " · Available"}
+              <p className="muted">
+                {p.id} · Last seen {dateTime(p.last_seen)}
+              </p>
+            </section>
+          ))}
+      {section === "prerequisites" &&
+        board.prerequisites.map((p) => (
+          <section key={p.id}>
+            #{p.id} {p.title} · {states[p.state]}
+          </section>
+        ))}
+      {(section === "attempts" || section === "evidence") &&
+        board.attempts.map((a) => (
+          <section key={a.id}>
+            <strong>
+              Attempt #{a.id} · Task #{a.task_id}
+            </strong>{" "}
+            · {a.outcome ?? "Open"}
+            <p className="muted">{a.worker}</p>
+            <Reasoning attempt={a} />
+            {a.progress && <p>Last update · {a.progress}</p>}
+            {a.summary && (
+              <p>
+                {a.outcome === "abandoned" ? "Inspection" : "Report"} ·{" "}
+                {a.summary}
+              </p>
+            )}
+            {a.evidence && (
+              <details open={section === "evidence"}>
+                <summary>
+                  {a.outcome === "abandoned" ? "Partial work" : "Evidence"}
+                </summary>
+                <p>{a.evidence}</p>
+              </details>
+            )}
+            {a.side_effects && <p>Side effects · {a.side_effects}</p>}
+            {a.recovery_message_id && (
+              <p>Recovery message #{a.recovery_message_id}</p>
+            )}
+          </section>
+        ))}
+      {section === "events" &&
+        board.events.map((e) => (
+          <div className="entry" key={e.id}>
+            <time title={dateTime(e.created_at)}>{when(e.created_at)}</time>
+            <span>
+              <b>{e.kind.replaceAll("_", " ")}</b>{" "}
+              {e.task_id && `· #${e.task_id}`} · {e.detail}
+            </span>
+          </div>
+        ))}
+      {section === "deliveries" &&
+        board.deliveries.map((d) => (
+          <section key={d.message_id}>
+            <strong>
+              Message #{d.message_id} · {d.kind}
+            </strong>{" "}
+            · {states[d.state] ?? d.state}
+            <p className="muted">
+              {d.recipient} · {d.tries} tries
+            </p>
+            {d.last_error && <p>{d.last_error}</p>}
+            {d.state === "needs_attention" && d.recipient === board.viewer && (
+              <button
+                className="refresh"
+                disabled={busy}
+                type="button"
+                onClick={() => reload(current, history, d.message_id)}
+              >
+                Retry delivery
+              </button>
+            )}
+          </section>
+        ))}
+      {section === "inbox" &&
+        board.inbox.map((m) => (
+          <section key={m.id}>
+            <strong>
+              #{m.id} · {m.kind} · {m.title}
+            </strong>
+            <p className="muted">
+              {m.sender} · {dateTime(m.created_at)}
+            </p>
+            <p>{m.body}</p>
+            {m.evidence && (
+              <details>
+                <summary>Evidence</summary>
+                <p>{m.evidence}</p>
+              </details>
+            )}
+          </section>
+        ))}
+      {board.workspaces.map((w) => (
+        <section key={w.attempt_id}>
+          <strong>
+            Attempt #{w.attempt_id} · {w.kind}
+          </strong>{" "}
+          · {w.retired ? "Retired" : "Active"} ·{" "}
+          {w.final ? "Final" : w.digest ? "Checkpoint" : "No submission"}
+          <p>{w.paths.join(", ")}</p>
+          <p className="muted">Base · {w.base}</p>
+          {w.digest && <p className="muted">Digest · {w.digest}</p>}
+        </section>
+      ))}
+      {board.integrations.map((i) => (
+        <section key={i.id}>
+          <strong>Integration #{i.id}</strong> ·{" "}
+          {i.verified ? "Verified" : "Unverified"}
+          {i.applied && " · Applied"}
+          {i.retired && " · Retired"}
+          <p>Attempts · {i.attemptIds.join(", ")}</p>
+          {!!i.verified && (
+            <p>
+              {[i.backend, i.profile, i.result, `${i.durationMs} ms`, i.cleanup]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          )}
+          <p className="muted">Digest · {i.digest}</p>
+        </section>
       ))}
       <footer>
         <span title={board.runtime?.loadedBuild ?? ""}>

@@ -48,7 +48,7 @@ flowchart LR
 
 The connection carries authority. Its private grant expires after at most 15 minutes. Replacement, revocation, closure, termination of the attempt or loss of the controller ends access. A new connection needs a reviewer decision. Check the receipt after an uncertain send. The Worker receives criteria and owned paths without the reviewer UUID, pairing code or checkout directory. The controller uses [shared operations](../src/worker-tools.ts) for progress, blockers, completion, failure and optional file reads and submissions. The Worker cannot call the board, reviewer, integration or grant-management operations on that channel.
 
-**Isolated · unavailable.** This pilot protects the MCP interface within a shared account. It cannot confine arbitrary shell code. The target design separates Worker execution, reviewer control and verification. Keep SQLite, reviewer credentials, the source destination and approval authority outside both execution guests. Start verification from a separate, reviewed copy with a fresh environment. Reject an unavailable protection level. See the [Microsandbox evaluation](plans/stage-8-system-review.md#microsandbox-evaluation).
+**Isolated · unavailable.** This pilot protects the MCP interface within a shared account. It cannot confine arbitrary shell code. The target design separates Worker execution, reviewer control and verification. Keep SQLite, reviewer credentials, the source destination and approval authority outside both execution guests. Start verification from a separate, reviewed copy with a fresh environment. Reject an unavailable protection level. See the [Microsandbox evaluation](reports/stage-8-system-review.md#microsandbox-evaluation).
 
 ### Repository preflight
 
@@ -245,11 +245,29 @@ By default a checkout shares `~/.local/share/coordinator/<project-hash>/board.sq
 | `tasks`, `task_dependencies` | Objective, criteria, reviewer, current attempt and hard prerequisite links |
 | `attempts`                   | Assigned participant, progress, outcome, evidence and recovery findings    |
 | `messages`, `deliveries`     | Recipient, report, acknowledgment, decision and reminder retries           |
-| `events`                     | Assignment history, progress, transitions and delivery events              |
+| `events` | Complete assignment, progress, review and delivery history |
+| `attempt_activity` | Latest task event ID, kind and time per attempt |
+| `cloud_routes` | Durable remote routing, grant generation and approval state |
+| `operation_sources` | Unique hook and verification receipt keys with their event kinds |
+| `verification_heads` | Latest verification start ID by integration |
 | `workspaces`, `submissions` | Source, base, owned paths, restoration history and exact checkpoint or final bytes |
 | `integrations` | Attempt IDs, merged bytes, digest, verification, application and retirement |
 
 SQLite uses foreign keys, write-ahead logging and a busy timeout. Short write transactions serialize changes from independent clients. A read transaction gives the board a consistent snapshot. Local filesystem access remains a trust boundary.
+
+### Build identity and operator diagnostics
+
+[Package metadata](../package.json) supplies the product version for the server and Worker adapters. The [release digest](../src/release.ts) identifies executable contents independently of Git history. A build can come from uncommitted changes or be reproduced at several revisions. [Local evidence](../scripts/releases.mjs) associates a verified build and CLI schema with a fingerprint of the code, configuration, lockfile, scripts and tests. The [build command](../scripts/build.mjs) records a completed check only after all gates pass with unchanged inputs and the same bundle. These local records confer no trust or permission. [Inventory and recovery](operator.md#release-management) keep older releases available even when their schema is obsolete.
+
+A running server checks the loaded, on-disk and selected IDs separately. [Diagnostics](../src/failures.ts) provide stable codes with fixed actions for common operator failures. Preflight includes a remedy for each issue. Harness probes fail before provider setup if the chosen executable is missing or incompatible. The foreground dispatcher keeps transport stderr out of reminder evidence. A timeout requires reconciliation of the current receipt and process before any retry.
+
+### Operational state and upgrades
+
+Schema 15 [backfills current state](../src/operational-state.ts) from existing events in the migration transaction. An SQLite trigger updates those tables when an event is inserted. This includes writes from older connections, although an upgrade still requires quiescent writers. The operational tables contain no session proofs. History remains intact. The recovery observation foreign key still references an event, so deleting history would require a separate design.
+
+The [paged reader](../src/board-page.ts), [legacy export](../src/board-history.ts) and attempt inspection use the latest task activity independently of the displayed event window. Abandoned attempts determine recovery counts. A hook key prevents duplicate notices. A verification receipt must match the latest start for the integration and the stored receipt source, even after a failed recheck. The [typed task rules](../src/task-state.ts) validate lifecycle changes. Independent SQLite triggers reject invalid edges, while application checks still establish authority and attempt ownership.
+
+The [operator command](../scripts/board.mjs) checks schema metadata without launching a potentially migrating legacy CLI. The [upgrade procedure](../README.md#upgrade-an-existing-board) binds a source version to a verified build. The [migration runner](../src/upgrade.ts) keeps a read connection to detect concurrent commits through SQLite data_version and checks file identity. It takes an online backup, copies the completed snapshot for rehearsal and checks the target release again under the source write lock. Integrity and foreign key checks run before commit. A pin change alone cannot convert a board.
 
 ### Starting a job
 
@@ -282,6 +300,8 @@ A new worker waits for assignment before registering so the server can associate
 The MCP tool `send_message` saves a message in the recipient's inbox. Workers read that inbox with `get_inbox`. For manual delivery, the operator uses Desktop's `send_message_to_thread` with direct permission.
 
 ### Managed Desktop delivery
+
+The [external repeat](reports/stage-8-system-review.md#external-objective-repeat) verified this sequence on two disjoint files. Setup includes preauthorizing the exact chats and edit scope, selecting a shared board and source, and starting the foreground dispatcher. Workers include stopped-writer evidence in their reports. The owner reconciles the entire inbox on wake-up and confirms the workspaces are safe to retire.
 
 The development [foreground dispatcher](../src/desktop-delivery.ts) receives an explicit reviewer and Worker list from the authorized operator. It binds each target to one attempt, checks the reviewer, assignment state, local root and prepared checkout, and reserves the send in SQLite. It uses the [existing queue transport](../src/dispatcher.ts) outside the transaction. Only fixed wording and a numeric reference cross into Desktop. A reviewer reply is associated with the current blocked attempt and can wake the selected Worker once. [Operator instructions](../README.md#managed-desktop-delivery) describe manual paths, limits and recovery.
 
@@ -426,7 +446,7 @@ flowchart LR
 
 **Assignment.** In both modes the [grant layer](../src/cloud-grants.ts) binds registration to an opaque session and a random short-lived proof. The reviewer independently matches the challenge in the intended Worker thread before local approval. Someone with connection access, session metadata and the proof could replay the grant while valid. The proof can appear in tool traces. Never put a durable key in a tool call.
 
-**Lifetime.** An explicit existing database is opened without migration. The process holds the grant hashes in a connection-local SQLite TEMP table. Only the approval and revocation events persist on the board. The latest event ID for the attempt identifies the authorized grant generation. The grant, expiry, current task and generation are checked in the same transaction as a protected write. A new approval fences an old connection. An approved attempt stays on the cloud path even after revocation. Local workspace and ACP attempts cannot be converted. A restart loses every pending registration and grant while preserving earlier receipts.
+**Lifetime.** An explicit existing database is opened without migration. The process holds the grant hashes in a connection-local SQLite TEMP table. The approval and revocation events persist alongside the current route. The latest approval or revocation ID identifies the grant generation. Only an approved generation can authorize a request. The grant, expiry, current task and generation are checked in the same transaction as a protected write. A new approval fences an old connection. An approved attempt stays on the cloud path even after revocation. Local workspace and ACP attempts cannot be converted. A restart loses every pending registration and grant while preserving earlier receipts.
 
 **Operation.** A separate Unix socket accepts local commands for one board, reviewer and build under the trusted OS account. The [tunnel supervisor](../src/cloud-tunnel.ts) supplies the key by file reference and configures one local destination. In private mode the child reads the per-run secret from its minimal environment. A stale pin, expired health check or client exit prevents further access. The release never starts the gateway automatically. Remote account configuration, board access and actual Worker launch require separate authorization.
 
@@ -563,9 +583,15 @@ On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` fo
 
 ## The live side panel
 
-`show_board` returns the current reviewer's scoped snapshot and points Desktop to the bundled [Skybridge React view](../src/views/show-board.tsx). Desktop chooses placement. The board requests fullscreen beside the conversation and offers **Expand** when displayed inline.
+The [board reader](../src/board-page.ts) resolves the reviewer in a SQLite read transaction and applies owner and team predicates to each query. Counts and attention queues are independent of the latest task or event page. Recovery uses the [current activity record](#operational-state-and-upgrades) for that attempt and the shared stale threshold. The inactive roster excludes open work and unacknowledged correspondence. Archive filters change no state.
 
-While visible in fullscreen, the board calls `get_board` every 30 seconds without starting a model turn. **Refresh** reads the latest snapshot immediately. Closing the panel stops its polling. Workers and a running dispatcher continue independently.
+The default response bounds preview rows and text. A page uses an exclusive descending ID boundary with one extra row to detect continuation. Session IDs order the combined Worker and Orchestrator page. Each cursor binds the reviewer, section, task and filter. Authorization is checked again at each read. New records can appear ahead of the cursor and state changes can move an item between filters. Start over to reconcile changes. The [legacy snapshot](../src/store.ts) remains explicit through `get_board` or the CLI. See [page arguments](../README.md#read-a-paged-board).
+
+Message bodies come from the current recipient's inbox. Task evidence and delivery status retain the existing reviewer permissions. The integrations page checks receipts against their current candidates before showing verification details. Workspace and integration pages omit patches and absolute checkout locations. Opening a page cannot acknowledge a message or retry a reminder.
+
+`show_board` returns the current reviewer's selected page and points Desktop to the bundled [Skybridge React view](../src/views/show-board.tsx). Desktop chooses placement. The board requests fullscreen beside the conversation and offers **Expand** when displayed inline.
+
+While visible in fullscreen, the board calls `get_board` every 30 seconds without starting a model turn. **Refresh** repeats the current selection immediately. A changed viewer or coordinator invalidates the refresh. Closing the panel stops its polling. Workers and a running dispatcher continue independently.
 
 For pairing and reminder routing, see [accessing an existing board](findings.md#accessing-an-existing-board-from-another-chat).
 

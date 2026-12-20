@@ -1,3 +1,4 @@
+import { dropOperational } from "../scripts/upgrade-fixture.mjs";
 import {
   fixtureApproval,
   dropProviderBudgets,
@@ -71,14 +72,16 @@ test("release verification covers the runner and still accepts the legacy five-f
 test("the capability probe distinguishes a missing executable, incompatible CLI and help on stderr", (t) => {
   const file = join(folder(t), "fake");
   assert.equal(probeOpenCode(file).state, "missing");
-  const fake = (help) =>
+  const fake = (help, version = "1.18.18") =>
     writeFileSync(
       file,
       `#!/bin/sh
-if [ "$1" = "--version" ]; then echo 1.18.18; else echo "${help}" >&2; fi
+if [ "$1" = "--version" ]; then echo ${version}; else echo "${help}" >&2; fi
 `,
       { mode: 0o700 },
     );
+  fake("--pure --cwd", "99.0.0");
+  assert.deepEqual(probeOpenCode(file), { state: "incompatible" });
   fake("--cwd");
   assert.equal(probeOpenCode(file).state, "incompatible");
   fake("--pure --cwd");
@@ -124,6 +127,7 @@ function fixture(t) {
 
 test("only the correct board, reviewer, project and build can take or stop installed work", (t) => {
   const { scope, connect, a, reviewer, input } = fixture(t);
+  assert.equal(a.runnerStatus(reviewer).failure.code, "RUNNER_MISSING");
   const other = connect({ ...scope, build: "222222222222" });
   const elsewhere = connect({
     ...scope,
@@ -240,13 +244,17 @@ test("schema 9 queues survive migration without silently assigning them to an in
     requestId: randomUUID(),
   });
   old.db.exec(
-    dropProviderBudgets +
+    dropOperational +
+      dropProviderBudgets +
       "DROP TABLE acp_runners; ALTER TABLE acp_runs DROP COLUMN project; ALTER TABLE acp_runs DROP COLUMN build; PRAGMA user_version=9;",
   );
   old.db.close();
-  const db = new Store(path);
+  const db = new Store(path, undefined, undefined, {
+    from: 9,
+    check: () => {},
+  });
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 14);
+  assert.equal(db.one("PRAGMA user_version").user_version, 15);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const managed = new AcpRuns(db, { project, build: "111111111111" });
   managed.startRunner(owner);

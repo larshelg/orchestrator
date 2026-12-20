@@ -116,7 +116,7 @@ test("lost leases, missing acknowledgments, bounded retries and manual retry", a
   });
   release();
   await lost;
-  assert.equal(deliveries()[0].last_error, "offline");
+  assert.match(deliveries()[0].last_error, /DELIVERY_FAILED/);
   advance();
   await dispatch(db, "lead", async () => {});
   assert.equal(deliveries()[0].state, "awaiting_ack");

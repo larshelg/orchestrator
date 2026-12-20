@@ -1,3 +1,4 @@
+import { guidance } from "./failures.js";
 import { Worker } from "node:worker_threads";
 import { spawn } from "node:child_process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -13,7 +14,9 @@ export type Failure =
   | "snapshot";
 export class VerificationError extends Error {
   constructor(readonly reason: Failure) {
-    super(`Verification failed: ${reason}.`);
+    super(
+      `Verification failed: ${reason}. ${guidance(reason === "timeout" ? "TIMEOUT" : "VERIFICATION_FAILED")}`,
+    );
   }
 }
 

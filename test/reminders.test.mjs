@@ -187,6 +187,8 @@ test("startup rejects missing, unverified or incompatible boards and invalid rec
   db.db.exec("PRAGMA user_version=13");
   assert.throws(() => run("start", team), /schemas differ/);
   db.db.exec("PRAGMA user_version=14");
+  assert.throws(() => run("start", team), /schemas differ/);
+  db.db.exec("PRAGMA user_version=15");
   writeFileSync(join(releaseDir(build, project), "cli.mjs"), "changed");
   assert.throws(() => run("start", team), /contents/);
   db.db.exec("PRAGMA user_version=6");
@@ -270,7 +272,7 @@ test("offline CLI failures survive restarts, surface in status, and allow one sc
     assert.equal(child.status, 1, child.stderr);
     const delivery = run("status", team).deliveries[0];
     assert.equal(delivery.tries, attempt);
-    assert.match(delivery.last_error, /ENOENT|ENOTDIR/);
+    assert.match(delivery.last_error, /EXECUTABLE_MISSING/);
     assert.equal(delivery.state, attempt === 3 ? "needs_attention" : "pending");
     if (attempt < 3)
       db.run("UPDATE deliveries SET next_at=0 WHERE message_id=?", messageId);

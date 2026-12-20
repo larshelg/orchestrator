@@ -190,7 +190,7 @@ export function installedGrants(
           !store.db.isTransaction ||
           !store.one(
             `SELECT 1 FROM temp.cloud_grants WHERE attempt=?
-          AND generation=(SELECT max(id) FROM events WHERE attempt_id=? AND kind IN ('cloud_approved','cloud_revoked'))`,
+          AND generation=(SELECT generation FROM cloud_routes WHERE attempt_id=? AND approved=1)`,
             attempt,
             attempt,
           )
@@ -208,8 +208,7 @@ export function installedGrants(
         const row = store.one<{ owner: string; task_id: number }>(
           `SELECT t.owner,a.task_id FROM attempts a
           JOIN tasks t ON t.id=a.task_id JOIN temp.cloud_grants g ON g.attempt=a.id
-          WHERE a.id=? AND t.reviewer=? AND g.generation=(SELECT max(id) FROM events
-          WHERE attempt_id=a.id AND kind IN ('cloud_approved','cloud_revoked'))`,
+          WHERE a.id=? AND t.reviewer=? AND g.generation=(SELECT generation FROM cloud_routes WHERE attempt_id=a.id AND approved=1)`,
           attempt,
           reviewer,
         );

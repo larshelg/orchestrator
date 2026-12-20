@@ -122,20 +122,6 @@
   font-size: 12px;
   margin-top: 6px;
 }
-.board .prerequisites {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.board .prerequisites li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 0;
-}
-.board .prerequisites li + li {
-  border-top: 1px solid var(--line);
-}
 .board [data-state="review"] {
   --tone: var(--purple);
 }
@@ -154,8 +140,7 @@
   ) {
   --tone: var(--orange);
 }
-.board .inspection,
-.board .prior-attempt {
+.board .inspection {
   padding: 10px 12px;
   background: var(--page);
   border: 1px solid var(--line);
@@ -169,11 +154,7 @@
 .board .inspection strong {
   color: var(--orange);
 }
-.board :is(.inspection, .prior-attempt) p {
-  margin-top: 5px;
-}
 .board .track i {
-  flex: 1;
   background: var(--tone);
 }
 .board .filters {
@@ -214,26 +195,12 @@
 .board .task strong {
   font-weight: 600;
 }
-.board .objective {
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  margin: 8px 0 14px;
-  padding: 0 12px;
-}
-.board .objective article:first-child {
-  border-top: 0;
-}
 .board .objective-label {
   display: block;
   color: var(--teal);
   font-size: 12px;
   font-weight: 600;
   margin-bottom: 4px;
-}
-.board .child {
-  margin-left: 14px;
-  border-left: 2px solid var(--line);
-  padding-left: 12px;
 }
 .board .byline {
   display: block;
@@ -251,9 +218,6 @@
   background: color-mix(in srgb, var(--tone) 10%, var(--page));
   border-radius: 6px;
   font: 600 12px / 1.35 system-ui;
-}
-.board .task[aria-expanded="true"] svg {
-  transform: rotate(180deg);
 }
 .board section,
 .board .notice {
@@ -273,8 +237,7 @@
   font-weight: 600;
   padding-bottom: 4px;
 }
-.board h3:not(:first-child),
-.board .delivery {
+.board h3:not(:first-child) {
   padding-top: 12px;
 }
 .board .entry {
@@ -315,4 +278,38 @@
   .board button {
     min-height: 44px;
   }
+}
+.board .filters:empty {
+  display: none;
+}
+.board .tabs {
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 12px;
+}
+.board .filters .attention:not([aria-pressed="true"]) {
+  color: var(--orange);
+  background: color-mix(in srgb, var(--orange) 8%, var(--page));
+}
+.board .links {
+  margin-top: 12px;
+  padding: 0;
+}
+.board .pager {
+  color: var(--sub);
+  font-size: 12px;
+}
+.board .links button,
+.board .pager button {
+  color: var(--teal);
+  background: var(--page);
+  border: 1px solid var(--line);
+}
+.board section p,
+.board details {
+  margin-top: 5px;
+}
+.board summary {
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
 }

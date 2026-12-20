@@ -23,6 +23,12 @@ On startup and on “Check your Coordinator inbox”, read `get_inbox`. Compare 
 
 After a restart, check the original reviewer UUID and read pending reports even if delivery shows `needs_attention`. Review them directly when possible. A duplicate reminder with an empty inbox requires no action. For an authorized macOS background job, use `pnpm run reminders status REVIEWER_UUID` on the same board. Check [delivery recovery](../../../README.md#recover-a-missed-reminder) before retrying or starting another dispatcher.
 
+## Read a paged board
+
+On a build with `get_board.page`, use `counts` for the whole visible scope. The default arrays and ID lists are previews. Check `page.more`. For each needed queue use `section: "tasks"` with `filter: "inspect"`, `"blocked"`, `"review"` or `"ready"`, and `section: "people"` with `filter: "available"` for your Workers. Pass `page.nextCursor` as `cursor` with the same section, task and filter until null. Start from the first page again after changes or reconnecting.
+
+Before deciding, fetch the full task by `taskId` in `tasks`. Use that ID with `prerequisites`, `attempts`, `evidence`, `events` or `workspaces` for details. Read `integrations` for verification receipts. Only your `inbox` section contains your pending message bodies. Confirm the current attempt, reviewer and evidence before acting. A page can omit live work. See [board navigation](../../../README.md#read-a-paged-board).
+
 ## Delegate an objective
 
 For a large objective, establish the scope, shared interfaces and acceptance criteria. With explicit user authorization for Desktop creation and messaging, start a fresh dedicated Orchestrator chat and ask it to wait before registering. Call `delegate_objective` with `title`, `scope`, `criteria`, `orchestratorId` and `label`. Send the assigned attempt ID and owner UUID via Desktop to that Orchestrator. Ask it to use `$coordinator-orchestrate` and privately pair using its own already assigned UUID if necessary. It needs its own direct user authorization to manage Desktop workers.

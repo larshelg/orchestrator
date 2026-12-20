@@ -1,0 +1,88 @@
+diff --git a/index.js b/index.js
+index ea734fb..c529047 100644
+--- a/index.js
++++ b/index.js
+@@ -51,5 +51,5 @@ function parse(str) {
+     return;
+   }
+-  var match = /^(-?(?:\d+)?\.?\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|w|years?|yrs?|y)?$/i.exec(
++  var match = /^(-?(?:\d+)?\.?\d+) *(milliseconds?|msecs?|ms|seconds?|secs?|s|minutes?|mins?|m|hours?|hrs?|h|days?|d|weeks?|wks?|w|years?|yrs?|y)?$/i.exec(
+     str
+   );
+@@ -68,4 +68,6 @@ function parse(str) {
+     case 'weeks':
+     case 'week':
++    case 'wks':
++    case 'wk':
+     case 'w':
+       return n * w;
+diff --git a/weeks.test.cjs b/weeks.test.cjs
+new file mode 100644
+index 0000000..e83c6e2
+--- /dev/null
++++ b/weeks.test.cjs
+@@ -0,0 +1,64 @@
++const test = require('node:test');
++const assert = require('node:assert/strict');
++const ms = require('./index.js');
++
++const week = 604800000;
++
++for (const alias of ['wk', 'wks']) {
++  for (const [input, count] of [
++    ['1' + alias, 1],
++    ['0 ' + alias, 0],
++    ['2   ' + alias.toUpperCase(), 2],
++    ['1.5 W' + alias.slice(1), 1.5],
++    ['-.5' + alias, -0.5],
++    ['-3 ' + alias, -3],
++  ]) {
++    test('week alias ' + input, () => {
++      assert.equal(ms(input), count * week);
++    });
++  }
++}
++
++test('existing week spellings still parse', () => {
++  assert.equal(ms('1w'), week);
++  assert.equal(ms('-.5W'), -0.5 * week);
++  assert.equal(ms('1 week'), week);
++  assert.equal(ms('2.5   WeEkS'), 2.5 * week);
++});
++
++test('other units and unitless milliseconds still parse', () => {
++  assert.equal(ms('1 yr'), 31557600000);
++  assert.equal(ms('7d'), week);
++  assert.equal(ms('1.5 hours'), 5400000);
++  assert.equal(ms('2 mins'), 120000);
++  assert.equal(ms('-3s'), -3000);
++  assert.equal(ms('4 ms'), 4);
++  assert.equal(ms('5'), 5);
++});
++
++test('malformed durations return undefined', () => {
++  for (const input of [
++    'wk', '1wkss', '1wkk', '1ws', '1 w k', '1wk ', '1\twks',
++    '1.2.3wk', '+1wks', '1wk2d', '1' + ' '.repeat(98) + 'wk',
++  ]) {
++    assert.equal(ms(input), undefined, JSON.stringify(input));
++  }
++});
++
++test('empty strings and invalid argument types still throw', () => {
++  for (const input of ['', null, false, NaN, Infinity]) {
++    assert.throws(() => ms(input), /val is not a non-empty string or a valid number/);
++  }
++});
++
++test('short formatting keeps weeks in days', () => {
++  assert.equal(ms(week), '7d');
++  assert.equal(ms(-2 * week), '-14d');
++  assert.equal(ms(1500), '2s');
++});
++
++test('long formatting keeps weeks in days and preserves singular units', () => {
++  assert.equal(ms(week, { long: true }), '7 days');
++  assert.equal(ms(-2 * week, { long: true }), '-14 days');
++  assert.equal(ms(86400000, { long: true }), '1 day');
++});

@@ -1,5 +1,15 @@
+import {
+  assertTransition,
+  recoveryLimit,
+  signal,
+  type Activity,
+  type TaskState,
+  type AttemptOutcome,
+  type DeliveryState,
+} from "./task-state.js";
+import { fullBoard, publicSession } from "./board-history.js";
 import { createHash, randomBytes } from "node:crypto";
-import { Database } from "./database.js";
+import { Database, type OpenMode } from "./database.js";
 import type { WorkspaceRequest } from "./workspace-preflight.js";
 import { Workspaces } from "./workspaces.js";
 import {
@@ -30,12 +40,12 @@ export type Task = {
   id: number;
   title: string;
   criteria: string;
-  state: string;
+  state: TaskState;
   owner: string;
   attempt_id: number | null;
   updated_at: number;
 };
-type Attempt = {
+export type Attempt = {
   requested_effort: Effort | null;
   observed_effort: Effort | null;
   observed_model: string | null;
@@ -46,7 +56,7 @@ type Attempt = {
   worker: string;
   started_at: number | null;
   ended_at: number | null;
-  outcome: string | null;
+  outcome: AttemptOutcome | null;
   progress: string | null;
   summary: string | null;
   evidence: string | null;
@@ -63,24 +73,9 @@ type Recovery = {
   sideEffects: NonNullable<Attempt["side_effects"]>;
 };
 
-const recoveryLimit = 2;
-const staleAfterMs = 15 * 60 * 1000;
 // Remote callers resolve their identity under the same write lock as the action.
 type WorkerIdentity = string | ((attemptId: number) => string);
-function signal(
-  task: Task,
-  latest: History | undefined,
-  now: number,
-): "stale" | "stopped" | "interrupted" | "recovery_hold" | null {
-  if (task.state === "blocked" && task.attempt_id === null)
-    return "recovery_hold";
-  if (task.orchestrator || !["assigned", "running"].includes(task.state))
-    return null;
-  if (latest?.kind === "stopped" || latest?.kind === "interrupted")
-    return latest.kind;
-  return now - task.updated_at >= staleAfterMs ? "stale" : null;
-}
-type Prerequisite = Pick<Task, "id" | "title" | "state">;
+export type Prerequisite = Pick<Task, "id" | "title" | "state">;
 type Message = {
   id: number;
   recipient: string;
@@ -93,14 +88,14 @@ type Message = {
   decision: string | null;
   note: string | null;
 };
-type Delivery = {
+export type Delivery = {
   message_id: number;
-  state: string;
+  state: DeliveryState;
   tries: number;
   last_error: string | null;
   next_at: number;
 };
-type History = {
+export type History = {
   id: number;
   task_id: number | null;
   attempt_id: number | null;
@@ -108,7 +103,6 @@ type History = {
   detail: string;
   created_at: number;
 };
-const publicSession = "id,role,owner,supervisor,label,last_seen";
 const hash = (code: string) => createHash("sha256").update(code).digest("hex");
 const terminal = (kind: string) => kind === "completed" || kind === "failed";
 export function requireValue<T>(value: T | undefined, message: string): T {
@@ -122,17 +116,14 @@ export class Store extends Database {
     path?: string,
     now = Date.now,
     workspaceRoot = process.env.COORDINATOR_WORKSPACE_ROOT,
-    mode: "migrate" | "existing" = "migrate",
+    mode: OpenMode = "open",
   ) {
     super(path, now, mode);
     this.workspaces = new Workspaces(this, workspaceRoot);
   }
   cloudAttempt(id: number) {
     return Boolean(
-      this.one(
-        "SELECT 1 FROM events WHERE attempt_id=? AND kind='cloud_approved'",
-        id,
-      ),
+      this.one("SELECT 1 FROM cloud_routes WHERE attempt_id=?", id),
     );
   }
   isLocalWorker(id: string) {
@@ -462,6 +453,7 @@ export class Store extends Database {
     label: string,
     effort?: Effort,
   ) {
+    assertTransition(this.task(owner, taskId).state, "assigned");
     const attemptId = Number(
       this.run(
         "INSERT INTO attempts(task_id,worker,requested_effort) VALUES(?,?,?)",
@@ -567,8 +559,8 @@ export class Store extends Database {
   }
 
   private lastActivity(id: number) {
-    return this.one<History>(
-      "SELECT * FROM events WHERE attempt_id=? AND task_id IS NOT NULL ORDER BY id DESC LIMIT 1",
+    return this.one<Activity>(
+      "SELECT * FROM attempt_activity WHERE attempt_id=?",
       id,
     );
   }
@@ -841,7 +833,13 @@ export class Store extends Database {
     });
   }
 
-  private transition(task: Task, state: string, kind: string, detail: string) {
+  private transition(
+    task: Task,
+    state: TaskState,
+    kind: string,
+    detail: string,
+  ) {
+    assertTransition(task.state, state);
     this.run(
       "UPDATE tasks SET state=?,updated_at=? WHERE id=?",
       state,
@@ -1268,7 +1266,8 @@ export class Store extends Database {
       }
       if (kind === "UserPromptSubmit") return;
       const source = `${worker}/${turn}`;
-      if (this.one("SELECT id FROM events WHERE source=?", source)) return;
+      if (this.one("SELECT 1 FROM operation_sources WHERE source=?", source))
+        return;
       const a = this.one<Attempt>(
         "SELECT * FROM attempts WHERE worker=? AND ended_at IS NULL AND started_at IS NOT NULL",
         worker,
@@ -1291,177 +1290,7 @@ export class Store extends Database {
   }
 
   board(viewer: string) {
-    return this.transaction(() => {
-      const { owner } = this.reviewer(viewer);
-      const coordinator = this.coordinator(owner);
-      const scope = viewer === owner ? null : viewer;
-      const orchestrators = this.all<Session>(
-        `SELECT ${publicSession} FROM sessions WHERE owner=? AND role='orchestrator' AND (? IS NULL OR id=?) ORDER BY label`,
-        owner,
-        scope,
-        scope,
-      );
-      const workers = this.all<Session>(
-        `SELECT ${publicSession} FROM sessions WHERE owner=? AND role='worker' AND (? IS NULL OR supervisor=?) ORDER BY label`,
-        owner,
-        scope,
-        scope,
-      );
-      const visible =
-        "t.owner=? AND (? IS NULL OR t.reviewer=? OR t.orchestrator=?)";
-      const args = [owner, scope, scope, scope];
-      const links = this.all<{ task_id: number; prerequisite_id: number }>(
-        `SELECT d.* FROM task_dependencies d JOIN tasks t ON t.id=d.task_id
-         WHERE ${visible} ORDER BY d.task_id,d.prerequisite_id`,
-        ...args,
-      );
-      const rows = this.all<Task>(
-        `SELECT t.* FROM tasks t WHERE ${visible} ORDER BY updated_at DESC,id DESC`,
-        ...args,
-      );
-      const byId = new Map(rows.map((t) => [t.id, t]));
-      const dependencies = new Map<number, Prerequisite[]>();
-      for (const link of links) {
-        const { id, title, state } = requireValue(
-          byId.get(link.prerequisite_id),
-          "Prerequisite outside the visible board.",
-        );
-        const list = dependencies.get(link.task_id) ?? [];
-        list.push({ id, title, state });
-        dependencies.set(link.task_id, list);
-      }
-      const attempts = this.all<Attempt>(
-        `SELECT a.* FROM attempts a JOIN tasks t ON t.id=a.task_id WHERE ${visible} ORDER BY a.id DESC`,
-        ...args,
-      );
-      const workspaces = this.all<{
-        attempt_id: number;
-        kind: string;
-        base: string;
-        paths: string;
-        retired: number | null;
-        digest: string | null;
-        final: number | null;
-      }>(
-        `SELECT w.attempt_id,w.kind,w.base,w.paths,w.retired,s.digest,s.final
-        FROM workspaces w JOIN attempts a ON a.id=w.attempt_id JOIN tasks t ON t.id=a.task_id
-        LEFT JOIN submissions s ON s.rowid=(SELECT rowid FROM submissions WHERE attempt_id=w.attempt_id ORDER BY final DESC,rowid DESC LIMIT 1)
-        WHERE ${visible} ORDER BY w.attempt_id`,
-        ...args,
-      );
-      const integrations = this.all<{
-        id: number;
-        reviewer: string;
-        inputs: string;
-        digest: string;
-        verified: number;
-        applied: number | null;
-        retired: number | null;
-      }>(
-        `SELECT i.id,i.reviewer,i.inputs,i.digest,i.verification IS NOT NULL AS verified,i.applied,i.retired
-        FROM integrations i JOIN sessions s ON s.id=i.reviewer
-        WHERE s.owner=? AND (? IS NULL OR i.reviewer=?) ORDER BY i.id DESC`,
-        owner,
-        scope,
-        scope,
-      );
-      const occupied = new Set(
-        attempts.filter((a) => a.ended_at === null).map((a) => a.worker),
-      );
-      const deliveries = this.all<
-        Delivery & {
-          attempt_id: number | null;
-          kind: string;
-          recipient: string;
-        }
-      >(
-        `SELECT d.*,m.attempt_id,m.kind,m.recipient FROM deliveries d JOIN messages m ON d.message_id=m.id
-        JOIN sessions s ON s.id=m.recipient WHERE s.owner=? AND (? IS NULL OR m.recipient=? OR m.sender=?) ORDER BY m.id DESC`,
-        ...args,
-      );
-      const events = this.all<History>(
-        `SELECT e.* FROM events e LEFT JOIN attempts a ON e.attempt_id=a.id
-         LEFT JOIN tasks t ON t.id=coalesce(e.task_id,a.task_id)
-         WHERE e.owner=? AND (? IS NULL OR t.reviewer=? OR t.orchestrator=?) ORDER BY e.id DESC`,
-        ...args,
-      );
-      const asOf = this.now();
-      const latest = new Map<number, History>();
-      for (const e of events) {
-        if (
-          e.task_id !== null &&
-          e.attempt_id !== null &&
-          !latest.has(e.attempt_id)
-        )
-          latest.set(e.attempt_id, e);
-      }
-      const abandoned = new Map<number, number>();
-      for (const a of attempts) {
-        if (a.outcome === "abandoned")
-          abandoned.set(a.task_id, (abandoned.get(a.task_id) ?? 0) + 1);
-      }
-      const tasks = rows.map((task) => {
-        const prerequisites = dependencies.get(task.id) ?? [];
-        const ready =
-          task.state === "queued" &&
-          prerequisites.every((p) => p.state === "done");
-        const recoverySignal = signal(
-          task,
-          task.attempt_id === null ? undefined : latest.get(task.attempt_id),
-          asOf,
-        );
-        const recoveriesRemaining = Math.max(
-          0,
-          recoveryLimit - (abandoned.get(task.id) ?? 0),
-        );
-        return {
-          ...task,
-          prerequisites,
-          ready,
-          recoverySignal,
-          recoveriesRemaining,
-        };
-      });
-      return {
-        viewer,
-        attentionTaskIds: tasks
-          .filter(
-            (t) =>
-              t.recoverySignal &&
-              (t.recoverySignal === "recovery_hold" ? t.owner : t.reviewer) ===
-                viewer,
-          )
-          .map((t) => t.id),
-        availableWorkerIds: workers
-          .filter(
-            (w) =>
-              w.supervisor === viewer &&
-              !occupied.has(w.id) &&
-              !this.isLocalWorker(w.id),
-          )
-          .map((w) => w.id),
-        readyTaskIds: tasks
-          .filter((t) => t.ready && t.reviewer === viewer)
-          .map((t) => t.id),
-        coordinator,
-        orchestrators,
-        workers,
-        workspaces: workspaces.map((w) => ({
-          ...w,
-          paths: JSON.parse(w.paths) as string[],
-        })),
-        integrations: integrations.map(({ inputs, ...row }) => ({
-          ...row,
-          verified: row.verified && Number(this.workspaces.verified(row.id)),
-          attemptIds: JSON.parse(inputs) as number[],
-        })),
-        tasks,
-        attempts,
-        deliveries,
-        events,
-        asOf,
-      };
-    }, true);
+    return fullBoard(this, viewer);
   }
 }
-export type Board = ReturnType<Store["board"]>;
+export type Board = ReturnType<typeof fullBoard>;

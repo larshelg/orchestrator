@@ -183,4 +183,8 @@ if (!verify) {
 }
 console.log("Project pin:", id, "— verify get_server_info in the target chat.");
 if (previous && previous !== id)
-  console.log("Rollback: pnpm run activate", previous);
+  console.log(
+    "Previous build",
+    previous,
+    "— check schema compatibility before rollback. Follow README recovery instructions.",
+  );

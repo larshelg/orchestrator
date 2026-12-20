@@ -1,3 +1,4 @@
+import { OperatorError } from "./failures.js";
 import { randomUUID } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { isAbsolute } from "node:path";
@@ -197,8 +198,9 @@ export class Approvals {
   ) {
     const grant = this.get(actor);
     if (grant?.state !== "active")
-      throw Error(
-        `MiniMax approval ${grant?.state ?? "missing"}. Ask the operator to check the provider budget.`,
+      throw new OperatorError(
+        "PERMISSION_REQUIRED",
+        `MiniMax approval ${grant?.state ?? "missing"}.`,
       );
     const { rules } = grant;
     const level = effort ?? (model === models[0] ? "none" : null);

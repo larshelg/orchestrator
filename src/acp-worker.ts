@@ -1,3 +1,4 @@
+import { version as productVersion } from "./runtime.js";
 import { registerWorkerTools } from "./worker-tools.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
@@ -35,7 +36,10 @@ export async function serveWorker() {
     })
     .parse(JSON.parse(process.env.COORDINATOR_ACP_JOB ?? "{}"));
   const runs = openAcp();
-  const server = new McpServer({ name: "coordinator", version: "1.0.0" });
+  const server = new McpServer({
+    name: "coordinator",
+    version: productVersion,
+  });
   const identity = runs.identity(job);
   registerWorkerTools(server, runs.db, job.attemptId, identity, () => {
     // Diagnostic only. A failed metadata write must not undo or obscure a

@@ -1,3 +1,4 @@
+import { diagnostic, OperatorError } from "./failures.js";
 import { preflight, requireReady, conflicts } from "./workspace-preflight.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdtempSync, realpathSync } from "node:fs";
@@ -152,6 +153,13 @@ export class AcpRuns {
       enabled,
       harness: this.harness,
       runnerHarness: row?.harness ?? null,
+      ...(!enabled
+        ? { failure: diagnostic("PERMISSION_REQUIRED") }
+        : state === "different_scope"
+          ? { failure: diagnostic("STALE_BUILD") }
+          : state === "expired" || state === "stopped"
+            ? { failure: diagnostic("RUNNER_MISSING") }
+            : {}),
       provider:
         adapter(this.harness).policy.unit === "requests"
           ? this.approvals.get(actor)
@@ -339,7 +347,10 @@ export class AcpRuns {
   private requireEnabled(actor: string) {
     this.db.reviewer(actor);
     if (!this.db.one("SELECT 1 FROM acp_reviewers WHERE reviewer=?", actor))
-      throw Error("Local ACP is disabled for this reviewer on this board.");
+      throw new OperatorError(
+        "PERMISSION_REQUIRED",
+        "Local ACP is disabled for this reviewer.",
+      );
   }
   private read(id: string) {
     const run = this.db.one<Run>(
@@ -519,7 +530,10 @@ export class AcpRuns {
           plan,
         );
       } else if (turnStatus(this.db, id, harness)?.state !== "active")
-        throw Error(`Missing or inactive ${selected.label} grant.`);
+        throw new OperatorError(
+          "PERMISSION_REQUIRED",
+          `Missing or inactive ${selected.label} grant.`,
+        );
       this.db.run("UPDATE sessions SET pairing_hash=NULL WHERE id=?", worker);
       this.db.run(
         "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated,project,build,approval,harness) VALUES(?,?,?,?,?,?,'queued',?,?,?,?,?)",
@@ -638,7 +652,7 @@ export class AcpRuns {
       const now = this.db.now();
       const policy = adapter(this.harness).policy;
       if (this.scope && !this.pulseRunner(actor))
-        throw Error("Inactive runner.");
+        throw new OperatorError("RUNNER_MISSING", "Inactive runner.");
       if (
         policy.unit === "turns" &&
         policy.serial &&
@@ -919,7 +933,7 @@ export class AcpRuns {
           runner.project !== this.scope.project ||
           runner.build !== this.scope.build
         )
-          throw Error("Inactive runner.");
+          throw new OperatorError("RUNNER_MISSING", "Inactive runner.");
       }
       const reason = this.approvals.denial(r, turn, charge);
       if (reason) {

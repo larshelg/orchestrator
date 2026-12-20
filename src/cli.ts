@@ -1,17 +1,55 @@
-import { readFileSync, existsSync } from "node:fs";
+import { failureCode, diagnostic } from "./failures.js";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { checkRelease } from "./release.js";
+import { runtimeInfo } from "./runtime.js";
+import { upgradeBoard } from "./upgrade.js";
+import { realpathSync, readFileSync, existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { vmWatchdog } from "./verification-process.js";
+import { vmWatchdog, VerificationError } from "./verification-process.js";
 import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
 import { desktopCommand } from "./desktop-delivery.js";
 import { dispatch } from "./dispatcher.js";
+import { readBoard } from "./board-page.js";
 import { Store } from "./store.js";
 
 const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (command === "board-upgrade" || command === "board-rehearse") {
+    const apply = command === "board-upgrade";
+    const build = z
+      .string()
+      .regex(/^[0-9a-f]{12}$/)
+      .parse(option);
+    const root = process.env.COORDINATOR_PROJECT_ROOT;
+    const dir = dirname(fileURLToPath(import.meta.url));
+    if (!root || !process.env.COORDINATOR_DB || process.argv.length !== 5)
+      throw Error("Use the project board command.");
+    const check = () => {
+      const info = runtimeInfo();
+      if (
+        info.loadedBuild !== build ||
+        info.diskBuild !== build ||
+        process.env.COORDINATOR_BUILD !== build ||
+        (apply &&
+          (info.configuredBuild !== build ||
+            dir !==
+              realpathSync(resolve(root, ".coordinator", "releases", build))))
+      )
+        throw Error("Upgrade requires a matching release and project pin.");
+      checkRelease(dir, build);
+    };
+    console.log(
+      JSON.stringify(
+        await upgradeBoard(defaultPath, Number(threadId), apply, check),
+      ),
+    );
+    return;
+  }
   if (["dispatch-team", "desktop-receipts", "retry-desktop"].includes(command))
     return desktopCommand(command, process.argv.slice(3));
   if (command === "verification-guest") {
@@ -68,15 +106,26 @@ async function main() {
     (command === "dispatch" && !threadId)
   ) {
     throw new Error(
-      "Usage: node dist/cli.js pair|status|dispatch THREAD_UUID [--once]",
+      "Usage: node dist/cli.js pair|status|dispatch THREAD_UUID [--once | --full | JSON]",
     );
   }
-  const db = new Store();
+  const db = new Store(
+    undefined,
+    Date.now,
+    undefined,
+    command === "status" ? "readonly" : "open",
+  );
   try {
     if (command === "pair")
       console.log(JSON.stringify(db.issuePairingCode(id, "Coordinator")));
     if (command === "status")
-      console.log(JSON.stringify(db.board(id), null, 2));
+      console.log(
+        JSON.stringify(
+          option === "--full"
+            ? db.board(id)
+            : readBoard(db, id, option ? JSON.parse(option) : {}),
+        ),
+      );
     if (command === "dispatch") {
       if (option && option !== "--once")
         throw new Error("Unknown dispatch option");
@@ -97,6 +146,15 @@ async function main() {
   }
 }
 main().catch((error: unknown) => {
-  console.error(error instanceof Error ? error.message : String(error));
+  const failure =
+    error instanceof VerificationError
+      ? {
+          ...diagnostic(
+            error.reason === "timeout" ? "TIMEOUT" : "VERIFICATION_FAILED",
+          ),
+          reason: error.reason,
+        }
+      : diagnostic(failureCode(error));
+  console.error(JSON.stringify(failure));
   process.exitCode = 1;
 });

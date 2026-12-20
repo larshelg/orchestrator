@@ -1,3 +1,4 @@
+import { version as productVersion } from "./runtime.js";
 import { randomUUID } from "node:crypto";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
@@ -124,7 +125,7 @@ export class RestrictedBoard extends Store {
     };
     const server = new McpServer({
       name: "coordinator-restricted",
-      version: "0.1.0",
+      version: productVersion,
     });
     const reply = registerWorkerTools(server, this, id, identity);
     server.registerTool(

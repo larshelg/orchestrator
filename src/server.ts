@@ -1,8 +1,10 @@
+import { OperatorError } from "./failures.js";
 import { realpathSync } from "node:fs";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { visibleTo } from "./desktop-catalog.js";
+import { boardQuery, readBoard } from "./board-page.js";
 import { Store } from "./store.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
@@ -87,10 +89,7 @@ function setup() {
     paired = session.id;
     return { session, inbox: store.inbox(session.id) };
   }
-  const snapshot = (owner: string) => ({
-    ...store.board(owner),
-    runtime: runtimeInfo(),
-  });
+
   function localRuns() {
     if (!stdio) throw Error("Local ACP is unavailable in the HTTP preview.");
     const project = process.env.COORDINATOR_PROJECT_ROOT;
@@ -98,7 +97,7 @@ function setup() {
     if (!build && !project) return new AcpRuns(store);
     const info = runtimeInfo();
     if (!project || !build || info.loadedBuild !== build || info.reloadRequired)
-      throw Error("Reconnect to the pinned Coordinator release.");
+      throw new OperatorError("STALE_BUILD");
     return new AcpRuns(store, { project: realpathSync(project), build });
   }
   function role(extra: Parameters<typeof identity>[0]) {
@@ -106,7 +105,7 @@ function setup() {
     const id = identity(extra);
     return id ? store.session(id)?.role : undefined;
   }
-  return { store, actor, register, snapshot, localRuns, role, workerOnly };
+  return { store, actor, register, localRuns, role, workerOnly };
 }
 
 export const app = new Skybridge({
@@ -115,7 +114,7 @@ export const app = new Skybridge({
   setup: async () => setup(),
   handler: (
     server,
-    { store, actor, register, snapshot, localRuns, role, workerOnly },
+    { store, actor, register, localRuns, role, workerOnly },
   ) => {
     server.mcpMiddleware("resources/read", inlineView);
     server.mcpMiddleware("tools/list", async (_request, extra, next) => {
@@ -716,15 +715,30 @@ export const app = new Skybridge({
         {
           name: "get_board",
           description:
-            "Refresh your board. readyTaskIds and availableWorkerIds are scoped to your assignments. Inspect tasks[].prerequisites for unfinished inputs.",
-          inputSchema: {},
+            "Read a scoped summary with bounded previews. Check counts, page.more and page.nextCursor. Select a section for full text. Continue with the same section, task, filter and cursor. Use tasks/inspect for stalled work, people/available for Workers and inbox for your pending decisions.",
+          inputSchema: {
+            ...boardQuery,
+            full: z
+              .boolean()
+              .optional()
+              .describe(
+                "Explicit legacy full history. Omit for routine reads. Cannot combine with paging.",
+              ),
+          },
           annotations: read,
           _meta: widget,
         },
-        async (_, extra) => ({
-          structuredContent: snapshot(actor(extra)),
-          content: "Board refreshed.",
-        }),
+        async ({ full, ...query }, extra) => {
+          const viewer = actor(extra);
+          if (full && Object.keys(query).length)
+            throw Error("Choose full history or a page.");
+          return {
+            structuredContent: full
+              ? { ...store.board(viewer), runtime: runtimeInfo() }
+              : readBoard(store, viewer, query),
+            content: "Board refreshed.",
+          };
+        },
       )
       .registerTool(
         {
@@ -741,8 +755,8 @@ export const app = new Skybridge({
             },
           ],
           description:
-            "Open the supervision board beside this conversation. Register as Coordinator or Orchestrator first.",
-          inputSchema: {},
+            "Open the paged board beside this conversation. Register as Coordinator or Orchestrator first. Start with the summary or a named section.",
+          inputSchema: boardQuery,
           annotations: read,
           openai: {
             entrypoints: [{ type: "global" }, { type: "thread" }],
@@ -756,11 +770,11 @@ export const app = new Skybridge({
             prefersBorder: true,
           },
         },
-        async (_, extra) => {
-          const board = snapshot(actor(extra));
+        async (query, extra) => {
+          const board = readBoard(store, actor(extra), query);
           return {
             structuredContent: board,
-            content: `${board.tasks.length} tasks, ${board.workers.length} workers.`,
+            content: `${board.counts.tasks} tasks, ${board.counts.workers} workers, ${board.counts.inbox} unread.`,
           };
         },
       );

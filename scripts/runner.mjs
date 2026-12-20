@@ -1,4 +1,6 @@
 // Verify the selected runner before importing any installed code.
+import { releaseFiles } from "../src/release.ts";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import {
@@ -7,16 +9,22 @@ import {
   pinned,
   releaseDir,
 } from "./installation.mjs";
-import { releaseFiles } from "../src/release.ts";
+import { diagnostic, OperatorError, failureCode } from "../src/failures.ts";
 
-const build = pinned();
-if (!build) throw Error("Select an installed Coordinator release first.");
-const dir = releaseDir(build);
-checkRelease(dir, build);
-if (!releaseFiles(dir).includes("acp.mjs"))
-  throw Error("This release does not include an OpenCode runner.");
-const { env } = localLaunch();
-if (env.COORDINATOR_BUILD !== build) throw Error("Coordinator pin changed.");
-delete process.env.COORDINATOR_WORKSPACE_ROOT;
-Object.assign(process.env, env, { NODE_ENV: "production" });
-await import(pathToFileURL(join(dir, "acp.mjs")).href);
+try {
+  const build = pinned();
+  if (!build) throw new OperatorError("STALE_BUILD");
+  const dir = releaseDir(build);
+  const runner = join(dir, "acp.mjs");
+  if (!existsSync(runner) || !releaseFiles(dir).includes("acp.mjs"))
+    throw new OperatorError("RUNNER_MISSING");
+  checkRelease(dir, build);
+  const { env } = localLaunch();
+  if (env.COORDINATOR_BUILD !== build) throw new OperatorError("STALE_BUILD");
+  delete process.env.COORDINATOR_WORKSPACE_ROOT;
+  Object.assign(process.env, env, { NODE_ENV: "production" });
+  await import(pathToFileURL(runner).href);
+} catch (error) {
+  console.error(JSON.stringify(diagnostic(failureCode(error, "STALE_BUILD"))));
+  process.exitCode = 1;
+}

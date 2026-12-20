@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -26,6 +27,7 @@ const env = (home: string, temp: string) => ({
   TMPDIR: temp,
 });
 export function probeAntigravity() {
+  if (!existsSync(binary)) return { state: "missing" };
   const root = mkdtempSync(join(tmpdir(), "coord-agy-probe-"));
   try {
     const opts = {
@@ -44,8 +46,16 @@ export function probeAntigravity() {
       ],
       opts,
     );
+    if (
+      signed.error &&
+      "code" in signed.error &&
+      signed.error.code === "ETIMEDOUT"
+    )
+      return { state: "timeout" };
     if (signed.status !== 0) return { state: "unverified" };
     const v = spawnSync(binary, ["--version"], opts);
+    if (v.error && "code" in v.error && v.error.code === "ETIMEDOUT")
+      return { state: "timeout" };
     if (v.status !== 0 || v.stdout.trim() !== version)
       return { state: "incompatible" };
     return { state: "available", version };

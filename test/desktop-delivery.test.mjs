@@ -1,3 +1,4 @@
+import { dropOperational } from "../scripts/upgrade-fixture.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
@@ -15,8 +16,8 @@ function fixture(t) {
   mkdirSync(root);
   let now = 1;
   const stores = [];
-  const open = () => {
-    const db = new Store(file, () => now, root);
+  const open = (mode) => {
+    const db = new Store(file, () => now, root, mode);
     stores.push(db);
     return db;
   };
@@ -208,9 +209,11 @@ test("schema 13 migrates without creating send authority or altering assigned ta
   const { db, target, assign, open } = fixture(t);
   assign();
   const before = db.board(target.reviewer);
-  db.db.exec("DROP TABLE desktop_sends;PRAGMA user_version=13;");
-  const next = open();
-  assert.equal(next.one("PRAGMA user_version").user_version, 14);
+  db.db.exec(
+    `${dropOperational}DROP TABLE desktop_sends;PRAGMA user_version=13;`,
+  );
+  const next = open({ from: 13, check: () => {} });
+  assert.equal(next.one("PRAGMA user_version").user_version, 15);
   assert.deepEqual(next.board(target.reviewer), before);
   assert.deepEqual(next.all("SELECT * FROM desktop_sends"), []);
   assert.deepEqual(next.all("PRAGMA foreign_key_check"), []);

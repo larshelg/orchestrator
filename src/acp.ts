@@ -1,3 +1,9 @@
+import {
+  OperatorError,
+  diagnostic,
+  probeFailure,
+  failureCode,
+} from "./failures.js";
 import { realpathSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,11 +29,11 @@ function scope() {
     info.configuredBuild !== build ||
     info.reloadRequired
   )
-    throw Error("Expected the selected project release.");
+    throw new OperatorError("STALE_BUILD");
   const project = realpathSync(root);
   const dir = join(project, ".coordinator", "releases", build);
   if (fileURLToPath(import.meta.url) !== join(dir, "acp.mjs"))
-    throw Error("Wrong runner location.");
+    throw new OperatorError("STALE_BUILD");
   checkRelease(dir, build);
   return { project, build };
 }
@@ -108,14 +114,15 @@ async function main() {
       return output({ database, ...runs.stopRunner(reviewer) });
 
     const probe = selected.probe();
+    const problem = probeFailure(probe.state);
     const status = () => ({
       database,
       [harness]: probe,
       ...runs.runnerStatus(reviewer),
+      ...(problem ? { failure: diagnostic(problem) } : {}),
     });
     if (action === "status") return output(status());
-    if (probe.state !== "available")
-      throw Error(`${selected.label} prerequisite failed: ${probe.state}.`);
+    if (problem) throw new OperatorError(problem);
     const { create, subscription } = await selected.prepare({
       runs,
       reviewer,
@@ -167,4 +174,9 @@ async function main() {
     runs.db.db.close();
   }
 }
-await main();
+try {
+  await main();
+} catch (error) {
+  console.error(JSON.stringify(diagnostic(failureCode(error))));
+  process.exitCode = 1;
+}

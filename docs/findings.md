@@ -4,6 +4,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
 | Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
 | Preparing an offline pnpm check | [Include registry metadata and test a clean guest](#offline-pnpm-checks) |
@@ -19,17 +20,25 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
 
+## Board pages and outstanding decisions
+
+A busy event stream can push a stalled attempt off every recent preview. For each open attempt, check its own latest task event and update time. Count inspections and pending mail across the reviewer's scope before selecting a page. A cursor continues one list. It cannot establish that other queues are empty.
+
+In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-results) the oldest stalled attempt was absent from the latest events and reachable on the second inspection page. Keep that case when changing how [operational state](reports/stage-8-system-review.md#87--separate-operational-state-and-make-upgrades-explicit) is stored. A bounded response alone says little about database work. Check query costs separately, especially correlated scans of historical sessions.
+
 ## Assignment delivery and review reminders
 
 A prepared checkout proves allocation. Check the attempt's claim and the authorized Desktop send before retrying. The [reminder dispatcher](../src/dispatcher.ts) reads reviewer inbox deliveries. The ordinary reminder command cannot deliver an initial Worker assignment. Use [team dispatch](../README.md#managed-desktop-delivery) only for explicitly approved targets.
 
-**20 December 2026.** In the [8.4 supervised trial](plans/stage-8-system-review.md#external-objective-baseline), two waiting Workers needed two Director messages after successful allocation. One later message resumed review and confirmed stopped writers. The [regression test](../test/preflight.test.mjs) distinguishes the unclaimed state from a report that can trigger a reminder. When adding delivery automation, repeat both cases with a lost response and check for duplicate delivery before counting relays.
+**20 December 2026.** In the [8.4 supervised trial](reports/stage-8-system-review.md#external-objective-baseline), two waiting Workers needed two Director messages after successful allocation. One later message resumed review and confirmed stopped writers. The [regression test](../test/preflight.test.mjs) distinguishes the unclaimed state from a report that can trigger a reminder. When adding delivery automation, repeat both cases with a lost response and check for duplicate delivery before counting relays.
 
-**20 December 2026 · [8.5 live result](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results).** A Worker claim and a reply acknowledgment each settled a distinct durable send. A later completion waited 82.5 seconds because the reviewer left the first report pending for joint verification. Check pending deliveries and the current retry deadline before interrupting an idle reviewer. Measure this delay separately from assignment delivery. If reminder grouping changes, repeat the staggered two-report case and check for duplicate decisions, including after a lost response.
+**20 December 2026 · [8.5 live result](reports/stage-8-system-review.md#desktop-delivery-and-catalog-results).** A Worker claim and a reply acknowledgment each settled a distinct durable send. A later completion waited 82.5 seconds because the reviewer left the first report pending for joint verification. Check pending deliveries and the current retry deadline before interrupting an idle reviewer. Measure this delay separately from assignment delivery. If reminder grouping changes, repeat the staggered two-report case and check for duplicate decisions, including after a lost response.
+
+**21 December 2026 · [8.8 external repeat](reports/stage-8-system-review.md#external-objective-repeat).** Include explicit stopped-writer confirmation in each Worker report. On a reminder, reconcile all pending decisions before leaving the inbox. The second report arrived six seconds after the reminder was queued. The reviewer found both, verified the combined result and retired the workspaces without a Director message. Continue to check each receipt separately. A single wake-up does not guarantee that every report has arrived.
 
 ## Literal paths in Git and Node
 
-Passing a path as one argument still allows the receiving tool to interpret a pattern. During [8.3](plans/stage-8-system-review.md#repository-preflight-results), Node 26 selected `pages/i/answer a.test.mjs` when asked for `pages/[id]/answer [ab].test.mjs`. A passing neighbor could have produced misleading evidence.
+Passing a path as one argument still allows the receiving tool to interpret a pattern. During [8.3](reports/stage-8-system-review.md#repository-preflight-results), Node 26 selected `pages/i/answer a.test.mjs` when asked for `pages/[id]/answer [ab].test.mjs`. A passing neighbor could have produced misleading evidence.
 
 Keep the reviewed path literal in the receipt. Use Git's `--literal-pathspecs` and escape bracket characters for the Node test runner at execution. When upgrading either runtime, repeat the [workspace cases](../test/preflight.test.mjs) and the [offline guest replay](../scripts/verification-replay.mjs) with a failing neighboring file that would match the pattern.
 
@@ -37,29 +46,29 @@ Keep the reviewed path literal in the receipt. Use Git's `--literal-pathspecs` a
 
 Assert the expected transition at every critical step and verify application and cleanup before reporting success. An action may return a status snapshot when the requested transition cannot happen. Check both a known failure and a full pass after changing the driver.
 
-**20 December 2026.** During [8.2B](plans/stage-8-system-review.md#bounded-runner-results) the [mixed-team driver](../scripts/acp-mixed.mjs) printed success after OpenCode failed to start. Its actions returned status objects instead of retrying, verifying or applying. It now fails on the missing Worker completion, absent bound receipt or incomplete application and retirement. Tested both startup failure and a successful run with scripted provider responses.
+**20 December 2026.** During [8.2B](reports/stage-8-system-review.md#bounded-runner-results) the [mixed-team driver](../scripts/acp-mixed.mjs) printed success after OpenCode failed to start. Its actions returned status objects instead of retrying, verifying or applying. It now fails on the missing Worker completion, absent bound receipt or incomplete application and retirement. Tested both startup failure and a successful run with scripted provider responses.
 
 ## Microsandbox timeouts
 
 Enforce a wall-clock deadline outside the guest. On timeout, cancellation, excessive output or uncertain execution, withhold verification and remove the entire VM. Check that it is gone. Never reuse its writable layer. Keep a separate maximum VM lifetime as a backstop.
 
-**20 December 2026.** In the [8.2A experiment](plans/stage-8-system-review.md#microsandbox-rehearsal) on Microsandbox 0.5.10, a one-second `exec --timeout` stopped the parent while a child still wrote its delayed marker. The [replay](../scripts/microsandbox-replay.mjs) instead bounds the host client and disposes of the guest. Repeat with every runtime upgrade and before relying on cancellation or process-tree cleanup. A VM deadline alone does not establish what code ran or whether a result can be accepted.
+**20 December 2026.** In the [8.2A experiment](reports/stage-8-system-review.md#microsandbox-rehearsal) on Microsandbox 0.5.10, a one-second `exec --timeout` stopped the parent while a child still wrote its delayed marker. The [replay](../scripts/microsandbox-replay.mjs) instead bounds the host client and disposes of the guest. Repeat with every runtime upgrade and before relying on cancellation or process-tree cleanup. A VM deadline alone does not establish what code ran or whether a result can be accepted.
 
-**20 December 2026.** The [0.8.7 SDK rehearsal](plans/stage-8-system-review.md#measurements-and-negative-cases) showed a second risk. One boot took nearly 70 seconds despite a 45-second host timer. Record expiry independently and reject late results after cleanup even when a callback has not fired. A separate host supervisor removed guests after killing the SDK controller in two child-timeout replays. The later [8.2B replay](plans/stage-8-system-review.md#bounded-runner-results) killed the VM supervisor during an active check and verified cleanup on the next invocation. Preserve the private runtime journal until independent cleanup checks pass. Host suspension remains untested.
+**20 December 2026.** The [0.8.7 SDK rehearsal](reports/stage-8-system-review.md#measurements-and-negative-cases) showed a second risk. One boot took nearly 70 seconds despite a 45-second host timer. Record expiry independently and reject late results after cleanup even when a callback has not fired. A separate host supervisor removed guests after killing the SDK controller in two child-timeout replays. The later [8.2B replay](reports/stage-8-system-review.md#bounded-runner-results) killed the VM supervisor during an active check and verified cleanup on the next invocation. Preserve the private runtime journal until independent cleanup checks pass. Host suspension remains untested.
 
 ## Offline pnpm checks
 
 Prepare the store and registry metadata together. Test in a fresh guest with no saved policy decisions. Keep network access disabled and confirm that an empty store fails.
 
-**20 December 2026.** With pnpm 11.25.0 the [offline Node.js rehearsal](plans/stage-8-system-review.md#inputs-and-repeat-procedure) failed with `ERR_PNPM_NO_OFFLINE_META` despite cached packages. Supplying the three metadata files allowed the supply-chain checks to run. Check cache layout and platform compatibility again when pnpm, the image or the dependency graph changes. The rehearsal covered only portable dependencies.
+**20 December 2026.** With pnpm 11.25.0 the [offline Node.js rehearsal](reports/stage-8-system-review.md#inputs-and-repeat-procedure) failed with `ERR_PNPM_NO_OFFLINE_META` despite cached packages. Supplying the three metadata files allowed the supply-chain checks to run. Check cache layout and platform compatibility again when pnpm, the image or the dependency graph changes. The rehearsal covered only portable dependencies.
 
-**20 December 2026.** In [8.2B](plans/stage-8-system-review.md#bounded-runner-results), pnpm 11.25.0 automatically installed before running a script and created a lockfile. The host profile now runs the approved check script with automatic dependency installation disabled. [Regression test](../test/verification.test.mjs) checks the candidate remains unchanged.
+**20 December 2026.** In [8.2B](reports/stage-8-system-review.md#bounded-runner-results), pnpm 11.25.0 automatically installed before running a script and created a lockfile. The host profile now runs the approved check script with automatic dependency installation disabled. [Regression test](../test/verification.test.mjs) checks the candidate remains unchanged.
 
 ## Worker connections and host isolation
 
 A scoped connection controls what the Worker can request through that interface. Check both discovery and direct calls, then repeat after grant expiry, replacement and reconnect. Test host access independently before giving the Worker or verifier untrusted code.
 
-**20 December 2026.** The [Restricted pilot](plans/stage-8-system-review.md#restricted-pilot-results) kept a simulated Worker out of review while its report reached the owner. A denied file read under [Node permissions](https://nodejs.org/api/permissions.html) shows a guard against mistakes. It cannot establish hostile-code isolation. Repeat the [scope tests](../test/restricted-worker.test.mjs) when changing transport, board persistence or delivery. Verify each new execution environment separately.
+**20 December 2026.** The [Restricted pilot](reports/stage-8-system-review.md#restricted-pilot-results) kept a simulated Worker out of review while its report reached the owner. A denied file read under [Node permissions](https://nodejs.org/api/permissions.html) shows a guard against mistakes. It cannot establish hostile-code isolation. Repeat the [scope tests](../test/restricted-worker.test.mjs) when changing transport, board persistence or delivery. Verify each new execution environment separately.
 
 ## Cloud tool discovery after an upgrade
 
@@ -133,6 +142,8 @@ The [6D.6 rollout](reports/stage-6d-opencode-release.md#production-upgrade-and-n
 ### What survives rollback
 
 SQLite lives outside the release directories. Its default path uses the project root, so switching releases keeps the same board. The [installation test](../test/installation.test.mjs) verified task persistence across an upgrade and checked that switching back marked the newer connection as stale. We tested rollback in an isolated project. Rolling back code leaves the SQLite schema in place, so the selected build must support that schema.
+
+**Check compatibility before opening a board with a release.** Use `pnpm run board check` from the current checkout. It reads the selected CLI header and board metadata without launching the installed CLI. A matching version alone missed an incomplete test board. Schema 15 checks the operational tables and triggers too. Follow the [upgrade procedure](../README.md#upgrade-an-existing-board) and keep the old installation with its backup. In the [8.7 rehearsal](reports/stage-8-system-review.md#operational-state-and-upgrade-results) the schema 13 CLI could read the backup but refused the upgraded database. Compare canonical installation paths on macOS, where a temporary directory may resolve through a different prefix.
 
 **Check both recovery directions on copies.** During the [6D.6 rehearsal](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery), the previous release read a restored schema 8 backup and refused the upgraded schema 11 copy. Preserve the newer database and reconcile later changes before restoring any older snapshot. Compare new tables as well as the original columns. An unchanged task count can hide later decisions or provider reservations.
 

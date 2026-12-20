@@ -1,3 +1,4 @@
+import { version as productVersion } from "./runtime.js";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
@@ -210,7 +211,7 @@ export function stdioAgent(
           await call("initialize", {
             protocolVersion: 1,
             clientCapabilities: {},
-            clientInfo: { name: "coordinator", version: "1" },
+            clientInfo: { name: "coordinator", version: productVersion },
           }),
         );
       policy.checkAgent?.(handshake.agentInfo);

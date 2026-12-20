@@ -1,7 +1,9 @@
+import metadata from "../package.json" with { type: "json" };
+import { diagnostic } from "./failures.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-export const version = "1.4.0";
+export const version = metadata.version;
 function onDisk() {
   if (process.env.NODE_ENV !== "production") return "development";
   try {
@@ -31,15 +33,17 @@ function projectPin() {
 export function runtimeInfo() {
   const diskBuild = onDisk();
   const configuredBuild = projectPin();
+  const reloadRequired =
+    !loadedBuild ||
+    loadedBuild !== diskBuild ||
+    (configuredBuild !== undefined && loadedBuild !== configuredBuild);
   return {
     version,
+    ...(reloadRequired ? { failure: diagnostic("STALE_BUILD") } : {}),
     loadedBuild,
     diskBuild,
     configuredBuild,
-    reloadRequired:
-      !loadedBuild ||
-      loadedBuild !== diskBuild ||
-      (configuredBuild !== undefined && loadedBuild !== configuredBuild),
+    reloadRequired,
     transport: process.argv.includes("--stdio") ? "stdio" : "http-preview",
   };
 }

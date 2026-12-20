@@ -1,10 +1,10 @@
 ---
 id: "8"
 title: System review and real-project delivery
-status: in_progress
+status: completed
 owner: director
 depends_on: []
-current_phase: "8.6"
+current_phase: null
 ---
 
 # Stage 8 · System review and real-project delivery
@@ -15,7 +15,7 @@ Can a user give Coordinator one real objective in another repository and receive
 
 Start from the [installed 6H release](../reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery). Use local Codex, a temporary board and an isolated copy of a separately approved project. Preserve the [review hierarchy](../architectur.md#who-makes-each-decision), explicit limits on chat creation and messaging, and the owner's final say over application. Keep new harnesses, live migrations, rollout, publishing and Stages 6F and 7 outside this proposal.
 
-**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification through 8.3 and approved the 8.4 baseline on a disposable copy of `ms` 2.1.3 with three local Desktop chats and follow-ups. The user authorized 8.5 including one temporary local three-chat trial, assignments, a blocker reply, reviewer reminders and follow-ups. Later work, activation and untrusted execution remain proposed.
+**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification through 8.3 and approved the 8.4 baseline on a disposable copy of `ms` 2.1.3 with three local Desktop chats and follow-ups. The user authorized 8.5 including one temporary local three-chat trial, assignments, a blocker reply, reviewer reminders and follow-ups. The user approved 8.6 and 8.7 development and verification on disposable data. The user approved 8.8 and a fresh three-chat repeat on another disposable copy, with assignments and reviewer reminders through a temporary dispatcher. Activation and untrusted execution remain outside scope.
 
 ## Acceptance criteria
 
@@ -60,6 +60,9 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 | 2026-12-20 | Begin the 8.4 supervised baseline on development build `a5e3cdef88b0`. | Measure delivery with the existing product. Obtain separate project and Desktop permissions before running the trial. Keep automation changes for 8.5. | User requested 8.4 |
 | 2026-12-20 | Use the cached `ms` 2.1.3 distribution for week input aliases with three local Desktop chats and follow-ups. | One Coordinator, separate implementation and test Workers, fresh board and disposable Git copy. Application to the copy only. | User approved project, checks and chats |
 | 2026-12-20 | Implement 8.5 on disposable boards, including a temporary foreground dispatcher and three local chats. | Exercise a real blocker with synthetic data. Separate assignment sends from reminder retries. Keep the installed release and board untouched. | User approved 8.5 and its trial |
+| 2026-12-20 | Implement 8.6 with direct scoped reads and an explicit legacy snapshot. | Measure the 32 KiB budget, protect inbox detail and exercise the rendered panel without live data. Keep retention and operational migrations for 8.7. | User requested 8.6 |
+| 2026-12-20 | Implement 8.7 with schema 15 and an explicit operator upgrade. | Preserve events. Keep current decisions independent of history pages, exercise backup, interruption and rollback on disposable boards and leave the project pin unchanged. | User requested 8.7 |
+| 2026-12-20 | Repeat the approved external objective after improving operator diagnostics and documentation. | Preserve the 8.4 acceptance criteria and count all relays. Apply to the disposable copy only. | User requested 8.8 and approved the three-chat repeat |
 
 ## Development checklist
 
@@ -74,7 +77,7 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 
 ### Proposed engineering baseline
 
-- [ ] Add a clean-checkout CI job using the pinned package manager, frozen dependencies and `pnpm check`. Separate platform-specific checks and live trials. Show a failing regression blocks the job and no real credentials are needed.
+**Deferred outside the approved pilot.** Add a clean-checkout CI job using the pinned package manager, frozen dependencies and `pnpm check`. Separate platform-specific checks and live trials. Show a failing regression blocks the job and no real credentials are needed.
 
 ### 8.2 · Make verification bounded and reproducible
 
@@ -122,21 +125,21 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 
 ### 8.6 · Bound board reads and test the panel
 
-- [ ] Query a reviewer-scoped summary directly. Page tasks, people, attempts, evidence, deliveries and events using stable cursors. Show counts, outstanding decisions and explicit continuation. Keep full history available on demand. Update both board tools, reviewer skills and CLI consumers with a compatibility test.
-- [ ] Proposed budget: at most 32 KiB of serialized structured content for the default summary with 200 and 1,000 completed tasks plus fixed active work. Test large active queues, long evidence, concurrent updates and a quiet stalled attempt behind unrelated activity. No hidden urgent work, cross-reviewer data or unnecessary full-history reads.
-- [ ] Add read-only archive filters for closed objectives and inactive sessions. Preserve history, role bindings and pending messages. Test refresh, pagination, filters, reconnect, workspace status, integration evidence and authorized inbox detail in the rendered board. Viewing leaves acknowledgments unchanged.
+- [x] Query a reviewer-scoped summary directly. Page tasks, people, attempts, evidence, deliveries and events using stable cursors. Show counts, outstanding decisions and explicit continuation. Keep full history available on demand. Update both board tools, reviewer skills and CLI consumers with a compatibility test.
+- [x] Keep the response within 32 KiB of serialized structured content for the default summary with 200 and 1,000 completed tasks plus fixed active work. Test large active queues, long evidence, concurrent updates and a quiet stalled attempt behind unrelated activity. No hidden urgent work, cross-reviewer data or unnecessary full-history reads.
+- [x] Add read-only archive filters for closed objectives and inactive sessions. Preserve history, role bindings and pending messages. Test refresh, pagination, filters, reconnect, workspace status, integration evidence and authorized inbox detail in the rendered board. Viewing leaves acknowledgments unchanged.
 
 ### 8.7 · Separate operational state and make upgrades explicit
 
-- [ ] Map dependencies on events before any retention work. [Cloud grants](../../src/cloud-grants.ts) use approval and revocation generations. [The store](../../src/store.ts) uses events for attempt routing, recovery activity and hook deduplication. Derive current state independently of the displayed page. Keep historical events intact.
-- [ ] Add a non-migrating status check and an explicit upgrade path with backup, version checks and rehearsal. Reuse the [rollback findings](../findings.md#what-survives-rollback). Test interruption, incompatible pins, state backfill, revocation, deduplication, recovery counts and unchanged reviewer visibility.
-- [ ] Introduce typed states and extract board queries and transition rules in small changes. Retain SQLite constraints as independent enforcement. Test application and database behavior against the same allowed and rejected transitions. Type-check shared test fixtures incrementally.
+- [x] Map dependencies on events before any retention work. [Cloud grants](../../src/cloud-grants.ts) use approval and revocation generations. [The store](../../src/store.ts) uses events for attempt routing, recovery activity and hook deduplication. Derive current state independently of the displayed page. Keep historical events intact.
+- [x] Add a non-migrating status check and an explicit upgrade path with backup, version checks and rehearsal. Reuse the [rollback findings](../findings.md#what-survives-rollback). Test interruption, incompatible pins, state backfill, revocation, deduplication, recovery counts and unchanged reviewer visibility.
+- [x] Introduce typed states and extract board queries and transition rules in small changes. Retain SQLite constraints as independent enforcement. Test application and database behavior against the same allowed and rejected transitions. Type-check shared test fixtures incrementally.
 
 ### 8.8 · Make the workflow repeatable
 
-- [ ] Give common failures stable, sanitized error codes and next actions. Distinguish a stale build, missing runner, permission decision, unsupported repository and timeout. Keep externally visible errors narrow. Test a missing executable and unsupported version without silently changing providers.
-- [ ] Shorten the README to setup and one verified workflow. Link pilot runbooks and organize the specification by behavior. Define product, board owner and chat once. Preserve existing links. Use a single version source and map builds to revisions, schema and checks. Report obsolete installations without deleting pinned or recovery builds.
-- [ ] Repeat 8.4 from a clean copy with the same acceptance criteria. Compare the two intervention logs. Require zero manual relays, one independently accepted result, reproducible checks and no residual processes or changes to the source. Record any remaining setup and deployment limits.
+- [x] Give common failures stable, sanitized error codes and next actions. Distinguish a stale build, missing runner, permission decision, unsupported repository and timeout. Keep externally visible errors narrow. Test a missing executable and unsupported version without silently changing providers.
+- [x] Shorten the README to setup and one verified workflow. Link pilot runbooks and organize the specification by behavior. Define product, board owner and chat once. Preserve existing links. Use a single version source and map builds to revisions, schema and checks. Report obsolete installations without deleting pinned or recovery builds.
+- [x] Repeat 8.4 from a clean copy with the same acceptance criteria. Compare the two intervention logs. Require zero manual relays, one independently accepted result, reproducible checks and no residual processes or changes to the source. Record any remaining setup and deployment limits.
 
 ## Evidence
 
@@ -323,6 +326,96 @@ The Director compared both sealed inputs with the verification receipt, checked 
 
 **Limits.** Default-effort local managed work only. The [operator procedure](../../README.md#managed-desktop-delivery) covers a single attempt per named Worker for up to 15 minutes and one optional blocked reply for one selected Worker. Explicit effort stays on the existing manual path. A shared account still needs human verification before reliance. The [reminder delay](../findings.md#assignment-delivery-and-review-reminders) is part of this result.
 
+### Board read and panel results
+
+**20 December 2026 · 8.6 complete in development.** Build `a51df2b10762`, schema 14. The [scoped reader](../../src/board-page.ts) supplies both tools, the [panel](../../src/views/show-board.tsx) and CLI status. [Navigation and compatibility](../../README.md#read-a-paged-board) cover section cursors and explicit full history. The two reviewer skills describe when to request the complete evidence.
+
+**Read budget.** The [fixture](../../scripts/board-fixture.mjs) uses one session and 4,000 evidence characters per completed task plus eight open tasks. One running attempt is stale, one is blocked, one awaits review and five are queued. The [tests](../../test/board-page.test.mjs) measure UTF-8 bytes of compact JSON before transport. They fail on a call to the legacy snapshot or an unbounded result list during ordinary reads.
+
+| Completed tasks | Full store snapshot | Default structured summary | Budget |
+| ---: | ---: | ---: | ---: |
+| 200 | 1,220,570 B | 14,062 B | 32,768 B |
+| 1,000 | 6,066,256 B | 14,133 B | 32,768 B |
+
+An early count rescanned the activity tables for each session. Computing the set of busy sessions once per roster query reduced a single local 1,000-task sample from roughly 156 ms to 5 ms. Timing varies and has no pass threshold. Counts still depend on database size. Full exports and explicitly requested detail pages can exceed Skybridge's model context warning threshold. Use smaller pages for long evidence.
+
+**Correctness.** A second SQLite connection inserted work and updated existing tasks during pagination. The original records remained reachable without duplicates. New records ahead of a cursor require a fresh first page. With 80 additional active attempts, 25 dependent tasks, long text and an exhausted reminder, all 13 inspection cases were counted. The stale attempt appeared on page two despite its absence from the event preview. Cross-team reads, Worker reads and mismatched cursors were rejected or scoped. Archive queries left session bindings, pending messages and total writes unchanged. The [workspace test](../../test/workspaces.test.mjs) checks the submission digest, verified profile, cleanup, application and retirement without exposing patches. The existing stdio comparison caught an omitted delivery lease field. Restoring the field brought the small-board comparison back into agreement.
+
+**Rendered trial.** A temporary Skybridge DevTools copy used a synthetic SQLite board with 17 completed tasks, a cancelled objective, a sealed directory submission and a verified host Node test. In headless Chrome, opened `show_board`, moved forward and back, refreshed the second page, filtered inspections and archives, opened a task, checked attempts, evidence, workspace state, receipt, deliveries, activity and recipient inbox. After forcing a network failure, refresh restored the selected task evidence. A separate writer added a task and refresh displayed it. All three pending messages were unchanged. Both HTTP tools returned the stale task with the inspection filter. DevTools logged missing OAuth discovery and React refresh endpoints and the deliberate offline request. No panel exception occurred. The temporary server stopped. No native Desktop rollout or live data test.
+
+**Verification.** `pnpm check` passed 185 tests, including CLI and bundled stdio reads across reconnects. One repeat run of the existing output-limit test reported `cleanup` instead of `output`. The 11 verification tests passed in isolation and the next full run passed all 185. The cause remains unconfirmed. Biome reported the existing ignored store symlink. `pnpm run verify` checked the unchanged installed pin in memory. No schema change in 8.6.
+
+### Operational state and upgrade results
+
+**20 December 2026 · 8.7 complete in development.** Build `5bc27999640b`, schema 15. The [schema migration](../../src/operational-state.ts) preserves event rows and their IDs. New events update the corresponding state in the same transaction. The [read-only check and explicit upgrade](../../README.md#upgrade-an-existing-board) are available in the working tree. Production remains on schema 13.
+
+| Consumer | Previously read from history | Current source |
+| --- | --- | --- |
+| [Cloud authorization](../../src/cloud-grants.ts) and local routing | Any approval identifies a cloud attempt. Latest approval or revocation ID determines authority. | A `cloud_routes` row keeps the attempt remote after revocation. The connection must also match an approved generation and a valid temporary grant. No grants are restored. |
+| [Inspection and recovery](../../src/store.ts) and [board queries](../../src/board-page.ts) | Latest task event for the attempt, excluding notices with no task | `attempt_activity` provides the observation ID, kind and time. Task update time still drives staleness. Abandoned attempts still determine the recovery limit. |
+| Hook deduplication | Unique event source for a Worker and turn | `operation_sources` preserves each key. Duplicate turns post no second notice. |
+| [Integration verification](../../src/workspaces.ts) | Latest verification start ID for a candidate and the exact verified receipt source | `verification_heads` and `operation_sources` preserve both checks. A newer run invalidates an older success. |
+| Historical display, audit and recovery references | Full history, pages, unique sources and inspected event foreign keys | Event rows remain in place. [Explicit legacy export](../../src/board-history.ts) is separate from ordinary reads. No event retention change was attempted. |
+
+**Upgrade and recovery.** Ran the installed schema 13 bundle `357ee01efbb1` in a temporary project with a disposable database and a synthetic Worker report over stdio. Rehearsed the new bundle before changing the temporary pin. The upgraded copies and source agreed with the previous reviewer snapshot apart from read time. Pending evidence survived. The previous CLI opened the schema 13 backup and refused the upgraded file. A second rehearsal used the uninstalled candidate in `dist` with 1,000 completions and eight open tasks. All 5,016 events matched the schema 14 source and backup. The copy had 1,003 activity rows, one inspection and two unread messages. The rehearsal left the original at 14.
+
+**Faults and corrections.** The initial packaged check compared a macOS temporary path with its resolved path and rejected the same release. Resolving the selected directory fixed that case. An initial second online backup stalled in the interruption test. The runner now copies the completed private snapshot for rehearsal. The [regressions](../../test/upgrade.test.mjs) cover committed WAL frames, wrong source versions, mismatched or changed pins, concurrent writes, unrelated files, missing triggers, process exit during the source transaction and successful retry. The interrupted source remained on 14, passed integrity checking and retained the concurrent edit. Backups remained usable. The [older migration cases](../../test/migration.test.mjs) now enter migration explicitly.
+
+**Verification.** `pnpm check` passed 193 tests. All 64 task state pairs agreed between the [application rules](../../src/task-state.ts) and independent SQLite triggers. The [shared board fixture](../../scripts/board-fixture.mjs) now participates in TypeScript checking. Existing tests include grant replacement and revocation, reviewer visibility and the late inspection case. Biome still reports an ignored pnpm store symlink. `pnpm run verify` confirmed the existing pin and offline resources in memory. No live board access, activation in this checkout, provider calls or new chats.
+
+### Repeatability results
+
+**20–21 December 2026 · 8.8 passed in development.** From a clean disposable Git snapshot of the working sources, installed the frozen lockfile offline from the local cache. Node 26.7.0 and pnpm 11.25.0 ran `pnpm check` successfully on that copy and in the project. Both passed 196 tests, produced build `af73b82cd2e1` (schema 15, product 1.4.0) and recorded source fingerprint `0d0c55e885660018928844580e538380e9cdd852ae94c8b85e432d73b98eeeaa`. The project record identifies uncommitted inputs on top of `5cfdd61`. The clean snapshot used a temporary local commit. Neither is a published release.
+
+**Failure handling.** [Operator diagnostics](../../src/failures.ts) give an action with each code. [Runner probes](../../test/runner.test.mjs) distinguished a missing executable, an unsupported major version even with the expected flags, missing flags and supported help on stderr. No provider was called or substituted. [Runtime reload](../../test/runtime.test.mjs), [workspace preflight](../../test/preflight.test.mjs), [error filtering](../../test/releases.test.mjs) and [delivery](../../test/reminders.test.mjs) checks covered stale code, unsupported sources, denied access, timeout and failed dispatch. Skybridge HTTP preview returned the product version and an `UNSUPPORTED_REPOSITORY` action with the root remedy when no source was configured. It advertised 29 tools and the board resource. The view compiled with HTTP 200. In headless Chrome, Refresh changed the board from zero tasks to one new Ready task. The preview logged missing OAuth discovery and React refresh endpoints as in 8.6. The temporary server stopped.
+
+**Build evidence.** [Release inventory](../../scripts/releases.mjs) verified all ten installed bundles. Three had headers older than schema 15, including the selected schema 13 build. Seven lacked schema headers and remain unknown. No installs were removed or repinned. `pnpm run verify` confirmed the existing 35-tool installation and offline resources on a fresh in-memory connection. An initial sandbox warning about PATH aliases cleared when repeated with normal CLI permissions. No existing Desktop session was reloaded. Biome reported an existing dangling link in the ignored local pnpm store. A sandboxed cancellation check failed during process-group inspection. The full suites passed with process permissions, retaining the strict cleanup requirement.
+
+#### External objective repeat
+
+Repeated the [8.4 acceptance matrix](#external-objective-baseline) on another clean copy of the four published files. Git tree `62ca6f16a59edd918b154f3c83fea23b4640bc86` matched. Syntax passed, zero bundled tests were discovered, all 126 new inputs returned undefined and the 42 compatibility checks passed before launch. One local Coordinator and two local Codex Workers used the [portable client](../../scripts/call.mjs) through a temporary wrapper on one fresh SQLite board. The wrapper selected the checked build and shared paths, removed pairing fields from output and invoked the fixed host verification command. Each chat supplied its own identity. All participants were Trusted under the same OS account. No cloud Worker, provider grant, VM, live data or production release change.
+
+| Measured from first chat launch | 8.4 supervised | 8.8 managed |
+| --- | --- | --- |
+| Consent and setup | One request covering two decisions, five grouped setup actions | One approval covering the same copy and chat scope plus automated prompts. Same five actions plus dispatcher startup. |
+| Initial chat turns | 3 | 3 |
+| Managed assignments | 56–61 s, no Worker prompts | 65–66 s, two first-generation sends, both claimed by 86 s |
+| Director assignment relays | 2 | **0** |
+| Submissions and completion | 103–130 s | Both sealed by 116 s. Reports at 117 and 125 s. |
+| Reviewer wake-up | One Director message including stop confirmation | One queued reminder at 119 s. Workers confirmed stoppage in evidence. No Director prompt. |
+| Candidate and verification | 139–163 s, 255 ms check | Prepared at 140 s, verified at 153 s in 253 ms |
+| Decisions and application | Applied at 178 s | Accepted at 178 and 179 s, applied at 185 s |
+| Last workspace retired | 184 s | 190 s |
+| User relays, retry assignments, corrections and extra trial approvals | 0 | 0 |
+
+The original five setup actions were source preparation, baseline checks, shared client and board setup, launching the waiting pair, and launching the Coordinator with the scope and proposed split. The Director also started and stopped the authorized foreground dispatcher in 8.8. No pairing codes, statuses, results, assignment IDs or review decisions were relayed after setup. No manual follow-ups. The first reminder covered a later report because the reviewer reconciled the inbox. Both deliveries were acknowledged. [Check receipts before resending](../findings.md#assignment-delivery-and-review-reminders).
+
+**Independent acceptance.** The Coordinator verified both files, ran `node --test weeks.test.cjs` on the host, reported 916 additional comparisons and applied one accepted digest. The Director separately matched the SHA-256 of both sealed submissions with the receipt inputs, the combined contents and the applied files. The receipt binds candidate digest `d13a6a8cff6efbc720101db67163d3a826270a05bbea6b20fcbd65fbf2fa79a7` to those inputs. The receipt recorded exit 0 and confirmed process cleanup. The Director reproduced 12 alias failures and six compatibility passes before changing the parser. All 18 passed on the applied copy and a second copy reconstructed from the patch. Both passed the independent 126 alias and 42 compatibility checks, including `2 wks` returning 1,209,600,000 ms and unchanged week formatting. Only the two approved files differed. The four original package checksums matched. SQLite integrity and foreign keys passed. No unread messages or remaining attempt or integration directories. The dispatcher exited and all three chats finished idle. The [documented replay](#reproduce-the-external-check) also passed from a fresh copy of the original package files.
+
+#### Reproduce the external check
+
+Use the reviewed [patch](fixtures/ms-weeks/weeks.patch) (SHA-256 `7a372e3acf6ea3f9770136c548c31052adb0c96c6e6f0e08861977881d78f4de`), [original checksums](fixtures/ms-weeks/SHA256SUMS), [MIT license](fixtures/ms-weeks/license.md) and [independent matrix](../../scripts/week-acceptance.mjs). Run from the project root after a frozen install. Use a trusted host. The first test run is a negative control. Confirm exactly 12 failed alias cases and six passes before continuing.
+
+```sh
+fixture="$PWD/docs/reports/fixtures/ms-weeks"
+copy="$(mktemp -d)"
+package="$PWD/node_modules/.pnpm/ms@2.1.3/node_modules/ms"
+cp "$package/index.js" "$package/package.json" "$package/license.md" "$package/readme.md" "$copy/"
+(cd "$copy" && shasum -a 256 -c "$fixture/SHA256SUMS")
+node scripts/week-acceptance.mjs "$copy" baseline
+(cd "$copy" && git apply --include=weeks.test.cjs "$fixture/weeks.patch" && node --test weeks.test.cjs)
+```
+
+```sh
+(cd "$copy" && git apply --include=index.js "$fixture/weeks.patch" && node --check index.js && node --test weeks.test.cjs)
+node scripts/week-acceptance.mjs "$copy" integrated
+(cd "$package" && shasum -a 256 -c "$fixture/SHA256SUMS")
+```
+
+Remove only the disposable copy after inspecting it. This is a distribution-level regression check. The published package omits the upstream Mocha suite. Same-account Director verification satisfies the rehearsal. Independent human review remains necessary before relying on this change outside the trial.
+
 ## Outcome and lessons
 
-The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates on the host or in a fresh offline VM for the supported profile. The 8.3 checks catch incompatible sources and ownership conflicts before managed allocation. The [8.4 supervised baseline](#external-objective-baseline) required two assignment relays and one review prompt. The 8.5 synthetic trial reached application with no relays after setup. Production remains Trusted on schema 13. [8.6](#86--bound-board-reads-and-test-the-panel) is proposed.
+The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates on the host or in a fresh offline VM for the supported profile. The 8.3 checks catch incompatible sources and ownership conflicts before managed allocation. The [8.4 supervised baseline](#external-objective-baseline) required two assignment relays and one review prompt. The 8.5 synthetic trial reached application with no relays after setup. The [8.6 summary](#board-read-and-panel-results) stayed under budget and kept older decisions discoverable. Production remains Trusted on schema 13. The [8.7 upgrade](#operational-state-and-upgrade-results) passed on disposable data. The [8.8 repeat](#repeatability-results) delivered one independently reproducible external change with zero manual relays. Application took seven seconds longer than the baseline. Two runs establish feasibility, with no claim about speed or reliability across projects.
+
+The operator still supplies the team, work split, board, paths and permission scope. Managed delivery uses default effort and local workspaces. Broader CI, automatic team selection, untrusted execution, live migration and rollout remain separate decisions. Before deployment, back up and rehearse against the actual board using the [upgrade procedure](../operator.md#upgrade-an-existing-board).

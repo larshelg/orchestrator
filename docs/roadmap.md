@@ -10,7 +10,6 @@
 | --- | --- | --- |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
-| In progress · 8.6 proposed | [8 · System review and real-project delivery](plans/stage-8-system-review.md) | [Desktop delivery and role discovery](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results) passed in development. Next proposed work is [bounded board reads and panel testing](plans/stage-8-system-review.md#86--bound-board-reads-and-test-the-panel). |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 
@@ -18,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |
 | [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |
 | [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |
 | [6E · Cloud Worker production readiness](reports/stage-6e-cloud-workers.md) | Installed the opt-in gateway and verified private Worker discovery, approval, reporting and revocation on disposable data. All 77 live records were preserved. |
@@ -36,6 +36,6 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 ## Exploring
 
 
-[Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience. Stage 8 remains a proposal.
+[Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience.
 
 [Architecture](architectur.md) · [Original plan](archive/plan.md) · [Manual pilot](reports/pilot.md) · [Parallel Worker proposal](archive/parallel-workers.md)

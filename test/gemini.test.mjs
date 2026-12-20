@@ -1,3 +1,4 @@
+import { dropOperational } from "../scripts/upgrade-fixture.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -370,7 +371,7 @@ test("interrupted schema 11 migration preserves approved OpenCode delivery and c
   oc.approve(owner, fixtureApproval([taskId]));
   const launch = { taskId, model: models[0], requestId: randomUUID() };
   const before = oc.launch(owner, launch);
-  old.db.exec(`${dropGemini}PRAGMA user_version=11;`);
+  old.db.exec(`${dropOperational}${dropGemini}PRAGMA user_version=11;`);
   old.db.close();
   const crash = spawnSync(process.execPath, [
     "--input-type=module",
@@ -380,7 +381,7 @@ test("interrupted schema 11 migration preserves approved OpenCode delivery and c
  import {Store} from "./dist/store.js";
  const exec=DatabaseSync.prototype.exec;
  DatabaseSync.prototype.exec=function(s){const v=exec.call(this,s);if(s.includes("CREATE TABLE gemini_grants")&&this.isTransaction)process.exit(23);return v};
- new Store(process.argv[1]);`,
+ new Store(process.argv[1],undefined,undefined,{from:11,check:()=>{}});`,
     path,
   ]);
   assert.equal(crash.status, 23);
@@ -388,7 +389,12 @@ test("interrupted schema 11 migration preserves approved OpenCode delivery and c
   assert.equal(check.prepare("PRAGMA user_version").get().user_version, 11);
   check.close();
   for (let i = 0; i < 2; i++) {
-    const upgraded = new Store(path);
+    const upgraded = new Store(
+      path,
+      undefined,
+      undefined,
+      i === 0 ? { from: 11, check: () => {} } : "open",
+    );
     try {
       assert.deepEqual(new AcpRuns(upgraded).launch(owner, launch), before);
       assert.deepEqual(upgraded.all("SELECT * FROM acp_turn_grants"), []);

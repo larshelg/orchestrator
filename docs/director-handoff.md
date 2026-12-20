@@ -4,13 +4,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · [Stage 8.5](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results) complete in development**
+**21 December 2026 · [Stage 8 complete in development](reports/stage-8-system-review.md#repeatability-results)**
 
-Build `8d60f7c24544`, schema 14, passed 179 tests and isolated installation checks. A real local Coordinator and two Workers resolved a rounding blocker, verified and applied a synthetic change with zero Director relays from setup to application. One follow-up confirmed stopped writers for cleanup. All workspaces were retired. The [reminder window](findings.md#assignment-delivery-and-review-reminders) added 82.5 seconds. The temporary dispatcher stopped. Permission covered only this trial.
+The [external repeat](reports/stage-8-system-review.md#external-objective-repeat) delivered the same week aliases on a disposable `ms` 2.1.3 copy with zero manual relays, down from three. Two local Workers claimed assignments automatically. One reviewer reminder covered both reports. The Director [reproduced the patch](reports/stage-8-system-review.md#reproduce-the-external-check) on another clean copy. Both passed 18 tests and 168 independent checks. All trial processes stopped. The three chats remain idle. This was Trusted same-account execution with an operator-selected team and work split.
 
-The [candidate Worker connection](../README.md#desktop-tool-discovery) advertised 12 tools. The native Desktop catalog remained on an older release. [Managed delivery](../README.md#managed-desktop-delivery) is foreground, local, opt-in and limited to default effort. The 8.5 checkpoint follows `4594f48` on local `main`. Keep schema 14 off live data until a separately authorized backup, rehearsal and upgrade. No rollout or push.
+Local `main` contains [8.5](reports/stage-8-system-review.md#desktop-delivery-and-catalog-results) at `5cfdd61`. The Stage 8 completion commit groups the [8.6 panel](reports/stage-8-system-review.md#board-read-and-panel-results), [8.7 upgrade](reports/stage-8-system-review.md#operational-state-and-upgrade-results) and 8.8 changes, including the runbooks and replay fixtures. The project and a fresh checkout both passed 196 tests on development build `af73b82cd2e1`, schema 15. Run `pnpm run releases` to check local build evidence. Git publication and release activation are separate decisions.
 
-Next proposed work is [8.6](plans/stage-8-system-review.md#86--bound-board-reads-and-test-the-panel). Start with scoped read budgets. Retain the [8.4 external acceptance checks](plans/stage-8-system-review.md#external-objective-baseline) for 8.8. Worker isolation and untrusted execution remain unavailable.
+**Next decision.** Decide whether to publish the local commits and whether to schedule a rollout. The project pin remains `357ee01efbb1`, schema 13. Before a separately approved rollout, [check compatibility, back up and rehearse](operator.md#upgrade-an-existing-board) against the actual board. Do not open it with an older CLI to inspect its version. [Managed dispatch](operator.md#managed-desktop-delivery) requires explicit chat authorization, local workspaces and default effort. Earlier trial approvals are spent. CI remains a separate proposal. No production change or next stage is authorized.
 
 ### Installed baseline
 

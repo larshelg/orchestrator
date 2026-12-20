@@ -274,7 +274,7 @@ export function requireReady({ report, base }: ReturnType<typeof preflight>) {
   if (!report.ready || !base) {
     const bad = report.issues[0];
     throw Error(
-      `Workspace preflight failed (${bad.code})${bad.path ? ` ${bad.path}` : ""}. ${bad.remedy}`,
+      `[UNSUPPORTED_REPOSITORY] Workspace preflight failed (${bad.code}). ${bad.remedy}`,
     );
   }
   return base;

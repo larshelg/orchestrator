@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { copyFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
@@ -14,7 +20,11 @@ function workspace(t) {
 }
 
 test("an open server detects a later build, then a fresh import clears the warning", (t) => {
-  const dir = workspace(t);
+  const root = workspace(t);
+  const dir = join(root, "dist");
+  mkdirSync(dir);
+  copyFileSync("package.json", join(root, "package.json"));
+  copyFileSync("dist/failures.js", join(dir, "failures.js"));
   copyFileSync("dist/runtime.js", join(dir, "runtime.mjs"));
   writeFileSync(join(dir, "build-id.txt"), "original");
   const versions = execFileSync(
@@ -29,12 +39,12 @@ test("an open server detects a later build, then a fresh import clears the warni
     writeFileSync("build-id.txt","next");
     const stale=runtimeInfo();
     const reloaded=(await import("./runtime.mjs?v=2")).runtimeInfo();
-    console.log(JSON.stringify([first,stale,reloaded].map(s => s.reloadRequired)));
+    console.log(JSON.stringify([first,stale,reloaded].map(s => s.failure?.code ?? s.reloadRequired)));
   `,
     ],
     { cwd: dir, env: { NODE_ENV: "production" }, encoding: "utf8" },
   );
-  assert.deepEqual(JSON.parse(versions), [false, true, false]);
+  assert.deepEqual(JSON.parse(versions), [false, "STALE_BUILD", false]);
 });
 
 test("hook CLI ignores unrelated threads and turns worker stops into inspection notices", (t) => {
@@ -65,7 +75,7 @@ test("hook CLI ignores unrelated threads and turns worker stops into inspection 
   });
   assert.throws(
     () => sendHook({ hook_event_name: "Stop", session_id: worker }),
-    /Invalid input/,
+    /INVALID_REQUEST/,
   );
   assert.equal(store.inbox(owner).length, 0);
   fire(randomUUID(), "Stop");

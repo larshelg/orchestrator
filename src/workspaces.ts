@@ -1,3 +1,4 @@
+import { diagnostic } from "./failures.js";
 import { realpathSync } from "node:fs";
 import {
   runVerification,
@@ -157,7 +158,10 @@ export class Workspaces {
     };
   }
   preflight(actor: string, plan: WorkspaceRequest) {
-    return preflight(this.db, actor, this.root, plan).report;
+    const { report } = preflight(this.db, actor, this.root, plan);
+    return report.ready
+      ? report
+      : { ...report, failure: diagnostic("UNSUPPORTED_REPOSITORY") };
   }
   // Provision privately outside the board lock. Publish the assignment and
   // workspace together, rechecking competing reservations under that lock.
@@ -642,7 +646,7 @@ export class Workspaces {
   }
   private latestRun(id: number) {
     return this.db.one<{ id: number }>(
-      "SELECT id FROM events WHERE kind='verification_started' AND detail=? ORDER BY id DESC LIMIT 1",
+      "SELECT run AS id FROM verification_heads WHERE candidate=?",
       String(id),
     )?.id;
   }
@@ -660,7 +664,7 @@ export class Workspaces {
       const source = this.receiptKey(run, item, item.verification);
       return Boolean(
         this.db.one(
-          "SELECT 1 FROM events WHERE kind='verified' AND source=?",
+          "SELECT 1 FROM operation_sources WHERE kind='verified' AND source=?",
           source,
         ),
       );

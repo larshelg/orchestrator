@@ -1,3 +1,4 @@
+import { version as productVersion } from "./runtime.js";
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 import type { workerAuth } from "./cloud-grants.js";
@@ -63,7 +64,7 @@ export function workerServer(
     : {};
   const server = new McpServer({
     name: catalog ? "coordinator-cloud" : "coordinator-cloud-pilot",
-    version: "0.1.0",
+    version: productVersion,
   });
 
   server.registerTool(

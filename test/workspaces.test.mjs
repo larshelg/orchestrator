@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { z } from "zod";
+import { readBoard } from "../dist/board-page.js";
 import { Store } from "../dist/store.js";
 import { randomUUID } from "node:crypto";
 import { Workspaces } from "../dist/workspaces.js";
@@ -108,6 +109,18 @@ test("scoped collection, review, verified apply and cleanup preserve unrelated c
   );
   assert.equal(readFileSync(join(cand.directory, "a"), "utf8"), "changed");
   await ws.verify("owner", id, check);
+  const workspacePage = () =>
+    readBoard(db, "owner", { section: "workspaces", taskId: a.task })
+      .workspaces[0];
+  const receipt = () =>
+    readBoard(db, "owner", { section: "integrations" }).integrations[0];
+  assert.equal(workspacePage().final, 1);
+  assert.equal(workspacePage().digest, sealed.digest);
+  assert.equal(receipt().verified, 1);
+  assert.equal(receipt().profile, "node-test");
+  assert.equal(receipt().cleanup, "confirmed");
+  assert.equal(receipt().digest, digest);
+  assert(!("patch" in receipt()) && !("location" in workspacePage()));
   assert.throws(() => ws.apply("owner", id, digest), /successful/);
   db.acknowledge("owner", m.messageId, "accept", "ok");
   writeFileSync(join(root, "other"), "unrelated");
@@ -133,6 +146,7 @@ test("scoped collection, review, verified apply and cleanup preserve unrelated c
     git("worktree", "list", "--porcelain").match(/^worktree /gm).length,
     1,
   );
+  assert(workspacePage().retired && receipt().retired && receipt().applied);
   assert.equal(ws.inspect("owner", a.id, true).changes.length, 2);
 });
 test("isolated directory checkpoint survives abandonment and refuses stale writers", (t) => {

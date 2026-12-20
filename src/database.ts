@@ -1,3 +1,6 @@
+import { OperatorError } from "./failures.js";
+import { hasBoardSchema } from "./board-schema.js";
+import { operationalState } from "./operational-state.js";
 import { createHash } from "node:crypto";
 import { mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -18,7 +21,9 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 14;
+export const schemaVersion = 15;
+export type OpenMode =
+  "open" | "existing" | "readonly" | { from: number; check: () => void };
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -480,57 +485,79 @@ export class Database {
   constructor(
     path = defaultPath,
     readonly now = Date.now,
-    mode: "migrate" | "existing" = "migrate",
+    mode: OpenMode = "open",
   ) {
     if (path !== ":memory:") {
       if (!isAbsolute(path))
-        throw new Error("Use an absolute COORDINATOR_DB path.");
-      if (mode === "existing") {
-        if (!statSync(path, { throwIfNoEntry: false })?.isFile())
-          throw Error("Expected an existing board file.");
-      } else mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+        throw Error("Use an absolute COORDINATOR_DB path.");
+      if (mode === "open")
+        mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+      else if (!statSync(path, { throwIfNoEntry: false })?.isFile())
+        throw Error("Expected an existing board file.");
     }
-    this.db = new DatabaseSync(path);
-    this.db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
-    // A runner or operator command must check the same connection it uses.
-    // Leave journal mode and schema untouched, even on a legacy file.
-    if (mode === "existing") {
-      try {
+    this.db = new DatabaseSync(path, { readOnly: mode === "readonly" });
+    try {
+      this.db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
+      const version = this.version();
+      if (typeof mode === "object") {
         if (
-          this.one<{ user_version: number }>("PRAGMA user_version")
-            ?.user_version !== schemaVersion
+          mode.from < 1 ||
+          mode.from >= schemaVersion ||
+          version !== mode.from
         )
-          throw Error("Upgrade the board before using a Worker adapter.");
+          throw Error("Unexpected upgrade source schema.");
+        this.migrate(mode);
         return;
-      } catch (error) {
-        this.db.close();
-        throw error;
       }
+      if (version === schemaVersion) {
+        if (!hasBoardSchema(this.db, version))
+          throw Error("Incomplete Coordinator schema.");
+        return;
+      }
+      if (version > schemaVersion)
+        throw new OperatorError(
+          "SCHEMA_MISMATCH",
+          "Unsupported Coordinator schema.",
+        );
+      if (
+        mode === "open" &&
+        version === 0 &&
+        this.one("SELECT 1 FROM sqlite_schema LIMIT 1")
+      ) {
+        if (this.version() === schemaVersion) return;
+        throw Error("Expected an empty database for initialization.");
+      }
+      if (mode !== "open" || version !== 0)
+        throw new OperatorError(
+          "SCHEMA_MISMATCH",
+          "Upgrade the board explicitly with the pinned project release.",
+        );
+      // Only initialize a genuinely empty board. Recheck under the write lock
+      // because two new Desktop connections can arrive together.
+      enableWal(this.db);
+      this.migrate({ from: 0, check: () => {} });
+    } catch (error) {
+      this.db.close();
+      throw error;
     }
-    enableWal(this.db);
-    // Disable enforcement only on this connection while rebuilding tables.
-    // Validate before commit under the same write lock.
+  }
+  private version() {
+    const version = this.one<{ user_version: number }>("PRAGMA user_version");
+    if (!version) throw Error("Missing SQLite schema version.");
+    return version.user_version;
+  }
+  private migrate(mode: { from: number; check: () => void }) {
     this.db.exec("PRAGMA foreign_keys=OFF");
     try {
       this.transaction(() => {
-        const version = this.one<{ user_version: number }>(
-          "PRAGMA user_version",
-        );
-        if (!version) throw new Error("Missing SQLite schema version.");
-        const { user_version } = version;
-        if (user_version > schemaVersion)
-          throw new Error("Unsupported Coordinator schema.");
-        if (user_version === schemaVersion) return;
-        // A legacy global registration can start dist from an unrelated chat.
+        const user_version = this.version();
+        if (!mode.from && user_version === schemaVersion) return;
         if (
-          user_version > 0 &&
-          path === defaultPath &&
-          !process.env.COORDINATOR_DB &&
-          !process.env.COORDINATOR_PROJECT_ROOT
+          mode.from !== user_version ||
+          (!user_version && this.one("SELECT 1 FROM sqlite_schema LIMIT 1"))
         )
-          throw Error(
-            "Use the pinned project release to upgrade the default board.",
-          );
+          throw Error("Board changed before initialization or upgrade.");
+        mode.check();
         if (user_version === 0) this.db.exec(schema);
         if (user_version < 2)
           this.db.exec(
@@ -565,9 +592,17 @@ export class Database {
           CHECK((purpose='reply')=(message_id IS NOT NULL)),
           PRIMARY KEY(attempt_id,purpose)
         )`);
+        this.db.exec(operationalState);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);
+        if (
+          mode.from &&
+          this.one<{ integrity_check: string }>("PRAGMA integrity_check")
+            ?.integrity_check !== "ok"
+        )
+          throw Error("Board integrity check failed.");
+        mode.check();
       });
     } finally {
       this.db.exec("PRAGMA foreign_keys=ON");

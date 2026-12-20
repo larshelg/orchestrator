@@ -1,3 +1,4 @@
+import { failureCode, guidance } from "./failures.js";
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -15,15 +16,10 @@ export async function queueDesktop(owner: string, prompt: string) {
   // An argument vector, a preselected UUID and constant text keep worker data out of prompts.
   if (!/^[0-9a-f-]{36}$/i.test(owner))
     throw new Error("Expected a thread UUID.");
-  const { stderr } = await execute(
-    "codex",
-    ["queue", "--thread", owner, "--message", prompt],
-    {
-      timeout: 15_000,
-      maxBuffer: 65536,
-    },
-  );
-  if (stderr.trim()) console.error(stderr.trim());
+  await execute("codex", ["queue", "--thread", owner, "--message", prompt], {
+    timeout: 15_000,
+    maxBuffer: 65536,
+  });
 }
 
 // A single outstanding reminder covers every item in the recipient's inbox.
@@ -86,7 +82,7 @@ export async function dispatch(
   try {
     await send(owner);
   } catch (e) {
-    error = (e instanceof Error ? e.message : String(e)).slice(0, 500);
+    error = guidance(failureCode(e, "DELIVERY_FAILED"));
   }
   store.transaction(() => {
     // An acknowledgment or a replacement lease can win the race with the CLI.

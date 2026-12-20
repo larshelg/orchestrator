@@ -1,15 +1,15 @@
 ---
 id: "8.9"
 title: Concurrency and service readiness
-status: completed
+status: verification
 owner: director
 depends_on: ["8"]
-current_phase: null
+current_phase: "8.9G"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
 
-**Completed in development · 21 December 2026.** [Comparison and recommendation](#phase-f-evidence) · [Failure and recovery trials](#phase-e-evidence) · [Reproduce and audit](#clean-repeat-and-audit)
+**Stage 8.9 · 21 December 2026.** [Independent review corrections](#phase-g-evidence) · [Comparison and recommendation](#phase-f-evidence) · [Failure and recovery trials](#phase-e-evidence) · [Reproduce and audit](#clean-repeat-and-audit)
 
 ## Objective and scope
 
@@ -54,6 +54,7 @@ Before optimizing, record the target workload, latency and resource budgets, min
 | 2026-12-21 | Publish the completed Stage 8 checkpoint and formalize 8.9. | Keep one checklist here. Stage 8 stays closed, Stage 9 remains unscheduled and Stage 7 remains independently schedulable. | User accepted the Director's proposed sequence |
 | 2026-12-21 | Approved 8.9A–F at `fc9a298`, including one commit per phase. | Run only disposable experiments in the dedicated checkout. Independent review precedes any integration. No change to trust or deployment. | Direct user authorization to the Development Director |
 | 2026-12-21 | Retain optimized direct polling on this branch. Recommend evaluating a bounded writer for burst traffic. | [Matched and clean repeat](#phase-f-evidence). Keep service design, integration and rollout separate. | Director recommendation for independent review |
+| 2026-12-21 | Add 8.9G to the completed record after independent review. | Correct the benchmark, add regression tests, repeat affected measurements and perform final review before local integration. No push or activation. | User authorized corrections and merge to main |
 
 ## Development checklist
 
@@ -89,6 +90,14 @@ Before optimizing, record the target workload, latency and resource budgets, min
 - [x] Recommend retaining direct writes, adopting a shared writer or investigating a specific remaining constraint. Explain the cost of another process and whether lifecycle management alone warrants a persistent service. [Evidence](#phase-f-evidence)
 - [x] Hand off the [Stage 9 design questions](../future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) with evidence. Cover local supervision, transport, MCP compatibility, Worker ownership, multiple instances, upgrades and eventual remote hosting. Keep implementation and rollout as separate decisions. [Evidence](#phase-f-evidence)
 
+### 8.9G · Independent review corrections
+
+- [x] Fix delayed dependencies, percentile validation and dispatcher grouping. [Evidence](#phase-g-evidence)
+- [x] Add regression tests for each finding. [Evidence](#phase-g-evidence)
+- [x] Repeat affected measurements and distinguish superseded evidence. [Evidence](#phase-g-evidence)
+- [x] Record independent review evidence and reconcile the recommendation. [Evidence](#phase-g-evidence)
+- [ ] Perform final integration review and merge to local main.
+
 ## Evidence
 
 ### 2026-12-21 · Planning baseline
@@ -115,7 +124,7 @@ Budget p95 ≤100 ms, p99 ≤250 ms and every operation ≤500 ms, including can
 
 Run `node scripts/concurrency/curve.mjs A` after the build. [All 54 measured runs](data/89-baseline.jsonl) include one host record then JSON lines. Each cell restores a closed file with fresh synthetic identities, one owner and up to three delegated teams. The [driver](../../scripts/concurrency/curve.mjs) excludes setup and a full warm-up. A, B and C denote access strategies, distinct from phase letters. The [control](#phase-a-evidence) covers assignment and claim. The timed curve starts with claimed work. No real provider or transport participates.
 
-Eight child processes multiplex sessions. Active lanes bound the number of simultaneous contenders. SQLite still admits one writer. From scheduled time, include timer slip, prerequisite delays, IPC and pending commands in latency. Queue measures through start of execution. Each offered second includes two 500 ms runner ticks and one dispatcher sweep for idle (a compressed two-second poll, groups ≤16), 100 updates at 10 ms intervals for fixed, or progress/report/review at 20/320/650 ms plus a seed-89 rotation over 240 ms for steady. Burst removes the offsets. Dependencies still wait for receipts. Count whole commands separately from explicit write transactions and implicit UPDATE calls. Throughput uses at least the full offered second. Resource figures sum CPU deltas and process lifetime RSS peaks, a conservative bound that can include earlier parent peaks. WAL bytes measure allocated size after truncation and replay. End frames can be lower after auto-checkpoint.
+Eight child processes multiplex sessions. Active lanes bound the number of simultaneous contenders. SQLite still admits one writer. From scheduled time, include timer slip, prerequisite delays, IPC and pending commands in latency. Queue measures through start of execution. Each offered second includes two 500 ms runner ticks and one dispatcher sweep for idle (a compressed two-second poll, with the original 100-Worker grouping corrected in [8.9G](#corrected-measurements)), 100 updates at 10 ms intervals for fixed, or progress/report/review at 20/320/650 ms plus a seed-89 rotation over 240 ms for steady. Burst removes the offsets. Dependencies still wait for receipts. Count whole commands separately from explicit write transactions and implicit UPDATE calls. Throughput uses at least the full offered second. Resource figures sum CPU deltas and process lifetime RSS peaks, a conservative bound that can include earlier parent peaks. WAL bytes measure allocated size after truncation and replay. End frames can be lower after auto-checkpoint.
 
 **Correction.** Discarded a 25-session smoke run. Async IPC handlers overlapped in a process and clobbered instrumentation (10 explicit transactions instead of 31 on one idle sweep, null percentiles). Serialize each connection's work and reject nonfinite series. Replayed the full matrix, including 31 explicit transactions plus four implicit renewals at idle 25. All 4,394 commands reconciled. No host aborts, busy failures or retries. Peak 282.4 ms CPU, 934,512 KiB summed RSS and 4,169,472 WAL bytes. Every final checkpoint drained and every child exited before fixture removal.
 
@@ -182,7 +191,7 @@ These are simulated Worker sessions in the matched ABC comparison. Single-load s
 | idle 10 | 40.0 / 24.3 | 5.7 / 6.5 | 9.8 / 3.2 |
 | idle 25 | 28.3 / 23.1 | 1.7 / 1.5 | 4.5 / 5.1 |
 | idle 50 | 12.0 / 24.8 | 2.1 / 2.1 | 7.0 / 7.0 |
-| idle 100 | 26.6 / 42.5 | 2.8 / 2.9 | 10.9 / 13.0 |
+| idle 100 (superseded in [8.9G](#corrected-measurements)) | 26.6 / 42.5 | 2.8 / 2.9 | 10.9 / 13.0 |
 | fixed 1 | 5.3 / 3.8 | 5.3 / 5.0 | 4.0 / 4.8 |
 | fixed 5 | 3.3 / 4.5 | 6.4 / 5.4 | 5.5 / 5.6 |
 | fixed 10 | 5.0 / 5.2 | 5.3 / 4.9 | 5.2 / 5.4 |
@@ -207,7 +216,7 @@ These are simulated Worker sessions in the matched ABC comparison. Single-load s
 
 #### Clean repeat and audit
 
-The first clean index export passed 201/202 tests. [Cloud workspace preflight](../../test/cloud.test.mjs) uses the checkout as a Git root and rejected an uncommitted plain directory. Repeated inside a fresh disposable repository in the dedicated checkout using all 222 tracked files from `d652698`. Matched every file and Git tree `5f15ed51c765e1dee8f0c39964bf823b6ae87954`. The temporary fixture commit `de78166` in the [repeat header](data/89-repeat.jsonl) refers to that tree. No linked worktree or clone. Ran the frozen offline install, all 202 tests and the deciding case on a clean build `541de60a428d`, schema 15, then rechecked files and removed the export. Same host and Director, independent build, fresh snapshots and child processes. A separate human review remains outstanding.
+The first clean index export passed 201/202 tests. [Cloud workspace preflight](../../test/cloud.test.mjs) uses the checkout as a Git root and rejected an uncommitted plain directory. Repeated inside a fresh disposable repository in the dedicated checkout using all 222 tracked files from `d652698`. Matched every file and Git tree `5f15ed51c765e1dee8f0c39964bf823b6ae87954`. The temporary fixture commit `de78166` in the [repeat header](data/89-repeat.jsonl) refers to that tree. No linked worktree or clone. Ran the frozen offline install, all 202 tests and the deciding case on a clean build `541de60a428d`, schema 15, then rechecked files and removed the export. Same host and Director, independent build, fresh snapshots and child processes. The supervising Director subsequently repeated the review in [8.9G](#phase-g-evidence).
 
 From a clean committed checkout on the [recorded host versions](#phase-a-evidence), use the following commands. Omit `--offline` if the pnpm cache has not been populated. Only dependency installation may need network access.
 
@@ -224,12 +233,41 @@ node scripts/concurrency/curve.mjs ABC 25 burst
 node scripts/concurrency/audit.mjs
 ```
 
-The last command checks the four saved datasets, independently recomputes verdicts from aggregates and prints the comparison. It does not rerun the measurements. The [audit](../../scripts/concurrency/audit.mjs) checked 230 measured runs and 18,274 scheduled and acknowledged commands across the four files. Negative controls and warm-ups are separate. A missing or erroneous reply stops a normal replay before publishing a passing row. Initial headers record dirty development revisions because the instrumentation was under construction. Use the clean repeat as the exact source checkpoint for the deciding case. The final branch also passed `pnpm check` with 202 tests. Closure checks resolved 496 local references across eight documents and confirmed all 19 existing Mermaid diagrams were unchanged.
+The last command checks the saved datasets, independently recomputes verdicts from aggregates and prints the comparison. It does not rerun the measurements. Before 8.9G the [audit](../../scripts/concurrency/audit.mjs) checked 230 measured runs and 18,274 scheduled and acknowledged commands across the four files. Negative controls and warm-ups are separate. A missing or erroneous reply stops a normal replay before publishing a passing row. Initial headers record dirty development revisions because the instrumentation was under construction. Use the clean repeat as the exact source checkpoint for the deciding case. The phase F branch also passed `pnpm check` with 202 tests. Closure checks resolved 496 local references across eight documents and confirmed all 19 existing Mermaid diagrams were unchanged.
 
-**Independent 25-Worker burst p95, ms.** A produced 103.9/98.2, B 68.5/98.3 and C 22.4/22.8. B passed twice here after missing twice in the matched comparison. A passed twice in the earlier baseline. Treat exact direct cutoffs as uncertain. Across matched and clean cases, even the slowest C p95 (28.7) beat the fastest B (68.5) by 58%. C met the predeclared improvement rule and retained every passing B case. A single Worker burst and the optimized idle sweep often favored direct access. At 100 idle sessions B recorded 2.8/2.9 ms against C at 10.9/13.0. No clear general benefit for staggered work.
+**Independent 25-Worker burst p95, ms.** A produced 103.9/98.2, B 68.5/98.3 and C 22.4/22.8. B passed twice here after missing twice in the matched comparison. A passed twice in the earlier baseline. Treat exact direct cutoffs as uncertain. Across matched and clean cases, even the slowest C p95 (28.7) beat the fastest B (68.5) by 58%. C met the predeclared improvement rule and retained every passing B case. A single Worker burst and the optimized idle sweep often favored direct access. The original 100-session idle figures are superseded by [8.9G](#corrected-measurements). No clear general benefit for staggered work.
+
+### Phase G evidence
+
+**Independent review of `c7abb51`, 21 December 2026.** The supervising Director reported a clean build, 202 tests, 230 audited runs and 18,274 commands, and reproduced the pressure controls and the drop from 35 to two idle write attempts at 25 Workers. Their separate 25-Worker burst p95 measurements were A 65.8/69.4, B 125.2/133.6 and C 25.0/22.7 ms. These are the reviewer's reported results, separate from the datasets below. They found no blocker in the polling code and requested three benchmark corrections before integration.
+
+| Finding | Change and regression evidence |
+| --- | --- |
+| An 800 ms publication could leave a scheduled review without a report promise. | The [scheduler](../../scripts/concurrency/curve.mjs) links command IDs before replay. Each review awaits its own report and each report awaits progress. A delayed chain retains its original arrival times while other attempts proceed. A deterministic test holds one attempt past both deadlines and verifies the other completes. |
+| Two failed B burst rows could pass after changing p95 to zero and the verdict to true. | The [auditor](../../scripts/concurrency/audit.mjs) now checks sample counts, finite nonnegative values, required and unsupported percentiles, ordering, agreement of maxima and possible pooled ranks against per-operation summaries. The exact two-row change in a disposable copy now exits nonzero. The regression also tests missing ranks, impossible pooled values and invalid per-operation data. Summaries cannot authenticate raw samples. |
+| The 100-Worker idle schedule put up to 25 targets on one dispatcher and mixed reviewers. | Group by reviewer and split each group at 16. Each dispatcher checks its own inbox. The regression verifies eight groups, one reviewer per group, exactly one inbox check each and complete, unique Worker coverage. The last dispatcher shares a process with the runner. |
+
+[All three regression tests](../../test/concurrency.test.mjs) passed. These corrections change only the benchmark, tests and evidence. The production source matches the independently reviewed version. No changes to the 16-target CLI limit, lease, database schema or trust model.
+
+#### Corrected measurements
+
+Run `node scripts/concurrency/curve.mjs` with each argument list below after the [clean setup](#clean-repeat-and-audit). Each file includes a host record and two measured repeats per strategy after warm-up. Values are p95 milliseconds, including dependency and queue delays.
+
+| Arguments and data | A direct | B optimized | C shared |
+| --- | ---: | ---: | ---: |
+| [`ABC 100 idle`](data/89-dispatch.jsonl) | 96.9 / 65.9 | 2.8 / 3.5 | 13.8 / 11.3 |
+| [`ABC 25 slow 800`](data/89-delay.jsonl) | 1302.5 / 1300.7 | 1098.1 / 1091.9 | 804.0 / 798.3 |
+| [`ABC 25 slow`](data/89-slow.jsonl) | 359.1 / 361.4 | 270.7 / 212.3 | 146.6 / 153.6 |
+| [`ABC 25 burst`](data/89-burst.jsonl) | 117.9 / 71.4 | 67.1 / 137.2 | 28.4 / 21.8 |
+
+**Superseded measurements.** Retain the two original baseline and six comparison idle rows at 100 for traceability. Use the corrected idle file for capacity. Four teams each had groups of 16 and 9. Each repeat issued 110 commands including eight inbox checks and two runner ticks. A requested 114 writes including implicit updates. B and C requested two each. All six corrected runs passed. The 25-Worker idle finding remains unchanged.
+
+**Missed deadlines.** With the 800 ms hold, all six runs completed and failed the latency budget. Each recorded 50 reports or reviews delayed past their scheduled start by a prerequisite. Counts over the 500 ms end-to-end deadline were A 60/66, B 51/54 and C 51/50. These calls eventually returned and reconciled, so they are separate from transport timeouts. With the original 150 ms hold, every run exceeded the p95 budget and none exceeded 500 ms. In the burst repeat, A and B each passed once, C passed twice. The service recommendation stands. Direct thresholds remain variable and interrupted file publication still needs inspection.
+
+**Integration review.** The Development Director checked the complete diff from `fc9a298`, confirmed that positive hints still recheck ownership and eligibility in the transaction, and verified that the prototype stays outside production entry points. The final `pnpm check` passed 205 tests on `541de60a428d`, schema 15. The expanded audit checks 254 recorded runs and 20,296 acknowledged commands in eight files, including superseded historical rows. The 24 new runs account for 2,022 commands with zero unresolved replies. No new release or provider access was needed.
 
 ## Outcome and lessons
 
 The bottleneck depends on arrival timing. A single writer reduced lock contention when many reports arrived together. It also adds IPC, admission limits, one point of failure and a recovery obligation for every unconfirmed reply. Direct reads and writes remain adequate for the measured staggered work. Keep the simpler path if representative teams rarely burst, or if authenticated MCP transport, longer runs, ordinary background load or a different host eliminate the advantage. Two repeats on one Mac cannot predict hosted performance, real provider traffic or a live Desktop team limit.
 
-Lifecycle supervision has its own rationale. A closed chat cannot settle an uncertain send, fence a stale runner or reconcile published bytes by itself. A supervised service could retain that responsibility while leaving judgment with reviewers. It would still need explicit ownership, durable recovery and an operator. The [Stage 9 questions](../future-work/persistent-coordinator-service.md#evidence-for-a-possible-stage-9) include multi-instance fencing, transport, Worker ownership, upgrades and hosting. Investigate interrupted and slow publication before depending on automatic restart. No service was installed or left running. No live board, provider, credential, Desktop chat, activation, push or merge was used. The recorded installed baseline stays `357ee01efbb1`, schema 13.
+Lifecycle supervision has its own rationale. A closed chat cannot settle an uncertain send, fence a stale runner or reconcile published bytes by itself. A supervised service could retain that responsibility while leaving judgment with reviewers. It would still need explicit ownership, durable recovery and an operator. The [Stage 9 questions](../future-work/persistent-coordinator-service.md#evidence-for-a-possible-stage-9) include multi-instance fencing, transport, Worker ownership, upgrades and hosting. Investigate interrupted and slow publication before depending on automatic restart. No service was installed or left running. No live board, real provider calls, credentials, Desktop messaging, activation or push were used. The recorded installed baseline stays `357ee01efbb1`, schema 13.

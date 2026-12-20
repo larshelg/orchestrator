@@ -76,6 +76,7 @@ async function execute({
   attempt,
   receipt,
   detail,
+  publicationMs,
 }) {
   switch (op) {
     case "cancel":
@@ -111,6 +112,11 @@ async function execute({
       assert.equal((await inbox(s, reviewer, forbidden)).count, 0);
       return true;
     case "publish":
+      assert(
+        Number.isInteger(publicationMs) &&
+          publicationMs >= 0 &&
+          publicationMs <= 2000,
+      );
       return s.transaction(() => {
         const before = clock();
         publish(
@@ -118,7 +124,12 @@ async function execute({
           [{ path: "probe", content: "published" }],
           [{ path: "probe", content: null, mode: null }],
         );
-        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+        Atomics.wait(
+          new Int32Array(new SharedArrayBuffer(4)),
+          0,
+          0,
+          publicationMs,
+        );
         sample.publication = clock() - before;
         s.event(reviewer, null, null, "fixture", "publication");
         return true;

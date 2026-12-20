@@ -64,37 +64,61 @@ function snapshot(file, n) {
   }
 }
 
-export function schedule(shape, { jobs, owner, reviewers }) {
+export function schedule(
+  shape,
+  { jobs, owner, reviewers },
+  publicationMs = 150,
+) {
   const list = [];
-  const add = (op, at, lane, job, detail) =>
+  function add(op, at, lane, job, detail, after) {
+    const id = list.length;
     list.push({
-      id: list.length,
+      id,
       op,
       at: Math.floor(at),
       lane: lane % 8,
       ...job,
       detail,
+      after,
     });
+    return id;
+  }
   if (shape === "idle") {
     for (const at of [0, 500]) add("tick", at, 0, { reviewer: owner });
-    for (const [i, job] of jobs.entries())
-      add("target", 0, 1 + (i % reviewers.length) + Math.floor(i / 64), job);
-    for (const [i, reviewer] of reviewers.entries())
-      add("inbox", 0, 1 + i, { reviewer });
+    // One foreground dispatcher binds one reviewer and up to 16 Workers.
+    // The last dispatcher can share a process with the runner.
+    let lane = 1;
+    for (const reviewer of reviewers) {
+      const targets = jobs.filter((job) => job.reviewer === reviewer);
+      for (let offset = 0; offset < targets.length; offset += 16) {
+        for (const job of targets.slice(offset, offset + 16))
+          add("target", 0, lane, job);
+        add("inbox", 0, lane, { reviewer });
+        lane++;
+      }
+    }
   } else if (shape === "fixed") {
     for (let i = 0; i < 100; i++)
       add("progress", i * 10, i, jobs[(i + seed) % jobs.length], `p${i}`);
   } else {
-    if (shape === "slow") add("publish", 0, 7, { reviewer: owner });
+    if (shape === "slow")
+      add("publish", 0, 7, { reviewer: owner, publicationMs });
     if (shape === "busy") add("inbox", 550, 7, { reviewer: owner });
     for (const [i, job] of jobs.entries()) {
       const offset =
         shape === "steady"
           ? (((i + seed) % jobs.length) * 240) / jobs.length
           : 0;
-      add("progress", 20 + offset, i, job, `p${i}`);
-      add("report", 320 + offset, i, job);
-      add("review", 650 + offset, reviewers.indexOf(job.reviewer), job);
+      const update = add("progress", 20 + offset, i, job, `p${i}`);
+      const report = add("report", 320 + offset, i, job, undefined, update);
+      add(
+        "review",
+        650 + offset,
+        reviewers.indexOf(job.reviewer),
+        job,
+        undefined,
+        report,
+      );
     }
   }
   return list.sort((a, b) => a.at - b.at || a.id - b.id);
@@ -180,11 +204,48 @@ function verify(s, shape, model, rows, root) {
       digest("published"),
     );
 }
-async function run(shape, variant, model, source) {
+// Construct every dependency before timers or IPC can run. A late command
+// keeps its original due time even when its prerequisite is still queued.
+export async function replay(commands, ask, base, writer = false) {
+  const pending = [];
+  for (const cmd of commands) {
+    pending[cmd.id] = Promise.resolve().then(async () => {
+      const due = base + cmd.at;
+      const prerequisite =
+        cmd.after === undefined ? undefined : await pending[cmd.after];
+      if (cmd.after !== undefined)
+        assert(prerequisite?.attempt === cmd.attempt);
+      while (clock() < due) await sleep(Math.max(1, due - clock()));
+      const sent = clock();
+      const r = await ask(
+        cmd.op === "review" ? { ...cmd, receipt: prerequisite.value } : cmd,
+      );
+      const finished = clock();
+      if (writer) assert.equal(r.id, cmd.id);
+      assert.ifError(r.error);
+      assert(r.value);
+      return {
+        ...cmd,
+        ...r,
+        finished,
+        blocked: prerequisite !== undefined && prerequisite.finished > due,
+        transport: Math.max(
+          0,
+          finished - sent - r.elapsed - (r.writerQueue ?? 0),
+        ),
+        writerQueue: r.writerQueue ?? 0,
+        queue: Math.max(0, r.started - due),
+        latency: finished - due,
+      };
+    });
+  }
+  return Promise.all(pending);
+}
+async function run(shape, variant, model, source, publicationMs) {
   return fixture(
     async ({ s, start, file, root, settings }) => {
       const { owner, jobs } = model;
-      const commands = schedule(shape, model);
+      const commands = schedule(shape, model, publicationMs);
       const writer = variant === "C" ? await start({ variant }) : undefined;
       const queue = writer ? new Queue(writer) : undefined;
       const lanes = await Promise.all(
@@ -211,39 +272,8 @@ async function run(shape, variant, model, source) {
         )),
       ];
       const before = await usage(),
-        base = clock(),
-        reports = new Map(),
-        updates = new Map();
-      const results = await Promise.all(
-        commands.map(async (cmd) => {
-          const due = base + cmd.at;
-          while (clock() < due) await sleep(Math.max(1, due - clock()));
-          if (cmd.op === "report") await updates.get(cmd.attempt);
-          if (cmd.op === "review") {
-            const { value } = await reports.get(cmd.attempt);
-            cmd.receipt = value;
-          }
-          const sent = clock();
-          const result = ask(cmd);
-          if (cmd.op === "progress") updates.set(cmd.attempt, result);
-          if (cmd.op === "report") reports.set(cmd.attempt, result);
-          const r = await result;
-          if (writer) assert.equal(r.id, cmd.id);
-          assert.ifError(r.error);
-          assert(r.value);
-          return {
-            ...cmd,
-            ...r,
-            transport: Math.max(
-              0,
-              clock() - sent - r.elapsed - (r.writerQueue ?? 0),
-            ),
-            writerQueue: r.writerQueue ?? 0,
-            queue: Math.max(0, r.started - due),
-            latency: clock() - due,
-          };
-        }),
-      );
+        base = clock();
+      const results = await replay(commands, ask, base, !!writer);
       const duration = Math.max(1000, clock() - base);
       const after = await usage();
       const cpuMs = round(
@@ -281,6 +311,20 @@ async function run(shape, variant, model, source) {
         variant,
         n: jobs.length,
         seed,
+        publicationMs: shape === "slow" ? publicationMs : undefined,
+        dispatcherTargets:
+          shape === "idle"
+            ? Object.values(
+                Object.groupBy(
+                  commands.filter((c) => c.op === "target"),
+                  (c) => c.lane,
+                ),
+              )
+                .map((group) => group.length)
+                .sort((a, b) => b - a)
+            : undefined,
+        delayedByPrerequisite: results.filter((r) => r.blocked).length,
+        deadlineMisses: results.filter((r) => r.latency > 500).length,
         settings,
         queuePeak: queue?.peak,
         lanes: lanes.length,
@@ -311,7 +355,13 @@ export async function matrix(
   sizes = loads,
   patterns = [...shapes, ...stress],
   emit = console.log,
+  publicationMs = 150,
 ) {
+  assert(
+    Number.isInteger(publicationMs) &&
+      publicationMs >= 0 &&
+      publicationMs <= 2000,
+  );
   const dir = mkdtempSync(join(tmpdir(), "curve-89-"));
   try {
     for (const n of sizes) {
@@ -323,7 +373,13 @@ export async function matrix(
           for (const variant of repeat === 2
             ? variants.toReversed()
             : variants) {
-            const row = await run(shape, variant, structuredClone(model), file);
+            const row = await run(
+              shape,
+              variant,
+              structuredClone(model),
+              file,
+              publicationMs,
+            );
             if (repeat) emit(JSON.stringify({ ...row, repeat }));
           }
         }
@@ -334,14 +390,17 @@ export async function matrix(
   }
 }
 if (import.meta.main) {
-  const [variants = "A", size, pattern] = process.argv.slice(2);
+  const [variants = "A", size, pattern, delay] = process.argv.slice(2);
   assert(/^[ARDBC]+$/.test(variants));
   if (size) assert(loads.includes(Number(size)));
   if (pattern) assert([...shapes, ...stress].includes(pattern));
+  if (delay !== undefined) assert(pattern === "slow");
   console.log(JSON.stringify({ host: host() }));
   await matrix(
     [...variants],
     size ? [Number(size)] : undefined,
     pattern ? [pattern] : undefined,
+    console.log,
+    delay === undefined ? 150 : Number(delay),
   );
 }

@@ -88,3 +88,126 @@ test("restart reconciles lost replies, delivery, leases and interrupted publicat
   assert.equal(expired.lateReports, 0);
   assert.equal(files.interventions, 1);
 });
+
+import { readFileSync } from "node:fs";
+import { clock } from "../scripts/concurrency/fixture.mjs";
+import { replay } from "../scripts/concurrency/curve.mjs";
+import { validateTimings } from "../scripts/concurrency/audit.mjs";
+
+test("an overdue review waits for its delayed report and keeps the original arrival time", async () => {
+  const jobs = [
+    { attempt: 1, reviewer: "lead" },
+    { attempt: 2, reviewer: "lead" },
+  ];
+  const commands = schedule(
+    "slow",
+    { jobs, owner: "lead", reviewers: ["lead"] },
+    800,
+  );
+  const gate = Promise.withResolvers(),
+    other = Promise.withResolvers();
+  const calls = [];
+  const results = replay(
+    commands,
+    async (cmd) => {
+      calls.push([cmd.op, cmd.attempt]);
+      if (cmd.op === "publish") assert.equal(cmd.publicationMs, 800);
+      if (cmd.attempt === 1 && cmd.op === "progress") await gate.promise;
+      if (cmd.op === "review") {
+        assert.equal(cmd.receipt, cmd.attempt + 10);
+        if (cmd.attempt === 2) other.resolve();
+      }
+      return {
+        started: clock(),
+        elapsed: 0,
+        value: cmd.op === "report" ? cmd.attempt + 10 : true,
+      };
+    },
+    clock() - 1500,
+  );
+  await Promise.race([other.promise, results]);
+  assert.deepEqual(
+    calls.filter(([, attempt]) => attempt === 1),
+    [["progress", 1]],
+  );
+  gate.resolve();
+  const rows = await results;
+  const review = rows.find((x) => x.op === "review" && x.attempt === 1);
+  assert(review.blocked && review.latency >= 850);
+  assert.equal(rows.length, 7);
+});
+
+test("audit rejects tampered aggregate tails, invalid ranks and inconsistent operation maxima", () => {
+  const rows = readFileSync(
+    new URL("../docs/reports/data/89-comparison.jsonl", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split("\n")
+    .slice(1)
+    .map((line) => JSON.parse(line));
+  const failed = rows.filter(
+    (r) => r.shape === "burst" && r.variant === "B" && r.n === 25,
+  );
+  assert.equal(failed.length, 2);
+  for (const r of failed) {
+    assert.equal(r.pass, false);
+    validateTimings(r);
+    assert.throws(
+      () =>
+        validateTimings({
+          ...r,
+          pass: true,
+          latency: { ...r.latency, p95: 0 },
+        }),
+      /invalid percentile/,
+    );
+  }
+  const row = rows.find((r) => r.shape === "fixed");
+  for (const change of [
+    { p50: -1 },
+    { p95: null },
+    { p95: Infinity },
+    { p99: undefined },
+    { p99: 0 },
+    { max: row.latency.max + 1 },
+    { n: 101 },
+    { p50: 0 },
+  ]) {
+    assert.throws(() =>
+      validateTimings({ ...row, latency: { ...row.latency, ...change } }),
+    );
+  }
+  const altered = structuredClone(row);
+  altered.byOp.progress.wait.p50 = -1;
+  assert.throws(() => validateTimings(altered));
+});
+
+test("100 idle Workers use eight disjoint, reviewer-bound dispatchers with a 16-target cap", () => {
+  const reviewers = ["a", "b", "c", "d"];
+  const jobs = Array.from({ length: 100 }, (_, worker) => ({
+    worker,
+    reviewer: reviewers[worker % 4],
+  }));
+  const commands = schedule("idle", { jobs, owner: "a", reviewers });
+  const groups = Object.values(
+    Object.groupBy(
+      commands.filter((x) => x.op !== "tick"),
+      (x) => x.lane,
+    ),
+  );
+  assert.equal(groups.length, 8);
+  for (const group of groups) {
+    assert.equal(new Set(group.map((x) => x.reviewer)).size, 1);
+    assert.equal(group.at(-1).op, "inbox");
+    assert(group.length <= 17);
+    assert(group.slice(0, -1).every((x) => x.op === "target"));
+  }
+  assert.deepEqual(
+    commands
+      .filter((x) => x.op === "target")
+      .map((x) => x.worker)
+      .sort((a, b) => a - b),
+    jobs.map((x) => x.worker),
+  );
+});

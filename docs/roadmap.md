@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Approved | [6H · Generalized ACP harness compatibility](plans/stage-6h-acp-adapters.md) | Register and test local adapters while preserving provider and review boundaries. |
+| Verification | [6H · Generalized ACP harness compatibility](plans/stage-6h-acp-adapters.md) | Register and test local adapters while preserving provider and review boundaries. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

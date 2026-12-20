@@ -57,7 +57,8 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 - [x] [Harness checks](#harness-checks) · Run installed scripted OpenCode checks for both billing paths and bounded synthetic subscription checks on both harnesses when fallback is verified. Stop the affected live path on uncertainty. Inspect receipts and cleanup separately.
 
 ### 6H.6 · Close development
-- [ ] Pass pnpm check, verify reviewer tool contracts and pin, reconcile documentation and links. Repeat the suite on local main and retire the merged worktree and branch.
+- [x] [Verification](#verification) · Pass pnpm check, verify reviewer tool contracts and pin, reconcile documentation and links.
+- [ ] Repeat the suite on local main and retire the merged worktree and branch.
 
 ## Evidence
 
@@ -102,3 +103,7 @@ On 357ee01efbb1 the repeat recorded whether a message_stop event line appeared b
 **Gemini.** The [isolated installed trial](../../scripts/gemini-installed.mjs) ran the Google-signed Antigravity 1.6.1 CLI with a verified Pro session, both private credit settings false and no API key. Gemini Neon Low reported the missing input. The scripted reviewer acknowledged it, supplied 27, replayed the follow-up and verified 15 + 27 = 42. Both turns ended normally in the same session, reporting 3,563 and 3,016 tokens. One accepted receipt. The unrelated customization marker stayed absent. [CLI credit controls](https://antigravity.google/docs/cli/credits/) are separate from Coordinator's turn count.
 
 These trials used real subscription Workers and deterministic reviewer scripts. No independent Desktop review or new chat was needed. Neither usage metadata nor the grant ledger proves invoice-level costs. Test installations, boards, repositories and profiles were disposable.
+
+### Verification
+
+20 December 2026. Candidate b6db53c built 357ee01efbb1 on schema 13. pnpm check passed again after the installed fixture correction. The registry lists only OpenCode and Antigravity. The operator instructions, architecture, selection guidance, specification, findings and handoff agree. Both reviewer skill validators passed. All 836 local Markdown references and fragments resolved. No diagrams or views changed. The fresh in-memory pin verifier confirmed 35 tools and both views on 52b455f31b1b. A sandbox PATH alias warning did not affect the result. No native candidate discovery or live upgrade.

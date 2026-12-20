@@ -196,9 +196,26 @@ The local verification command must be trusted. It runs as your local user. For 
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
 
+## Local ACP adapters
+
+The [6H development build](docs/plans/stage-6h-acp-adapters.md) uses schema 13. Keep tests on disposable boards. The selected 6E release uses schema 11. Older binaries cannot use the upgraded database. Follow the [upgrade and recovery procedure](#install-and-reload) before any separately approved rollout.
+
+Select the same harness on the runner and reviewer requests. The catalog currently includes the following choices.
+
+| Runner selection | Reviewer harness | Provider controls |
+| --- | --- | --- |
+| Default or `COORDINATOR_HARNESS=opencode` | `opencode` or omitted | [MiniMax request approval](#approve-minimax-requests), [explicit subscription source](#minimax-subscription-only) for included quota |
+| `COORDINATOR_HARNESS=antigravity` | `antigravity` | [Gemini launch grant](#operator-controls-for-a-disposable-candidate) and personal Pro session with fallback off |
+
+For a registered turn-based adapter, the operator can use `grant-turns` with its approved JSON on stdin or `revoke-turns` with the launch UUID after the reviewer UUID. Set the harness explicitly. Existing Gemini commands remain available. The runner probes availability without using a model credential for status. An idle runner may be serving another harness.
+
+Inspect `get_worker_status` using the original harness and run ID. Match `route.provider`, `route.unit` and `route.billing` to the intended approval. Null billing means unavailable evidence. For request accounting, `lastExchange` shows the latest reservation and HTTP completion times in Unix milliseconds. Its `streamStop` is 1 for an observed message_stop event line, 0 for no such line at clean EOF and null when unknown. `lastToolAt` is the most recent recorded successful scoped tool return. Confirm the seal, report and reviewer decision separately. See [shutdown and recovery](docs/findings.md#worker-completion-and-harness-shutdown).
+
+For development, follow [adding a harness](docs/architectur.md#add-a-compatible-harness). Run `pnpm check` for the isolated adapter test. On a Mac with the [OpenCode prerequisites](#local-opencode-workers), `node scripts/acp-stalls.mjs` compares fragmented, truncated and delayed synthetic exchanges. `node scripts/acp-installed.mjs --subscription` checks the installed subscription route with simulated quota and model traffic. Neither command needs a user key. The live flags require separate authority and current account checks.
+
 ## Local Gemini pilot
 
-[Stage 6G](docs/reports/stage-6g-gemini-antigravity.md) is an isolated development candidate. Use a disposable schema 12 board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
+The [Stage 6G](docs/reports/stage-6g-gemini-antigravity.md) pilot continues in the schema 13 candidate. Use a disposable board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
 
 The candidate checks the Google signature on `~/.local/bin/agy` 1.6.1 on Apple Silicon, personal Google AI Pro tier, model and thinking level. Use only the official CLI's existing personal sign-in. It creates a temporary profile with AI credit overages off. Missing sign-in, tier mismatch, changed profile or unavailable settings stop delivery. No key, model proxy or MiniMax credential is required. Task text, tool descriptions, results and assigned contents can reach Google. Only use a trusted local installation. The sandbox, hooks and worktrees provide no security boundary against malicious local software.
 
@@ -261,11 +278,11 @@ COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode pnpm run runner start "$REVIEWER_
 
 The same prefix works with `node dist/acp.js run "$CODEX_THREAD_ID" --once` in development. You can save the non-secret selector in a dedicated runner shell with `export COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode`. Use `unset COORDINATOR_MINIMAX_CREDENTIAL_SOURCE` to restore the default.
 
-The `opencode` source reads `~/.local/share/opencode/auth.json` once at startup and uses only `minimax.key` with `type` set to `api`. Keep the file private, owned by your account, and free of write access for other users. The runner rejects symlinks, missing or invalid entries and unknown sources. It never falls back to another source. Restart after rotating the key. Selecting a source grants no permission to send requests. The separate `--live` trial scripts still require their own environment key.
+The `opencode` source reads `~/.local/share/opencode/auth.json` once at startup and uses only `minimax.key` with `type` set to `api`. Keep the file private, owned by your account, and free of write access for other users. The runner rejects symlinks, missing or invalid entries and unknown sources. It never falls back to another source. Restart after rotating the key. Selecting a source grants no permission to send requests. The older OpenCode `--live` trials require their own environment key.
 
 ### MiniMax subscription only
 
-When access is limited to included quota, use the candidate's `opencode-subscription` source. It requires exactly one private API entry with the subscription prefix in OpenCode's `minimax` or `minimax-coding-plan` slot. The usual `env` and `opencode` modes retain their existing behavior. Neither enforces subscription-only use.
+When access is limited to included quota, use the candidate's `opencode-subscription` source. It requires exactly one private API entry with the subscription prefix in OpenCode's `minimax` or `minimax-coding-plan` slot. In 6H the metered `env` and `opencode` runner modes reject recognized plan keys. Use them only for separately authorized metered work. The older standalone live trial scripts do not perform the subscription check.
 
 1. Check the [MiniMax console](https://platform.minimax.io/console/usage) for the account behind the saved key. Verify the plan includes the selected model and automatic Credit usage is **off** in Settings. If unavailable or unclear, stop. The [quota API](https://platform.minimax.io/docs/m-plan/usage-rules) exposes usage windows. It cannot verify that switch. [MiniMax's FAQ](https://platform.minimax.io/docs/m-plan/faq) explains overages.
 2. Only after that check, include `"subscription":{"automaticCredits":"verified-off"}` in a new, short-lived [MiniMax approval](#approve-minimax-requests). This records the operator's verification and changes no account settings. Keep the original model, data, turn and request limits in force.

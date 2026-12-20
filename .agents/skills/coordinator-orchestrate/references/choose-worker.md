@@ -9,9 +9,11 @@ The Coordinator owns direct assignments. An Orchestrator owns its objective's ch
 | A prerequisite, input, required capability or permission is missing | Keep the task queued. Identify the missing condition to the owner or operator. Continue independent work. Never switch providers silently. |
 | A launch or delivery may already have succeeded | Reconcile the board, `inspect_attempt`, the thread or run, and any receipt. Never try the other path to recover a lost reply. |
 
+On a [6H candidate](../../../../README.md#local-acp-adapters), check the registered provider, billing mode, request or turn unit and active runner harness against the operator's approval. An HTTP response or successful tool timestamp alone cannot establish a report. Hold unexplained route mismatches for review.
+
 ## Before an Antigravity launch
 
-Use only an authorized [isolated Gemini pilot](../../../../README.md#local-gemini-pilot) with synthetic material approved for Google. Confirm the schema 12 candidate, matching build IDs, assigned reviewer, runner harness, model, effort, launch UUID, data and expiry with the operator. The operator must verify personal Google AI Pro access and disabled credit fallback. Never handle credentials or enable a grant as reviewer.
+Use only an authorized [isolated Gemini pilot](../../../../README.md#local-gemini-pilot) with synthetic material approved for Google. Confirm the intended candidate (schema 12 for 6G or schema 13 for 6H), matching build IDs, assigned reviewer, runner harness, model, effort, launch UUID, data and expiry with the operator. The operator must verify personal Google AI Pro access and disabled credit fallback. Never handle credentials or enable a grant as reviewer.
 
 Use `harness: "antigravity"` on launch, status and follow-up. Supply the grant's requestId, taskId, exact Gemini model, effort and optional workspace. Let the runner assign and deliver. Inspect observedModel and observedEffort. A null observation cannot confirm a setting. Check subscription.state, remainingTurns, activity, receipt and the inbox. An idle run with no terminal receipt and remaining time and turns can take a follow-up with a fresh request UUID. A blocker still needs explicit handling. Inspect sealed bytes independently. To retry at higher effort, record the specific gap, requeue with nextEffort and obtain a separate launch grant. Never switch providers to resolve a stalled turn.
 

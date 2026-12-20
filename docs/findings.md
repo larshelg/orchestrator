@@ -4,6 +4,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| Adding or changing an ACP adapter | [Exercise teardown with a live tool connection](#adapter-teardown-and-delivery-authority) |
 | A new ACP harness discovers the assigned MCP server | [Check actual tool authority and subscription settings](#antigravity-session-checks) |
 | A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
 | A local Worker prompt can trigger several provider requests | [Reserve each send at the relay](#provider-request-accounting) |
@@ -17,6 +18,10 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 Verify the local manifest, tunnel readiness and native Worker discovery separately. A matching list of tool names can hide a changed input schema or security scheme. Compare the full contract for the selected mode, refresh the private connection when the contract or mode changes and check registration from a fresh chat. A catalog ID is public and grants no access. Never paste a new ID into a Worker prompt to get around a stale schema.
 
 **Evidence and limits · 20 December 2026.** The [6E rehearsal](reports/stage-6e-cloud-workers.md#local-release-rehearsal) rejected a missing or stale registration ID. In the [three-chat trial](reports/stage-6e-cloud-workers.md#three-chat-trial) the app description still referred to its marker after refresh. A fresh cloud Worker saw all seven private tools and registered using its own schema. The real client also required a [launcher correction](reports/stage-6e-cloud-workers.md#private-mode-verification) that the stand-in had missed. Check the actual client and a new conversation after changing modes or updating the connection. OAuth remains locally tested only. See the [OpenAI refresh procedure](https://developers.openai.com/plugins/deploy/connect-chatgpt).
+
+## Adapter teardown and delivery authority
+
+End the pending turn before awaiting process shutdown. Independently require live delivery on the scoped MCP connection. A failing setting check can close ACP while a tool subprocess still has a valid lease. In the [6H simulation](plans/stage-6h-acp-adapters.md#independent-adapter), an effort change followed by a completion during stdin closure initially produced a receipt. The [regression](../test/compatibility.test.mjs) rejects it while retaining an earlier valid result. Repeat after changing cancellation, session updates or the order in which processes exit.
 
 ## Worker completion and harness shutdown
 
@@ -36,6 +41,8 @@ In [6C.4](reports/stage-6c-opencode.md#first-high-timeout), a correct sealed fil
 In the [6D.5 installed trial](reports/stage-6d-opencode-release.md#independent-installed-trial), two complete HTTP exchanges left a pending submission tool with no file change or report. Even zero unconfirmed provider requests cannot establish that a tool ran. The [timeout regression](../test/acp.test.mjs) checks shutdown, retained reservations and the need for explicit recovery and a separate launch. It simulates the stall and leaves the cause open. The [successful High replacement](reports/stage-6d-opencode-release.md#verified-live-integration) also waited about 67 seconds between the end of one response and the start of the next request. An earlier silence threshold could have interrupted a successful attempt. Keep the lease, last tool event and terminal receipt separate when diagnosing these delays.
 
 In [6G.7](reports/stage-6g-gemini-antigravity.md#live-subscription-team), two live MiniMax attempts each completed two HTTP exchanges and timed out without a seal. The second had a pending submission. A fragmented scripted replay passed. The reviewer reconciled each stop, then passed the previously verified input values to a fresh attempt on the same base. Its combined submission succeeded within the original allowance. This is a recovery example, with the cause still unknown. Never transfer a previous read to a changed base or different scope.
+
+**Read the boundaries separately.** The [6H stream investigation](plans/stage-6h-acp-adapters.md#stream-investigation) produced a clean HTTP end with no message_stop marker, a failed tool and no submission. A [real subscription turn](plans/stage-6h-acp-adapters.md#harness-checks) saw the marker on all three exchanges and a correct receipt before grace shutdown. Compare lastExchange, lastToolAt, lastActivity, actual files and the report. A successful MCP call might be a read. Even a provider end marker cannot prove ACP shutdown. Recheck after changing SSE format, relay or harness version.
 
 **Recheck when changing harnesses or report delivery.** Test both event orders and check for duplicate work or review decisions. The [local ACP pilot](architectur.md#local-opencode-pilot) waits five seconds after a terminal report commits. That interval is a local choice. It has no bearing on acceptance or on turns with no receipt.
 

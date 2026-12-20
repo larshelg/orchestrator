@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Next up is [Stage 5](#5-isolate-parallel-edits).** Independent Workers can already run in parallel. Today their reviewers must keep edits disjoint or serialize overlapping changes. Workspace isolation is the next step.
+**Stage 5 is in progress.** [5C](reports/stage-5c.md) verified cloud repository edits, a supervised pause and local integration. Next, test [5D local and mixed teams](#cloud-execution-option). Keep overlapping edits in isolated workspaces and resolve conflicts during review.
 
 Use the [architecture](architectur.md) for how Coordinator works today and the [Director skill](../.agents/skills/coordinator-director/SKILL.md) for developing and verifying a stage. The [testing handoff](director-handoff.md) records the last verified installation and [repeatable checks](stage-4-fixtures.md).
 
@@ -11,10 +11,21 @@ Use the [architecture](architectur.md) for how Coordinator works today and the [
 ### 5. Isolate parallel edits
 
 - [ ] Assign explicit file ownership. Use separate worktrees when available or isolated directories for projects without Git. Keep the workers connected to the intended board even if their checkout paths differ.
-- [ ] Define how the Orchestrator inspects changes, resolves overlaps and runs combined checks before submitting the result to the Coordinator.
+- [x] Define how the Orchestrator [inspects changes and verifies integration](architectur.md#isolate-edits-and-integrate-the-result) before submitting the result to the Coordinator.
 - [ ] Exercise disjoint edits, a deliberate conflict and an interrupted worker with partial changes. Preserve unrelated user edits.
 
 **Pass when** independent edits integrate cleanly, competing edits surface for review and restarting a worker cannot overwrite another worker's output.
+
+#### Cloud execution option
+
+[Experiments A–C5](reports/cloud-workers.md) informed the [Cloud Worker design](architectur.md#cloud-workers). Keep the integration checks common to local and cloud edits.
+
+- [x] **5A · Single Worker.** Verify assignment-scoped native writes, blocker resolution and local acceptance on a disposable board. [Trial 1 evidence](reports/stage-5a.md).
+- [x] **5B · Parallel cloud orchestration.** One Orchestrator supervised two cloud Workers, resolved a blocker and integrated both reports. Local process tests covered isolation, a recovery race, restart and lost responses. [Trial 2 evidence and limits](reports/stage-5b.md).
+- [x] **5C · Cloud repository edits.** Verified the exact base, returned two edits, resolved a deliberate conflict and resumed a verified partial checkpoint. Full suites ran locally. [Trial 3 evidence and limits](reports/stage-5c.md).
+- [ ] **5D · Local and mixed teams.** Repeat the integration checks across local worktrees and mixed local and cloud attempts.
+
+Keep live boards disconnected until account authentication, credential handling and recovery under concurrent writes have been verified.
 
 ### 6. Make reminder delivery reliable across restarts
 

@@ -194,6 +194,26 @@ BEGIN SELECT RAISE(ABORT,'Use resolve_recovery for this decision.'); END;
 PRAGMA user_version=5;
 `;
 
+// Two processes opening a new file can both try to change journal mode.
+// SQLite may return SQLITE_BUSY immediately during that lock upgrade.
+function enableWal(db: DatabaseSync) {
+  for (let delay = 5; ; delay *= 2) {
+    try {
+      db.exec("PRAGMA journal_mode=WAL;");
+      return;
+    } catch (error) {
+      if (
+        !(error instanceof Error) ||
+        !("errcode" in error) ||
+        error.errcode !== 5 ||
+        delay > 160
+      )
+        throw error;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, delay);
+    }
+  }
+}
+
 export class Database {
   readonly db: DatabaseSync;
   constructor(
@@ -207,7 +227,7 @@ export class Database {
     }
     this.db = new DatabaseSync(path);
     this.db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
-    this.db.exec("PRAGMA journal_mode=WAL;");
+    enableWal(this.db);
     // Disable enforcement only on this connection while rebuilding tables.
     // Validate before commit under the same write lock.
     this.db.exec("PRAGMA foreign_keys=OFF");

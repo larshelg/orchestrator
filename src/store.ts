@@ -47,6 +47,8 @@ type Recovery = {
 
 const recoveryLimit = 2;
 const staleAfterMs = 15 * 60 * 1000;
+// Remote callers resolve their identity under the same write lock as the action.
+type WorkerIdentity = string | ((attemptId: number) => string);
 function signal(
   task: Task,
   latest: History | undefined,
@@ -373,7 +375,9 @@ export class Store extends Database {
     return { taskId, attemptId, ...worker };
   }
 
-  private work(worker: string, attemptId: number) {
+  private work(identity: WorkerIdentity, attemptId: number) {
+    const worker =
+      typeof identity === "string" ? identity : identity(attemptId);
     const attempt = requireValue(
       this.one<Attempt>(
         "SELECT * FROM attempts WHERE id=? AND worker=?",
@@ -595,7 +599,7 @@ export class Store extends Database {
     });
   }
 
-  claim(worker: string, id: number) {
+  claim(worker: WorkerIdentity, id: number) {
     return this.transaction(() => {
       const { task, session } = this.work(worker, id);
       if (task.state !== "assigned")
@@ -678,9 +682,14 @@ export class Store extends Database {
     });
   }
 
-  progress(worker: string, id: number, detail: string, blocked = false) {
+  progress(
+    worker: WorkerIdentity,
+    id: number,
+    detail: string,
+    blocked = false,
+  ) {
     return this.transaction(() => {
-      const { task } = this.work(worker, id);
+      const { task, session } = this.work(worker, id);
       if (!["running", "blocked"].includes(task.state))
         throw new Error("Claim an open assignment first.");
       this.run("UPDATE attempts SET progress=? WHERE id=?", detail, id);
@@ -692,7 +701,7 @@ export class Store extends Database {
       );
       return blocked
         ? this.post(
-            worker,
+            session.id,
             task.reviewer,
             task.orchestrator ? "escalation" : "blocker",
             detail,
@@ -731,14 +740,14 @@ export class Store extends Database {
   }
 
   finish(
-    worker: string,
+    worker: WorkerIdentity,
     id: number,
     outcome: "completed" | "failed",
     summary: string,
     evidence: string,
   ) {
     return this.transaction(() => {
-      const { task, attempt } = this.work(worker, id);
+      const { task, attempt, session } = this.work(worker, id);
       if (attempt.ended_at !== null) {
         if (
           attempt.outcome === outcome &&
@@ -773,7 +782,7 @@ export class Store extends Database {
         outcome,
         summary,
       );
-      return this.post(worker, task.reviewer, outcome, summary, id);
+      return this.post(session.id, task.reviewer, outcome, summary, id);
     });
   }
 

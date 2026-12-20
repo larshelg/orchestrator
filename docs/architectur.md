@@ -4,7 +4,7 @@ The user gives one objective to a **Coordinator**. For a small job the Coordinat
 
 **Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently. The [roadmap](improvements.md) tracks workspace isolation and dispatcher restart testing. Configurable concurrency limits remain a design option.
 
-[Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
+[Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
 **Development only.** The [Director skill](../.agents/skills/coordinator-director/SKILL.md) guides the chat developing and testing Coordinator. It can simulate every participant on a disposable board. In a live trial it gives the Coordinator a scenario and observes the independent chats. Normal operation needs no Director session, database role or separate dashboard.
 
@@ -245,6 +245,63 @@ stateDiagram-v2
 The diagram follows work through review. The assigned reviewer can also call `cancel_task` on queued, assigned, running or blocked work, subject to child checks and recovery holds. Cancelling closes the assignment in SQLite. Stopping an active Desktop chat requires a separate action.
 
 The [local pilot](reports/pilot.md) illustrates why **task state and inbox state are separate**. The coordinator accepted the greeting test, so that task became **Done**. It also acknowledged a missing approval. The inbox showed zero unread messages while the approval task remained **Blocked**.
+
+## Cloud Workers
+
+**Stage 5 pilot, disposable boards only.** The Coordinator, reviewers and authoritative SQLite board stay on the Mac. [Experiments A–C5](reports/cloud-workers.md) tested routing and isolation. [Trial 1](reports/stage-5a.md) verified one cloud Worker writing through a separate [stdio adapter](../src/cloud.ts). [Trial 2](reports/stage-5b.md) verified two cloud Workers sharing that adapter under an independent local Orchestrator. Both paths use the same assignment, evidence, review and [recovery rules](#recovery-and-competing-updates). The cloud adapter runs from the working copy, outside the installed Desktop release.
+
+```mermaid
+flowchart TB
+    R[Local reviewer] -->|Start via Codex CLI| W[Codex Cloud Worker]
+    R <-->|Observe and resume via Desktop| W
+    W -->|Native tool call| P[Connected custom MCP app]
+    P -->|Secure MCP Tunnel| T[Tunnel client on Mac]
+    T -->|Shared stdio| A[Worker adapter]
+    R -->|Local stdio| M[Coordinator MCP]
+    A --> S[Coordinator Store]
+    M --> S
+    S --> D[(Project SQLite)]
+```
+
+### Launch and follow a chat
+
+Use the Codex harness for the demo. With direct user authorization in the acting chat, start a Worker with `codex exec --cloud` in the intended environment. Record the thread ID as soon as the CLI emits it. Resolve its host in Desktop before sending work. If launch or delivery is uncertain, inspect the existing thread before retrying.
+
+Track each response by host, thread and turn. Read the matching turn and evidence after a completion notice or cursor reset. A chat can still appear active after its turn completes. Only the assigned reviewer can accept a result.
+
+### Route each call and check its authority
+
+The custom MCP app reached a stdio child on the Mac through an outbound tunnel. This path needs no public listener on the Mac. Direct HTTPS over Tailscale also worked from the cloud shell, but that configuration did not add a native tool to the Worker.
+
+Keep [Desktop pairing](../src/server.ts) on separate local connections. Its single paired identity cannot represent several Workers sharing a tunnel process. The cloud adapter should expose only the Worker operations needed for the assignment. Keep the DevTools preview, board snapshots, pairing administration and reviewer actions off the tunnel.
+
+| Question | Source of truth |
+| --- | --- |
+| Which chat should receive a prompt? | Desktop host and thread ID. Use the turn ID to reconcile the response. |
+| How do we route this tool call? | Treat `openai/session` as an opaque routing hint. The trials correlated it with a known chat using a fresh marker. No equivalence to the Desktop thread ID was established. |
+| What may this caller do? | Authenticate the caller and require an independently approved, expiring binding to one board, Worker and attempt. The tunnel credential covers the connection. Session metadata alone grants no permissions. |
+
+The [pilot](../src/cloud-pilot.ts) returns a public challenge and private proof on registration. Neither grants board access on its own. The local reviewer verifies the challenge in the intended thread and approves that exact Worker and attempt within five minutes. Approval consumes the challenge, retires the unused Desktop pairing code and replaces any prior grant for that attempt. The 15-minute grant requires the same session and proof on every call. SQLite stores keyed hashes of both in a pilot-only table. The process holds the key, so a restart requires fresh approval.
+
+For delegated work the Orchestrator approves each child grant. Within one adapter process, a chat with a valid grant for an open attempt cannot receive a second grant for a different open attempt. A rejected approval preserves the existing grants. The Orchestrator receives blockers and child reports. The Coordinator reviews the integrated objective after the Orchestrator has verified the children.
+
+The proof is visible to the Worker and can appear in tool traces. This design tests assignment authorization on a disposable board. It provides no account OAuth or protection against disclosure of both the proof and session metadata. See [pilot setup](../README.md#disposable-cloud-worker-pilot).
+
+Resolve the binding on every request. Reject missing, unknown, ambiguous or expired mappings. Check the current attempt and allowed operation in the [Store](../src/store.ts), in the same transaction as any write. Recovery or reassignment must invalidate the old grant immediately, even if the chat remains connected. Issue a fresh grant for the replacement attempt.
+
+The Store lets a Worker inspect its own abandoned attempt. The cloud adapter must withhold historical fields when serving current work. After a lost report response, the reviewer can reconcile the recorded receipt without reopening write access.
+
+### Isolate edits and integrate the result
+
+[Trial 3](reports/stage-5c.md) used a separate repository sandbox for each cloud Worker. Local integration used a disposable checkout. [Stage 5D](improvements.md#cloud-execution-option) will exercise local worktrees and mixed teams. Workspace isolation protects files during editing. Two Workers can still return incompatible changes.
+
+1. **Set the scope.** Record the repository, approved commit and tree, owned paths and checks. Confirm each Worker’s actual Git output and clean status before editing. Local changes may be absent from the published base.
+2. **Preserve the checkpoint.** Save the partial changes, file hashes and side effects. For a planned pause, confirm that the attempt remains current and the files still match before resuming. If the Worker stopped and needs replacement, follow [supervised recovery](#recovery-and-competing-updates) and give the replacement a fresh attempt.
+3. **Review the returned files.** Compare the actual bytes with the evidence and inspect the diff, including new files. Keep changes outside the assigned scope out of integration. Avoid exposing raw tool traces or credentials in reports.
+4. **Combine in isolation.** Apply the reviewed changes against the common base. Stop on an overlap and inspect both versions against the original. Record the resolution. Run combined checks on the published base and on an isolated copy of the intended destination if it differs.
+5. **Accept and integrate.** The Orchestrator verifies each child and the combined result. The Coordinator checks the destination for intervening edits and applies only the reviewed changes. Preserve unrelated user work and verify the final checkout.
+
+The Director coordinated the file transfer and checks in Trial 3. Coordinator does not automatically transport patches or enforce filesystem boundaries. If the board later moves to a hosted service, move the authenticated interface and authoritative store together.
 
 ## Recovery and competing updates
 

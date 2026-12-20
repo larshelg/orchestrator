@@ -122,6 +122,37 @@ The dispatcher groups ready items, leases them for 30 seconds and sends one remi
 
 A registered Worker stopping during an unfinished running attempt produces an inspection notice. It never marks work as successful. Activity in a Coordinator or Orchestrator chat delays its reminders until the turn ends or a ten-minute busy hint expires.
 
+## Disposable cloud Worker pilot
+
+[Stage 5A](docs/reports/stage-5a.md) uses the existing local reviewer and a separate six-tool [stdio entry point](src/cloud.ts) from the working copy. [Stage 5B](docs/reports/stage-5b.md) extends that setup to two Workers. The adapter supports only a disposable pilot board. The installed Desktop server and HTTP preview remain separate. Use a dedicated private test app with synthetic data. The proof travels in native tool results and arguments and can appear in tool traces. Keep production boards and secrets out of this trial.
+
+1. Run `pnpm check`. In a dedicated shell in the project root, initialize the trial and check that the command printed an absolute path to a fresh `pilot.sqlite`. Keep that shell scoped to this board.
+
+   ```sh
+   export COORDINATOR_DB="$(node dist/cloud.js init)"
+   test -f "$COORDINATOR_DB" || exit 1
+   export CODEX_THREAD_ID="$(node -p 'crypto.randomUUID()')"
+   node scripts/call.mjs register_session '{"label":"Trial reviewer"}'
+   node scripts/call.mjs create_task '{"title":"Compare two runs","criteria":"Report the differences with supporting evidence."}'
+   ```
+
+2. Configure one private [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) stdio child to run `node /absolute/path/to/coordinator/dist/cloud.js serve` with the same absolute `COORDINATOR_DB`. Use absolute executable paths and a minimal child environment. Keep the tunnel runtime key with the tunnel client. Connect the custom MCP app and refresh its tools. Verify the six [pilot actions](docs/reports/stage-5a.md#tool-coverage) before assigning work.
+3. With direct user authorization, launch one Worker from an empty directory in a repository-free environment using `codex exec --cloud --env ENVIRONMENT_ID --skip-git-repo-check --json "Wait for assignment"`. Save the returned thread ID and verify it in Desktop. Use the local reviewer’s `assign_task` on the pilot board with that Worker ID, task ID and label. Keep the returned Desktop pairing code private. The cloud Worker uses a different registration flow.
+4. Ask the assigned chat to call the connected app’s `register_session` once, retain the proof privately and return only its challenge. Confirm a successful native call in that exact thread. Within five minutes approve the challenge locally, substituting the recorded IDs and challenge.
+
+   ```sh
+   node dist/cloud.js approve "$CODEX_THREAD_ID" WORKER_UUID ATTEMPT_ID CHALLENGE_UUID
+   ```
+
+5. Ask the same chat to call `claim_task` with its proof and attempt ID, check the reviewer, and use those arguments on subsequent actions. Read `get_inbox` through the local reviewer, resolve any blocker and verify the evidence before `review_result`. If delivery is uncertain, check `inspect_attempt` for the receipt. A new registration and approval are necessary after a server restart or 15 minutes. Reconcile existing work before resuming.
+6. Stop the test client, restore any temporary app configuration and close the dedicated shell. Keep the trial database private. Use a fresh database for each run.
+
+### Repeat the two-Worker trial
+
+Use the same pilot database for the Coordinator, Orchestrator and tunnel child. In step 1 replace the direct task with `delegate_objective` targeting a fresh authorized local Orchestrator chat. The Orchestrator uses its own assigned `CODEX_THREAD_ID` with `scripts/call.mjs`, registers, claims the objective and creates two independent tasks. Keep all pilot calls on the explicit database path. A chat's default native connection can point at the live board.
+
+Repeat steps 3–5 with separate cloud threads, sharing the same stdio adapter. The Orchestrator approves each challenge with its own reviewer UUID. Match the challenge to the actual registration in each thread before approval. Only a chat with direct user authorization may deliver prompts. For the [timing exercise](docs/reports/stage-5b.md#assignment-and-results), hold the second dataset’s end times until the Orchestrator receives the blocker. Verify both child reports and the integrated objective before cleanup.
+
 ## Local development
 
 - `pnpm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.

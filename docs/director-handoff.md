@@ -1,6 +1,22 @@
 # Director testing handoff
 
-Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. This handoff records the Stage 4 baseline and how to reproduce its checks.
+Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
+
+**Stage 5C pilot · 20 December 2026**
+
+[Trial 3](reports/stage-5c.md) integrated two cloud-edited regression tests. The public base used npm and passed 35 tests on rerun. The current pnpm checkout passed 43. The original README is intact. The private app returned to the marker tool and the test clients stopped. The Desktop pin remains `bf537b2cf946`.
+
+For [5D](improvements.md#cloud-execution-option), verify the base again and point all participants at the same new pilot database. State the approved edit paths in the initial launch message and limit read-only instructions to the preflight turn. Distinguish a planned pause with retained files from a lost sandbox. Test local worktrees and a mixed team before closing Stage 5.
+
+**Stage 5B pilot · 20 December 2026**
+
+[Two cloud Workers and one local Orchestrator](reports/stage-5b.md) completed a delegated objective with one planned blocker. The Director relayed Desktop messages and performed final review through a disposable Coordinator identity. The live trial kept the adapter running. Local process tests covered recovery, restart and a lost report response. The private app is back to its marker tool and the tunnel client is stopped.
+
+The working copy includes a fix for concurrent SQLite startup. Use [the pilot setup](../README.md#disposable-cloud-worker-pilot) with a new database for each trial.
+
+**Stage 5A pilot · 20 December 2026**
+
+[One cloud Worker](reports/stage-5a.md) completed an assignment on a disposable board. The Director operated the local reviewer and supplied the missing source material after a web-search blocker.
 
 **Stage 4 checkpoint · 19 December 2026**
 

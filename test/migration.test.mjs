@@ -6,6 +6,26 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../dist/store.js";
 
+test("simultaneous first opens retry SQLITE_BUSY only during WAL setup", (t) => {
+  const exec = DatabaseSync.prototype.exec;
+  let calls = 0;
+  t.mock.method(DatabaseSync.prototype, "exec", function (sql) {
+    if (sql === "PRAGMA journal_mode=WAL;" && ++calls === 1)
+      throw Object.assign(new Error("database is locked"), { errcode: 5 });
+    return exec.call(this, sql);
+  });
+  const dir = mkdtempSync(join(tmpdir(), "coordinator-wal-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const store = new Store(join(dir, "board.sqlite"));
+  try {
+    assert.equal(calls, 2);
+    assert.equal(store.one("PRAGMA journal_mode").journal_mode, "wal");
+    assert.equal(store.one("PRAGMA integrity_check").integrity_check, "ok");
+  } finally {
+    store.db.close();
+  }
+});
+
 // Restore the original CHECK and columns so upgrades run against the actual
 // legacy attempt shape, including populated foreign keys.
 const oldAttempts = `

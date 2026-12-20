@@ -415,6 +415,8 @@ const gemini = `
 // Keep rowids (queue order) and all FK targets. Remove only the closed
 // harness CHECK, then bind each new run to an explicitly scoped grant.
 const adapters = `
+ALTER TABLE acp_sends ADD COLUMN stream_stop INTEGER CHECK(stream_stop IN (0,1));
+ALTER TABLE acp_runs ADD COLUMN last_tool_at INTEGER;
 DROP TRIGGER gemini_launch;
 DROP TRIGGER gemini_turn;
 ALTER TABLE gemini_grants RENAME TO acp_turn_grants;

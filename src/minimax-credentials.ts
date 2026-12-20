@@ -26,6 +26,8 @@ export function miniMaxCredential(
       throw Error(
         "Provide MINIMAX_API_KEY to the foreground runner or select the OpenCode credential source.",
       );
+    if (subscriptionKey.test(result.data))
+      throw Error("Select opencode-subscription for plan credentials.");
     return result.data;
   }
   if (source !== "opencode" && source !== subscriptionSource)
@@ -48,7 +50,12 @@ export function miniMaxCredential(
         throw Error("Unsafe credential file.");
       const data: unknown = JSON.parse(readFileSync(fd, "utf8"));
       const saved = z.record(z.string(), z.unknown()).parse(data);
-      if (source === "opencode") return entry.parse(saved.minimax).key;
+      if (source === "opencode") {
+        const savedKey = entry.parse(saved.minimax).key;
+        if (subscriptionKey.test(savedKey))
+          throw Error("Select opencode-subscription for plan credentials.");
+        return savedKey;
+      }
       // Older OpenCode versions use minimax even for a plan key. Never
       // guess between two plans, or fall back to a balance-funded key.
       const candidates = [saved["minimax-coding-plan"], saved.minimax]

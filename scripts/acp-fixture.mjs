@@ -96,6 +96,8 @@ export function fixtureApproval(taskIds, options = {}) {
 }
 
 export const dropGemini = `
+ALTER TABLE acp_sends DROP COLUMN stream_stop;
+ALTER TABLE acp_runs DROP COLUMN last_tool_at;
 DROP TRIGGER acp_fixed_route;
 DROP TRIGGER acp_granted_launch;
 DROP TRIGGER acp_granted_turn;

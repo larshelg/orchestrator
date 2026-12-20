@@ -1,10 +1,10 @@
 ---
 id: "6H"
 title: Generalized ACP harness compatibility
-status: in_progress
+status: verification
 owner: director
 depends_on: ["6D", "6G"]
-current_phase: "6H.5"
+current_phase: "6H.6"
 ---
 
 # Stage 6H · Generalized ACP harness compatibility
@@ -53,8 +53,8 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 - [x] [Independent adapter](#independent-adapter) · Through an isolated build prove selection, real stdio negotiation with distinct option keys, scoped work, one decision and no replay. Check denial and cancellation. Verify the ordinary build excludes it.
 
 ### 6H.5 · Investigate and verify both harnesses
-- [ ] Compare complete and interrupted exchanges and a delayed tool or response on real OpenCode. Add bounded diagnostics and regression checks. Keep failed cases and unknowns.
-- [ ] Run installed scripted OpenCode checks for both billing paths and bounded synthetic subscription checks on both harnesses when fallback is verified. Stop the affected live path on uncertainty. Inspect receipts and cleanup separately.
+- [x] [Stream investigation](#stream-investigation) · Compare complete and interrupted exchanges and a delayed tool or response on real OpenCode. Add bounded diagnostics and regression checks. Keep failed cases and unknowns.
+- [x] [Harness checks](#harness-checks) · Run installed scripted OpenCode checks for both billing paths and bounded synthetic subscription checks on both harnesses when fallback is verified. Stop the affected live path on uncertainty. Inspect receipts and cleanup separately.
 
 ### 6H.6 · Close development
 - [ ] Pass pnpm check, verify reviewer tool contracts and pin, reconcile documentation and links. Repeat the suite on local main and retire the merged worktree and branch.
@@ -78,3 +78,27 @@ Build 2ec8639986b9 passed all 139 existing tests. Two added [adapter tests](../.
 20 December 2026. [Compatibility test](../../test/compatibility.test.mjs) added one [example adapter](../../scripts/acp-example/adapter.mjs) during temporary bundling. An independent Node [peer](../../scripts/acp-example/agent.mjs) negotiated engine and intensity from grouped choices. It used a real scoped MCP subprocess. The installed reviewer rejected an ungranted launch and the wrong harness. Shell permission and the sibling read were denied. The Worker submitted 42 from 41, the reviewer checked the bytes and replayed acceptance, and one worktree was retired with source unchanged. A separate pending run cancelled with no receipt. The ordinary build lists only two adapters.
 
 The first drift test only checked disconnect. A stronger version tried to report on stdin closure after an unauthorized effort change. A second receipt appeared. The driver now ends delivery before awaiting exit and MCP requires a live turn. The repeat denied the write. The runner lease check now applies to both paths. One existing denial test encountered the more specific lease error, so the error retains explicit denial wording. The full suite passed 143 tests on bad75bca598c including bad version and missing capability responses.
+
+### Stream investigation
+
+20 December 2026. [OpenCode experiment](../../scripts/acp-stalls.mjs) used synthetic value.json in private Git worktrees, real OpenCode 1.18.18, the scoped Worker server and a scripted reviewer. Predicted that closing an HTTP 200 response during tool input might reproduce the sustained [6G.7 stall](../reports/stage-6g-gemini-antigravity.md#live-subscription-team). All jobs used Flash Medium and at most three sends. The first run used bad75bca598c.
+
+| Controlled change to the second response | Observation |
+| --- | --- |
+| Split the submission into 11-byte chunks separated by about 3 ms | Three reservations, correct sealed 27 and count 3, report and normal shutdown |
+| End HTTP after tool start, before input delta | Two confirmed responses, pending then failed and idle within 2.5 seconds, no seal or report. The test stopped the idle process at 15 seconds, inspected and recovered. |
+| Add 1.8 seconds before delivering the complete arguments | Pending persisted across the delay, then in progress and completed. Verified file and receipt, three sends. |
+
+The truncated exchange reproduced a pending tool and zero unconfirmed reservations. It did not reproduce a 180-second pending turn. The [6D timing](../reports/stage-6d-opencode-release.md#independent-installed-trial) remains reason to retain the original timeout. No attribution to the provider, network or OpenCode is justified.
+
+On 357ee01efbb1 the repeat recorded whether a message_stop event line appeared before clean EOF. The truncated input produced 0 and the complete streams produced 1. Last successful scoped MCP return time remained distinct from provider and ACP activity. These bounded observations affect neither authority nor retries. The upgrade comparison with 6G passed again including null diagnostics on old rows.
+
+### Harness checks
+
+20 December 2026, 357ee01efbb1. All 144 tests passed. Real OpenCode scripted reconnect, two simultaneous worktrees and reviewed retry passed. The integration digest remained 70a9fa666120192e799411b10f929ce54212327189113871e0f3381bc4a6bfef. Both installed variants used disposable pins and scripted provider traffic. The first subscription restart used a plan-format key as a normal environment credential and exited 1. The strengthened [fixture](../../scripts/acp-installed.mjs) checks that rejection, then requires a successful restart with an independent synthetic environment key and no duplicate delivery. Both repeats passed with three reservations and two uncertain exchanges each. Both verified 35 tools and both offline resources. The in-memory Skybridge HTTP preview exposed 35 tools and rejected each local control. No view changed.
+
+**MiniMax.** The [console](https://platform.minimax.io/console/usage) showed Yearly Plus, Auto credit usage off, zero credits and both windows at 0% at display precision. The private OpenCode subscription entry matched both reset windows (17 and 257 minutes) at the [official endpoint](https://platform.minimax.io/docs/m-plan/usage-rules). Both statuses were active. [Overage rules](https://platform.minimax.io/docs/m-plan/faq) require the separate switch check. No setting changed. The live development run used a new grant for one synthetic file and three requests with quota checked before each. All three HTTP responses ended with a stream marker. The second completed at about 6.2 seconds, then a successful MCP submission and terminal report followed at about 6.4 seconds. The reviewer independently verified 27 over three values, checked the seal against disk and accepted once. The third response finished at about 7.7 seconds. The ACP prompt did not finish within the report grace period. The runner recorded report_grace_elapsed and finished by 16.8 seconds. This demonstrates a post-report delay, distinct from the earlier missing submission. No retry.
+
+**Gemini.** The [isolated installed trial](../../scripts/gemini-installed.mjs) ran the Google-signed Antigravity 1.6.1 CLI with a verified Pro session, both private credit settings false and no API key. Gemini Neon Low reported the missing input. The scripted reviewer acknowledged it, supplied 27, replayed the follow-up and verified 15 + 27 = 42. Both turns ended normally in the same session, reporting 3,563 and 3,016 tokens. One accepted receipt. The unrelated customization marker stayed absent. [CLI credit controls](https://antigravity.google/docs/cli/credits/) are separate from Coordinator's turn count.
+
+These trials used real subscription Workers and deterministic reviewer scripts. No independent Desktop review or new chat was needed. Neither usage metadata nor the grant ledger proves invoice-level costs. Test installations, boards, repositories and profiles were disposable.

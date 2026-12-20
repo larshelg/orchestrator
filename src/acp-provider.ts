@@ -149,6 +149,45 @@ export class Approvals {
     return this.get(actor, id);
   }
 
+  denial(
+    r: {
+      reviewer: string;
+      approval: string | null;
+      observed_model: string | null;
+      model: string;
+      observed_effort: Effort | null;
+      task_id: number;
+      plan: string | null;
+      id: string;
+    },
+    turn: string,
+    charge: Charge,
+  ) {
+    const grant = this.get(r.reviewer, r.approval);
+    let reason: string | undefined;
+    if (grant?.state !== "active") reason = grant?.state ?? "missing";
+    else if (!!grant.rules.subscription !== !!charge.subscription)
+      reason = "credential_mismatch";
+    else if (
+      r.observed_model !== r.model ||
+      charge.effort !== r.observed_effort ||
+      outsideScope(
+        grant.rules,
+        r.task_id,
+        r.model,
+        r.observed_effort,
+        r.plan,
+      ) ||
+      (turn !== r.id && !grant.rules.followUps)
+    )
+      reason = "outside_approval";
+    else if (charge.inputBytes > grant.remaining.inputBytes)
+      reason = "input_bytes_insufficient";
+    else if (charge.outputTokens > grant.remaining.outputTokens)
+      reason = "output_tokens_insufficient";
+    return reason;
+  }
+
   authorize(
     actor: string,
     task: number,

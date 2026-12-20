@@ -40,8 +40,21 @@ export async function serveWorker() {
   const text = z.string().trim().min(1).max(4000);
   const reply = (fn: () => unknown) => {
     try {
+      const result = fn();
+      // Diagnostic only. A failed metadata write must not undo or obscure a
+      // committed tool result, and an expired lease cannot update the clock.
+      try {
+        const now = runs.db.now();
+        runs.db.run(
+          "UPDATE acp_runs SET last_tool_at=? WHERE id=? AND lease=? AND expires>? AND state='busy'",
+          now,
+          job.runId,
+          job.lease,
+          now,
+        );
+      } catch {}
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(fn()) }],
+        content: [{ type: "text" as const, text: JSON.stringify(result) }],
       };
     } catch {
       return {

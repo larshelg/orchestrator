@@ -162,7 +162,7 @@ try {
     existsSync(join(project, "requests"))
       ? readFileSync(join(project, "requests"), "utf8").length
       : 0;
-  function start(once = false) {
+  function start(once = false, environmentKey = syntheticKey) {
     child = spawn(
       process.execPath,
       [
@@ -179,7 +179,7 @@ try {
           ? {
               ...env,
               COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: "env",
-              MINIMAX_API_KEY: syntheticKey,
+              MINIMAX_API_KEY: environmentKey,
             }
           : env,
         stdio: ["ignore", "pipe", "pipe"],
@@ -342,7 +342,18 @@ try {
     );
     console.log("Subscription startup and every send checked quota.");
   }
-  start(true);
+  if (subscription) {
+    start(true);
+    await until(() => child.exitCode !== null);
+    assert.equal(await exited, 1);
+    assert.match(logs, /Select opencode-subscription/);
+    assert.equal(count(), after);
+    assert.deepEqual(await check(second), stopped);
+    console.log("Refused a subscription key in metered environment mode.");
+  }
+  // A fresh, unrelated environment key must not revive stopped work.
+  const restartKey = randomUUID();
+  start(true, restartKey);
   await until(() => child.exitCode !== null);
   assert.equal(await exited, 0);
   assert.equal(count(), after);
@@ -355,9 +366,16 @@ try {
   assert.equal((await check(first)).receipt.decision, "accept");
   assert.equal(control("disable").enabled, false);
   assert.equal(readFileSync(join(project, "checked-child"), "utf8"), "xx");
-  assert(logs.includes(build) && !logs.includes(syntheticKey));
+  assert(
+    logs.includes(build) &&
+      !logs.includes(syntheticKey) &&
+      !logs.includes(restartKey),
+  );
   for (const file of [board, `${board}-wal`])
-    if (existsSync(file)) assert(!readFileSync(file).includes(syntheticKey));
+    if (existsSync(file)) {
+      assert(!readFileSync(file).includes(syntheticKey));
+      assert(!readFileSync(file).includes(restartKey));
+    }
   console.log(
     "Two isolated child credentials. Three reservations, two unconfirmed. No key in request bodies, board or runner logs.",
   );

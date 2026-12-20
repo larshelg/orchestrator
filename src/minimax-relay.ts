@@ -22,7 +22,7 @@ export type Provider = {
   subscription?: boolean;
   key: string;
   canSend: () => string | false;
-  reserve: (turn: string, charge: Charge) => () => void;
+  reserve: (turn: string, charge: Charge) => (streamStop?: boolean) => void;
   transport?: typeof fetch;
 };
 
@@ -93,6 +93,24 @@ export async function sendRequest(
   return { response, complete };
 }
 
+// Observe only a bounded SSE event-name line. HTTP EOF, message_stop and a
+// successful tool invocation are independent. This never drives dispatch.
+export function streamObserver() {
+  let partial = "",
+    seen = false;
+  return {
+    feed(bytes: Uint8Array) {
+      if (seen) return;
+      const lines = (partial + Buffer.from(bytes).toString("latin1")).split(
+        /[\r\n]/,
+      );
+      partial = (lines.pop() ?? "").slice(0, 64);
+      seen = lines.some((line) => /^event: ?message_stop$/.test(line));
+    },
+    seen: () => seen,
+  };
+}
+
 // Pass a private local token to OpenCode. Only this process needs the provider key.
 // No endpoint, executable, extra directory or environment comes from a board request.
 export async function relay(job: Job, provider: Provider) {
@@ -125,8 +143,12 @@ export async function relay(job: Job, provider: Provider) {
       );
       if (!response.ok || !response.body) throw Error();
       res.writeHead(200, { "Content-Type": "text/event-stream" });
-      for await (const chunk of response.body) res.write(chunk);
-      complete();
+      const stream = streamObserver();
+      for await (const chunk of response.body) {
+        stream.feed(chunk);
+        res.write(chunk);
+      }
+      complete(stream.seen());
       res.end();
     } catch {
       // A failed or uncertain subscription exchange must not cause an

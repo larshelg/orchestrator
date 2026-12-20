@@ -14,7 +14,7 @@ export type Factory = (
   job: Job,
   activity: (kind: string) => void,
   canSend: () => string | false,
-  reserve: (turn: string, charge: Charge) => () => void,
+  reserve: (turn: string, charge: Charge) => (streamStop?: boolean) => void,
 ) => Promise<Agent>;
 
 // An independent foreground process owns one agent through all its turns.

@@ -8,7 +8,6 @@ import { approveTurns, turnStatus, workspacePlan } from "./acp-grants.js";
 import { efforts, type Effort } from "./reasoning.js";
 import {
   Approvals,
-  outsideScope,
   models,
   requireProfile,
   type Charge,
@@ -51,6 +50,7 @@ type Run = {
   expires: number | null;
   session: string | null;
   activity: string | null;
+  last_tool_at: number | null;
   closed_reason: string | null;
   updated: number;
   requested_effort: Effort | null;
@@ -414,6 +414,16 @@ export class AcpRuns {
       observedModel: r.observed_model,
       observedEffort: r.observed_effort,
       lastActivity: r.activity,
+      lastToolAt: r.last_tool_at,
+      lastExchange:
+        this.db.one<{
+          reserved: number;
+          responded: number | null;
+          streamStop: 0 | 1 | null;
+        }>(
+          `SELECT s.reserved,s.responded,s.stream_stop AS streamStop FROM acp_sends s JOIN acp_turns t ON s.turn=t.request WHERE t.run=? ORDER BY s.id DESC LIMIT 1`,
+          r.id,
+        ) ?? null,
       closeReason: r.closed_reason,
       providerDenial: r.provider_error,
       provider: grant && {
@@ -892,28 +902,7 @@ export class AcpRuns {
         )
           throw Error("Inactive runner.");
       }
-      const grant = this.approvals.get(r.reviewer, r.approval);
-      let reason: string | undefined;
-      if (grant?.state !== "active") reason = grant?.state ?? "missing";
-      else if (!!grant.rules.subscription !== !!charge.subscription)
-        reason = "credential_mismatch";
-      else if (
-        r.observed_model !== r.model ||
-        charge.effort !== r.observed_effort ||
-        outsideScope(
-          grant.rules,
-          r.task_id,
-          r.model,
-          r.observed_effort,
-          r.plan,
-        ) ||
-        (turn !== r.id && !grant.rules.followUps)
-      )
-        reason = "outside_approval";
-      else if (charge.inputBytes > grant.remaining.inputBytes)
-        reason = "input_bytes_insufficient";
-      else if (charge.outputTokens > grant.remaining.outputTokens)
-        reason = "output_tokens_insufficient";
+      const reason = this.approvals.denial(r, turn, charge);
       if (reason) {
         this.deny(r.reviewer, r.id, reason);
         return;
@@ -929,10 +918,11 @@ export class AcpRuns {
     });
     if (reservation === undefined)
       throw Error("Provider request denied. Check Worker status.");
-    return () => {
+    return (streamStop?: boolean) => {
       this.db.run(
-        "UPDATE acp_sends SET responded=? WHERE id=? AND responded IS NULL",
+        "UPDATE acp_sends SET responded=?,stream_stop=? WHERE id=? AND responded IS NULL",
         this.db.now(),
+        streamStop === undefined ? null : Number(streamStop),
         reservation,
       );
     };
@@ -951,6 +941,8 @@ export class AcpRuns {
     );
   }
   activity(job: Job, activity: string) {
+    if (!["pending", "in_progress", "completed", "failed"].includes(activity))
+      return;
     this.db.run(
       "UPDATE acp_runs SET activity=?,updated=? WHERE id=? AND lease=? AND expires>? AND state='busy' AND reviewer IN (SELECT reviewer FROM acp_reviewers)",
       activity,

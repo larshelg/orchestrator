@@ -113,6 +113,11 @@ test("explicit subscription mode accepts a single OpenCode plan key and never su
     );
   }
   set({ minimax: saved });
+  assert.throws(
+    () => miniMaxCredential(saved.key, "env"),
+    /opencode-subscription/,
+  );
+  assert.throws(() => miniMaxCredential(undefined, "opencode"), /Cannot load/);
   assert.equal(read(), saved.key);
   set({ minimax: regular, "minimax-coding-plan": saved });
   assert.equal(read(), saved.key);

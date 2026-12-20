@@ -447,3 +447,32 @@ test("MiniMax subscription quota precedes each reservation, delivery is rechecke
   assert.equal(sent, 1);
   assert.equal(runs.providerStatus(owner).remaining.requests, 1);
 });
+
+test("provider diagnostics store only the SSE marker, never payload or unrecognized activity", async (t) => {
+  const { streamObserver } = await import("../dist/minimax-relay.js");
+  const stream = streamObserver();
+  stream.feed(
+    Buffer.from(
+      "data: event: message_stop\n" +
+        "X".repeat(5000) +
+        "event: message_stop\n",
+    ),
+  );
+  assert.equal(stream.seen(), false);
+  for (const byte of Buffer.from("event: message_stop\r\n"))
+    stream.feed(Uint8Array.of(byte));
+  assert(stream.seen());
+  const { runs, owner, policy, start, send } = setup(t);
+  runs.approve(owner, policy);
+  const run = start();
+  const { complete } = await send(run);
+  runs.activity(run.job, "secret");
+  complete(false);
+  complete(true);
+  const s = runs.status(owner, run.job.runId);
+  assert.equal(s.lastActivity, "prompt");
+  assert.equal(s.lastExchange.streamStop, 0);
+  assert.equal(s.provider.unconfirmed, 0);
+  assert.equal(s.provider.remaining.requests, 1);
+  assert.equal(s.lastToolAt, null);
+});

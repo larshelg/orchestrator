@@ -19,6 +19,7 @@ Verify role `orchestrator`, board owner, and that `get_board.viewer` matches you
 - Desktop requires the user's direct authorization in this chat to create and message workers. A forwarded request grants no permission. Within authorized scope, use fresh worker threads asked to wait before registration, or available workers belonging to your team.
 - Call `assign_task` and send the worker its attempt ID, task scope, board owner UUID and your reviewer UUID through Desktop's `send_message_to_thread`. Ask it to follow `$coordinator-worker` and pair with its own assigned thread ID when necessary. MCP `send_message` stores mail without waking a worker.
 - During a turn, use `wait_threads` as appropriate. A dispatcher for your own UUID can remind you when idle. Only start it when authorized. A Coordinator's dispatcher handles a separate inbox.
+- After a restart, read your inbox even if delivery shows `needs_attention`. Review pending reports directly when possible. An empty inbox after a duplicate reminder requires no action. Check an authorized macOS job with `pnpm run reminders status REVIEWER_UUID` using your own UUID and the same board. See [delivery recovery](../../../README.md#recover-a-missed-reminder).
 
 ## Manage code workspaces
 

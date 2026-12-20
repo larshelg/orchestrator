@@ -40,6 +40,12 @@ Each checkout installs its own dependencies from the committed pnpm lockfile. Be
 
 Start Workers through the Desktop tools with user authorization. Use the local Skybridge MCP tools for registration, assignment, Worker updates and inbox review. Separate stdio processes share a project SQLite database. The optional local dispatcher queues fixed reminders for an explicitly selected reviewer. No public tunnel or hosted service is needed.
 
+## Stage 6 · Reviewer reminders
+
+Start a dispatcher only for an explicitly authorized Coordinator or Orchestrator UUID. Preserve one-shot and foreground operation. On macOS an optional session job runs the verified pinned CLI and restarts after process exit. Scope each job to one database path and recipient. Repeated startup must leave an existing job alone. Status must preserve the board and show pending and exhausted deliveries. Shutdown must work even if the board or release is missing.
+
+Keep a report readable until its recipient acts. Lease due deliveries together, respect unexpired leases across restarts and retry within the existing budget. Queue only the fixed reminder. Pairing or viewing never redirects reminders. A queue receipt alone cannot acknowledge or decide a report. After exhaustion allow the recipient to review directly or explicitly retry. Replaying an identical review records one decision, and a conflicting replay fails.
+
 ## Stage 5 cloud pilot
 
 Run the separate stdio Worker adapter only on a newly initialized disposable board. The local reviewer creates a task and assigns it to the authorized cloud thread. A registration returns a public challenge and a private proof. The reviewer verifies the challenge in that thread and approves the exact Worker and attempt locally. Only then can the Worker claim, update progress, report a blocker, complete or fail the attempt. Keep reviewer tools, pairing administration and the board off the tunnel.

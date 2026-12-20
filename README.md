@@ -104,7 +104,24 @@ See the [recovery flow](docs/architectur.md#recovery-and-competing-updates) and 
 
 ### Delivery
 
-Start only for a reviewer authorized to receive automated messages. Replace the example variable with the Coordinator's local thread UUID. For delegated work run a separate pass or loop with the Orchestrator's UUID for its inbox. Each dispatcher targets just one recipient.
+Reminders are off by default. Set `COORDINATOR_ID` to the original Coordinator's local thread UUID. For delegated work use the Orchestrator's own UUID for its inbox. Confirm the user authorized automated messages to each target in the acting chat. A [paired viewer](docs/findings.md#what-pairing-changes) shares review authority and leaves the original destination in place. Workers check their own inboxes manually.
+
+#### Background reminders on macOS
+
+From the trusted checkout with a verified installation, check the target first. Run each command separately as needed. For an isolated board keep the same absolute `COORDINATOR_DB` for every command.
+
+```sh
+pnpm run reminders status "$COORDINATOR_ID"
+pnpm run reminders start "$COORDINATOR_ID"
+pnpm run reminders status "$COORDINATOR_ID"
+pnpm run reminders stop "$COORDINATOR_ID"
+```
+
+`start` loads one dispatcher for that database path and reviewer in the current macOS login session. It can send immediately and retry unanswered reminders. Repeating `start` reports the existing job. Closing the terminal or restarting Desktop leaves the job running. macOS relaunches the dispatcher if it exits. Signing out or rebooting ends the job. Start it again after login if still authorized. No login item is installed.
+
+`status` reads the board without migrating it. It shows the job, selected release, reviewer, busy hint and unacknowledged deliveries for this recipient. Times are Unix milliseconds. Check for `job.loaded` and a running process. A starting or restarting job may briefly lack a PID. Compare `job.build` with `pin`. Stop the old job before upgrading, then start it again after verifying the new installation. `stop` unloads only this job and leaves the inbox intact. A reminder already queued can still arrive.
+
+#### Manual reminders
 
 ```sh
 pnpm run status "$COORDINATOR_ID"
@@ -112,9 +129,21 @@ pnpm run dispatch "$COORDINATOR_ID" --once
 pnpm run dispatch "$COORDINATOR_ID"
 ```
 
-Choose either one pass or a foreground loop. The loop checks SQLite every two seconds. Stop it with Ctrl+C. No system service is installed. Worker inboxes are pull-only. Reminders contain no report text. Queued prompts appear as user input in Codex.
+Choose one pass with `--once` or a foreground loop. Stop the foreground loop with Ctrl+C. The background controls manage only the macOS job. Both loops check SQLite every two seconds and queue only “Check your Coordinator inbox.” This appears as user input in Codex. The report stays in SQLite.
 
 The dispatcher groups ready items, leases them for 30 seconds and sends one reminder. An acknowledgment closes delivery. A missing acknowledgment triggers retries after two and five minutes. After a further fifteen minutes the third unanswered reminder needs attention. A third CLI failure needs attention immediately. Queues can deliver duplicate reminders, so review decisions are idempotent by message ID. Check the inbox after reopening an unloaded or closed chat. The dispatcher does not force-resume it.
+
+#### Recover a missed reminder
+
+| Observation | What to do |
+| --- | --- |
+| The dispatcher exited mid-send | Check job status or restart manual dispatch. Allow the 30-second lease to expire. A duplicate can arrive if the first send succeeded. |
+| Desktop was closed, or the reviewer never started a turn | Reopen Desktop and the original reviewer chat. Ask “Check your Coordinator inbox.” Verify the board identity and read `get_inbox` before repeating any work. |
+| `awaiting_ack` | The queue call succeeded. Check the chat and inbox to establish whether the reviewer acted. |
+| `needs_attention` | Review directly from the inbox, or fix delivery and use **Retry** on the board or `retry_delivery` with the message ID. Retry resets the delivery budget. Run an authorized dispatcher to send again. |
+| A second reminder arrives | Reconcile with the board. An empty inbox needs no further action. Replay an uncertain decision only with the identical message ID, decision and note. |
+
+See the [Stage 6 replay](docs/reports/stage-6.md) for observed restart behavior and limits.
 
 ### Optional hooks
 

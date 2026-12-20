@@ -2,7 +2,7 @@
 
 The user gives one objective to a **Coordinator**. For a small job the Coordinator assigns Workers directly. For a larger job it delegates to an independent **Orchestrator** chat that manages Workers, integrates their results and returns evidence for final review.
 
-**Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). The [roadmap](improvements.md) tracks dispatcher restart testing. Configurable concurrency limits remain a design option.
+**Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). An optional [dispatcher](#returning-a-result-to-an-idle-reviewer) can run under macOS supervision. Configurable concurrency limits remain a design option.
 
 [Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
@@ -370,6 +370,10 @@ sequenceDiagram
 ```
 
 The [dispatcher](../src/dispatcher.ts) runs for one authorized reviewer at a time. It leases due deliveries together and releases the SQLite write lock before invoking `codex queue`. Only the fixed reminder enters the chat as user input. The report remains in SQLite. Each Orchestrator and the Coordinator have independent inboxes.
+
+The [macOS controller](../scripts/reminders.mjs) keys the launchd job by database path and reviewer UUID within the current user's GUI session. It checks the existing schema and role read-only, verifies the release contents and launches that exact CLI with an explicit database and recipient. A second start leaves the running build in place. The controller discards the temporary job definition after loading it. Logout removes the job. Manual dispatch remains independent.
+
+The job, the Desktop app and the reviewer's MCP connection have separate lifetimes. An interrupted dispatcher may have queued a reminder before recording success. A replacement waits for the lease deadline before sending again. The [Stage 6 replay](reports/stage-6.md) tested dispatcher relaunch, reconnect and review replay. A closed Desktop app or unloaded chat may require the user to reopen the reviewer.
 
 A successful CLI call moves the batch to `awaiting_ack`. An acknowledgment can arrive first and takes precedence over a late CLI update. Expired leases and missing acknowledgments allow bounded retries. Exhausted deliveries become `needs_attention` and remain readable. A busy hint defers reminders. See [delivery timing and startup](../README.md#delivery).
 

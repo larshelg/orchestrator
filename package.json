@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "pair": "node scripts/local.mjs pair",
     "dispatch": "node scripts/local.mjs dispatch",
+    "reminders": "node scripts/reminders.mjs",
     "status": "node scripts/local.mjs status",
     "call": "node scripts/call.mjs",
     "connect": "pnpm check && node scripts/connect.mjs",

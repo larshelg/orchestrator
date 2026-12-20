@@ -199,6 +199,75 @@ test("single-use pairing, failed reports, recovery and cancellation over MCP", a
   assert.equal((await lead.call("get_board")).tasks[0].state, "cancelled");
 });
 
+test("an unloaded Coordinator can review after exhaustion and pairing cannot redirect reminders", async (t) => {
+  const path = tempDb(t);
+  const owner = randomUUID(),
+    worker = randomUUID();
+  let now = Date.now();
+  const store = new Store(path, () => now);
+  t.after(() => store.db.close());
+  const first = await connect(path, owner);
+  try {
+    await first.call("register_session");
+  } finally {
+    await first.client.close();
+  }
+  const { taskId } = store.create(owner, "Greeting", "One pass");
+  const { attemptId } = store.assign(owner, taskId, worker, "Greeting");
+  store.claim(worker, attemptId);
+  const report = store.finish(
+    worker,
+    attemptId,
+    "completed",
+    "Done",
+    "1 passed",
+  );
+  const paired = await connect(path);
+  t.after(() => paired.client.close());
+  const { pairingCode } = store.issuePairingCode(owner, "Coordinator");
+  await paired.call("register_session", { pairingCode });
+  const targets = [];
+  for (const elapsed of [0, 120000, 300000, 900000]) {
+    now += elapsed;
+    await dispatch(store, owner, async (id) => {
+      targets.push(id);
+    });
+    const before = store.board(owner);
+    const view = await paired.call("show_board");
+    assert.deepEqual(
+      view.deliveries,
+      before.deliveries.map((row) => ({ ...row })),
+    );
+    assert.equal(view.deliveries[0].recipient, owner);
+    assert.deepEqual(store.board(owner), before);
+  }
+  assert.deepEqual(targets, [owner, owner, owner]);
+  const reopened = await connect(path, owner);
+  t.after(() => reopened.client.close());
+  const inbox = await reopened.call("get_inbox");
+  assert.equal(inbox.messages[0].id, report.messageId);
+  assert.equal(inbox.messages[0].evidence, "1 passed");
+  assert.equal(
+    (await reopened.call("get_board")).deliveries[0].state,
+    "needs_attention",
+  );
+  const decision = { ...report, decision: "accept", note: "Verified" };
+  const receipts = await Promise.all([
+    reopened.call("review_result", decision),
+    paired.call("review_result", decision),
+  ]);
+  assert.deepEqual(receipts[0], receipts[1]);
+  assert.equal(
+    store.board(owner).events.filter((e) => e.kind === "accept").length,
+    1,
+  );
+  assert.equal((await reopened.call("get_inbox")).messages.length, 0);
+  assert.equal(
+    (await paired.call("show_board")).deliveries[0].state,
+    "acknowledged",
+  );
+});
+
 test("delegated greeting and withheld approval use two private review inboxes", async (t) => {
   const path = tempDb(t),
     owner = randomUUID(),

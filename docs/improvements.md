@@ -2,19 +2,11 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Stage 5E is installed.** [Managed workspaces](reports/stage-5e.md#installation-and-live-board-verification) passed release verification. The Director chat confirmed all 30 tools after a Desktop restart. [Stage 6](#6-make-reminder-delivery-reliable-across-restarts) is next.
+**[Stage 6 passed](reports/stage-6.md).** Background reminders are opt-in for the current macOS login. [Stage 7A](#7a--test-recommendations-before-enabling-installation) is next.
 
 Use the [architecture](architectur.md) for how Coordinator works today and the [Director skill](../.agents/skills/coordinator-director/SKILL.md) for developing and verifying a stage. The [testing handoff](director-handoff.md) records the last verified installation and [repeatable checks](stage-4-fixtures.md).
 
 ## Open stages
-
-### 6. Make reminder delivery reliable across restarts
-
-- [ ] Define opt-in startup, status and shutdown for dispatchers serving authorized Coordinator and Orchestrator inboxes. Keep manual operation available.
-- [ ] Test restart during a delivery lease, duplicate reminders, an unavailable Desktop app, exhausted retries and recovery on reopening the coordinator chat.
-- [ ] Repeat the [Stage 2 trial](reports/stage-2.md) after a restart. Verify that a second chat viewing the board leaves [reminder routing](findings.md#accessing-an-existing-board-from-another-chat) unchanged.
-
-**Pass when** every report remains recoverable, duplicate reminders yield one review decision, and exhausted delivery is visible and retryable. Document which restart cases still require the user to reopen Desktop.
 
 ### 7. Skill discovery, governance and learning
 
@@ -53,6 +45,7 @@ Start with recommendations only. Keep the [existing roles](architectur.md#who-ma
 | 4 · Recovery          | Recovery retained evidence, rejected late writes and held uncertain effects for a Coordinator decision.                                                                     | [Recovery checks and migration](reports/stage-4.md)        |
 | 5A–5D · Supervised trials | Two local Workers and two mixed pairs integrated six regression tests with the Director managing files. | [Stage 5D](reports/stage-5d.md) |
 | 5E · Managed workspaces | Native collection, conflict review, verified integration, checkpoint restoration and cleanup. | [Stage 5E](reports/stage-5e.md) |
+| 6 · Reminder delivery | Supervised dispatcher restart, scoped routing, bounded retries and review recovery. | [Stage 6](reports/stage-6.md) |
 
 The Stage 2 and 3A workflows passed with release approval deliberately withheld. The Stage 2 board check verified data only. Stage 3A confirmed panel placement on its own board.
 
@@ -85,6 +78,14 @@ Keep live boards disconnected until account authentication, credential handling 
 - [x] **5E.5** Recover into a fresh workspace, retire stopped workspaces safely and replay [5D](reports/stage-5d.md).
 
 **Verified on a disposable board.** The Orchestrator managed workspaces and verified three candidates. The Coordinator applied the final digest. The Director relayed prompts and checked the evidence. [Live trial and limits](reports/stage-5e.md).
+
+### 6. Make reminder delivery reliable across restarts
+
+- [x] Define opt-in startup, status and shutdown for dispatchers serving authorized Coordinator and Orchestrator inboxes. Keep manual operation available.
+- [x] Test restart during a delivery lease, duplicate reminders, an unavailable Desktop app, exhausted retries and recovery on reopening the coordinator chat.
+- [x] Repeat the [Stage 2 trial](reports/stage-2.md) after a restart. Verify that a second chat viewing the board leaves [reminder routing](findings.md#accessing-an-existing-board-from-another-chat) unchanged.
+
+**Verified on a disposable board.** The restarted dispatcher woke the original Coordinator with one reminder for two reports. Reopening a reviewer connection recovered exhausted mail. A duplicate review committed once. See [the trial, simulations and restart limits](reports/stage-6.md).
 
 ## Keeping the roadmap current
 

@@ -2,6 +2,12 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+**Stage 6 · 20 December 2026**
+
+[Reminder recovery](reports/stage-6.md) passed with the pinned 5E CLI, schema 7 and 73 tests. The new [macOS controller](../scripts/reminders.mjs) runs separately from the release. One dispatcher restarted under launchd, then a fresh start picked up two pending reports on a disposable board. The original Coordinator handled both despite a second chat viewing the board. The test job was unloaded. No production reminders were enabled.
+
+Use [delivery controls](../README.md#delivery) only for the authorized reviewer. Reopen an unloaded chat to recover missed mail. The next planned work is [Stage 7A](improvements.md#7a--test-recommendations-before-enabling-installation), a recommendation-only skill discovery trial.
+
 **Stage 5E installation · 20 December 2026**
 
 The [installed build](reports/stage-5e.md#installation-and-live-board-verification) is `ebde56282630` with schema 7, 30 tools and two offline views. Managed workspaces are enabled for this project. All 77 original records and four reviewer snapshots passed verification. The private backup is in the board directory under `board.sqlite.stage5e-*/before.sqlite`. It contains the early schema 6 layout. Preserve subsequent writes before considering any restore.

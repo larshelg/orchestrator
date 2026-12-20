@@ -5,6 +5,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | Situation | Decision |
 | --- | --- |
 | A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
+| A local Worker prompt can trigger several provider requests | [Reserve each send at the relay](#provider-request-accounting) |
 | A fresh connection passes but a Desktop chat still has old tools | [Verify the build loaded in the target chat](#pinned-releases-and-desktop-reloads) |
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
@@ -24,7 +25,17 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 In [6C.4](reports/stage-6c-opencode.md#first-high-timeout), a correct sealed file survived a timeout without a report. Filtering patches by report presence hid that evidence from the reviewer. The repeat used a client that inspected both records separately and a tool that could save them together. Both reports survived the five-second shutdown limit.
 
+In the [6D.5 installed trial](reports/stage-6d-opencode-release.md#independent-installed-trial), two complete HTTP exchanges left a pending submission tool with no file change or report. Even zero unconfirmed provider requests cannot establish that a tool ran. The [timeout regression](../test/acp.test.mjs) checks shutdown, retained reservations and the need for explicit recovery and a separate launch. It simulates the stall and leaves the cause open. The [successful High replacement](reports/stage-6d-opencode-release.md#verified-live-integration) also waited about 67 seconds between the end of one response and the start of the next request. An earlier silence threshold could have interrupted a successful attempt. Keep the lease, last tool event and terminal receipt separate when diagnosing these delays.
+
 **Recheck when changing harnesses or report delivery.** Test both event orders and check for duplicate work or review decisions. The [local ACP pilot](architectur.md#local-opencode-pilot) waits five seconds after a terminal report commits. That interval is a local choice. It has no bearing on acceptance or on turns with no receipt.
+
+## Provider request accounting
+
+**Check approval and runner availability separately.** Before a first launch, use the [installed runner status](../README.md#manage-an-installed-runner) on the intended board or obtain that status from the operator. In the [6D.4 rehearsal](reports/stage-6d-opencode-release.md#reviewer-selection-guidance), OpenCode was available and the provider approval was active while the runner was stopped. A queued task can remain undelivered. Recheck the runner plan and allowance before an installed trial.
+
+**Reserve once for each outbound request.** A turn can include multiple tool exchanges, and the relay checks eligibility before and after reading the body. Counting turns misses calls. Charging each eligibility check counts a single request twice. Commit a reservation after validation, immediately before transport, and retain it across uncertain delivery.
+
+**Evidence · 20 December 2026.** The [6D.3 replays](reports/stage-6d-opencode-release.md#concurrent-reservations-and-recovery) observed three requests for two turns. In the [two-process race](../test/provider.test.mjs), the process that entered transport exited before a response. Reopening the board preserved one unconfirmed reservation and prevented another send. This establishes local accounting only. Recheck the dispatch boundary when changing providers, redirects, retries or auxiliary model calls.
 
 ## Desktop connections and pairing
 
@@ -48,13 +59,17 @@ In the original reload test, all 14 tests passed for build `731525543574`. A fre
 
 After the restart, `loadedBuild`, `diskBuild` and `configuredBuild` matched. The [pairing check](#accessing-an-existing-board-from-another-chat) then confirmed that the original workers, tasks and acknowledgments were still available.
 
+The [6D.6 rollout](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) also changed the tool catalog. The fresh connection exposed 35 tools while the open chat still had 31. After the user restarted Desktop, all 35 native tool names matched the installed allowlist. When a release adds tools, compare the actual names in the target chat as well as the build IDs.
+
 ### What survives rollback
 
 SQLite lives outside the release directories. Its default path uses the project root, so switching releases keeps the same board. The [installation test](../test/installation.test.mjs) verified task persistence across an upgrade and checked that switching back marked the newer connection as stale. We tested rollback in an isolated project. Rolling back code leaves the SQLite schema in place, so the selected build must support that schema.
 
-**Check the schema before starting a dispatcher.** Stage 6C and 6D.1 advertise the same tools on different schemas. Read the schema header in the verified CLI before running it. The [reminder launcher](../scripts/reminders.mjs) retains its tool-based check for older releases without a header. The [6D.1 rehearsal](plans/stage-6d-opencode-release.md#schema-9-rehearsal) tested both directions of a version mismatch. Recheck this when changing release packaging or schema versions.
+**Check both recovery directions on copies.** During the [6D.6 rehearsal](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery), the previous release read a restored schema 8 backup and refused the upgraded schema 11 copy. Preserve the newer database and reconcile later changes before restoring any older snapshot. Compare new tables as well as the original columns. An unchanged task count can hide later decisions or provider reservations.
 
-**Select required files from the release format.** When adding an executable, test both a genuine older build and a new build with that file missing. In [6D.2](plans/stage-6d-opencode-release.md#installed-runner-rehearsal), the CLI header determined which bytes were required. All seven prior builds still verified and the installer rejected a missing or changed runner. Repeat the [isolated installation test](../scripts/acp-installed.mjs) when changing a subprocess entry point. A working checkout can hide a missing dependency.
+**Check the schema before starting a dispatcher.** Stage 6C and 6D.1 advertise the same tools on different schemas. Read the schema header in the verified CLI before running it. The [reminder launcher](../scripts/reminders.mjs) retains its tool-based check for older releases without a header. The [6D.1 rehearsal](reports/stage-6d-opencode-release.md#schema-9-rehearsal) tested both directions of a version mismatch. Recheck this when changing release packaging or schema versions.
+
+**Select required files from the release format.** When adding an executable, test both a genuine older build and a new build with that file missing. In [6D.2](reports/stage-6d-opencode-release.md#installed-runner-rehearsal), the CLI header determined which bytes were required. All seven prior builds still verified and the installer rejected a missing or changed runner. Repeat the [isolated installation test](../scripts/acp-installed.mjs) when changing a subprocess entry point. A working checkout can hide a missing dependency.
 
 ## Accessing an existing board from another chat
 

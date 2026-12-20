@@ -1,3 +1,4 @@
+import { fixtureApproval } from "../scripts/acp-fixture.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { execFileSync } from "node:child_process";
@@ -852,11 +853,15 @@ test("local ACP controls require operator enablement and enforce stable request 
   input.taskId = task.taskId;
   await assert.rejects(a("launch_worker", input), /disabled/);
   assert.equal((await a("get_board")).attempts.length, 0);
-  const configure = (action) =>
+  const configure = (action, policy) =>
     execFileSync(process.execPath, ["dist/acp.js", action, owner], {
       env: { COORDINATOR_DB: db },
+      input: JSON.stringify(policy),
     });
   configure("enable");
+  await assert.rejects(a("launch_worker", input), /approval missing/);
+  assert.equal((await a("get_board")).attempts.length, 0);
+  configure("approve", fixtureApproval([task.taskId]));
   await assert.rejects(plain("launch_worker", input), /disabled/);
   await assert.rejects(other("launch_worker", input), /disabled/);
   await assert.rejects(

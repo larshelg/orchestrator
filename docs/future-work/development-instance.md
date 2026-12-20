@@ -120,7 +120,7 @@ The [existing operational roles](../architectur.md#who-makes-each-decision) reta
 
 ### Example using spending limits
 
-Imagine using [the 6D.3 spending question](../plans/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending) to explore this workflow. This example creates no assignments.
+Imagine using [the 6D.3 spending question](../reports/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending) to explore this workflow. This example creates no assignments.
 
 1. **Research.** One Worker investigates MiniMax pricing and usage reporting, another traces credential handling, and a third investigates how retries, concurrent requests and restarts could exceed a budget. Return sources, assumptions and unanswered questions. Keep the exercise read-only and use synthetic examples.
 2. **Planning.** The Director compares their findings, asks for challenges to the proposed design and discusses trade-offs with the user. For example, can the system guarantee a monetary ceiling when billing information arrives late? Document the agreed behavior and how to test it.
@@ -162,7 +162,7 @@ The [6C.4 timeout](../reports/stage-6c-opencode.md#first-high-timeout) is a work
 
 ## When to revisit
 
-We have already exercised [managed workspaces](../reports/stage-5e.md), [mixed-team review](../reports/stage-6c-opencode.md#mixed-local-trial) and an [isolated installation](../plans/stage-6d-opencode-release.md#installed-runner-rehearsal). The persistent development board, Director handoff to a Coordinator and end-to-end development workflow remain untested. The stable release can delegate only through capabilities it already supports.
+We have already exercised [managed workspaces](../reports/stage-5e.md), [mixed-team review](../reports/stage-6c-opencode.md#mixed-local-trial) and an [isolated installation](../reports/stage-6d-opencode-release.md#installed-runner-rehearsal). The persistent development board, Director handoff to a Coordinator and end-to-end development workflow remain untested. The stable release can delegate only through capabilities it already supports.
 
 **Director recommendation.** Revisit when parallel work repeatedly needs manual handoffs or when an investigation would benefit from independent perspectives. Bring one completed plan and identify the handoff we could remove. Try the following steps incrementally, keeping direct development available throughout.
 
@@ -174,4 +174,4 @@ We have already exercised [managed workspaces](../reports/stage-5e.md), [mixed-t
 
 Continue only where the benefit justifies the extra chat, review work and maintenance. If a research team merely repeats the Director's answer while requiring manual relays, keep that work direct. Before broader adoption, resolve how to identify the development Coordinator across sessions, deliver objectives within existing permissions, retain evidence safely and recover from a failed management instance.
 
-This proposal preserves the design direction. It schedules no work, grants no permissions and leaves the current [development plan](../plans/stage-6d-opencode-release.md) unchanged.
+This proposal preserves the design direction. It schedules no work, grants no permissions and leaves the completed [Stage 6D report](../reports/stage-6d-opencode-release.md) unchanged.

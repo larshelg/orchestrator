@@ -1,10 +1,12 @@
 // Real installed bundles and OpenCode, scripted model transport. The preload
 // replaces fetch only in this trial's runner. No provider credentials or chats.
 import assert from "node:assert/strict";
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
   existsSync,
+  mkdirSync,
+  copyFileSync,
   mkdtempSync,
   realpathSync,
   rmSync,
@@ -17,20 +19,25 @@ import { setTimeout as delay } from "node:timers/promises";
 import {
   activate,
   install,
+  pinned,
   releaseDir,
   checkRelease,
 } from "./installation.mjs";
-import { connect, response } from "./acp-fixture.mjs";
+import { connect, response, fixtureApproval } from "./acp-fixture.mjs";
 import { z } from "zod";
 
 const project = realpathSync(mkdtempSync(join(tmpdir(), "coord-installed-")));
 const board = join(project, "board.sqlite");
 const reviewer = randomUUID();
 const clients = [];
+const originalPin = pinned();
+const syntheticKey = randomUUID();
+let logs = "";
 let child, exited;
 try {
   const build = install("dist", project);
   activate(build, process.execPath, project);
+  assert.equal(pinned(project), build);
   const dir = releaseDir(build, project);
   checkRelease(dir, build);
   const runner = join(dir, "acp.mjs");
@@ -38,9 +45,42 @@ try {
   const client = () => connect(clients, board, reviewer, undefined, release);
   let call = await client();
   await call("register_session", { label: "Installed rehearsal" });
-  assert.equal((await call("get_server_info")).loadedBuild, build);
+  const info = await call("get_server_info");
+  assert.equal(info.transport, "stdio");
+  assert.equal(info.reloadRequired, false);
+  for (const id of [info.loadedBuild, info.diskBuild, info.configuredBuild])
+    assert.equal(id, build);
+  const { tools } = await clients[0].listTools();
+  assert.deepEqual(
+    tools.map((tool) => tool.name).sort(),
+    JSON.parse(readFileSync(new URL("./tools.json", import.meta.url), "utf8")),
+  );
+  for (const name of ["show_board", "show_greeting"]) {
+    const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
+    const { contents } = await clients[0].readResource({ uri });
+    assert.match(contents[0].text, /<script type="module">/);
+    assert.deepEqual(contents[0]._meta.ui.csp, {
+      resourceDomains: [],
+      connectDomains: [],
+    });
+  }
+  console.log(
+    "Verified isolated pin,",
+    tools.length,
+    "tools and both offline views.",
+  );
+  const home = join(project, "home");
+  const cache = join(home, ".cache/opencode");
+  const data = join(home, ".local/share/opencode");
+  mkdirSync(cache, { recursive: true });
+  mkdirSync(data, { recursive: true });
+  copyFileSync(
+    join(process.env.HOME, ".cache/opencode/models.json"),
+    join(cache, "models.json"),
+  );
   const env = {
-    HOME: process.env.HOME,
+    HOME: home,
+    COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: "opencode",
     PATH: "/opt/homebrew/bin:/usr/bin:/bin",
     NODE_ENV: "production",
     COORDINATOR_BUILD: build,
@@ -78,9 +118,24 @@ try {
     `
  import {existsSync,appendFileSync} from 'node:fs';
  import {setTimeout as delay} from "node:timers/promises";
+ import processes from "node:child_process";
+ import {syncBuiltinESMExports} from "node:module";
+ const secret=${JSON.stringify(syntheticKey)};
+ const spawn=processes.spawn;
+ processes.spawn=(executable,args,options)=>{
+   if (args[0]==="acp") {
+     const local=options.env.MINIMAX_API_KEY;
+     if(process.env.MINIMAX_API_KEY || !/^[0-9a-f]{64}$/.test(local) || JSON.stringify([args,options]).includes(secret))
+       throw Error("Unexpected child credential");
+     appendFileSync("checked-child","x");
+   }
+   return spawn(executable,args,options);
+ };
+ syncBuiltinESMExports();
  const response=${response.toString()};
  globalThis.fetch=async(url,options)=>{
    if(url!=="https://api.minimax.io/anthropic/v1/messages")throw Error("Unexpected request");
+   if(options.body.includes(secret)||options.headers.Authorization!=="Bearer "+secret)throw Error("Unexpected credential placement");
    const {model}=JSON.parse(options.body);
    appendFileSync("requests","x");
    while(!options.signal.aborted && !existsSync("deliver"))await delay(50);
@@ -112,13 +167,23 @@ try {
       ],
       {
         cwd: project,
-        env: { ...env, MINIMAX_API_KEY: "fixture-only" },
-        stdio: ["ignore", "ignore", "inherit"],
+        env: once
+          ? {
+              ...env,
+              COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: "env",
+              MINIMAX_API_KEY: syntheticKey,
+            }
+          : env,
+        stdio: ["ignore", "pipe", "pipe"],
       },
     );
+    for (const stream of [child.stdout, child.stderr])
+      stream.on("data", (chunk) => {
+        logs += chunk;
+      });
     exited = new Promise((resolve, reject) => {
       child.once("error", reject);
-      child.once("exit", resolve);
+      child.once("close", resolve);
     });
   }
   async function until(check) {
@@ -129,11 +194,14 @@ try {
     }
     throw Error("Timed out waiting for installed runner.");
   }
-  async function launch() {
+  async function task() {
     const { taskId } = await call("create_task", {
       title: "Synthetic addition",
       criteria: "Sum 4, 6 and 8.",
     });
+    return taskId;
+  }
+  async function launch(taskId) {
     const input = {
       taskId,
       requestId: randomUUID(),
@@ -143,12 +211,79 @@ try {
     await call("launch_worker", input);
     return input;
   }
-  const first = await launch();
-  assert.equal(control("status").queued, 1);
-  start();
-  await until(() => count() === 1);
+  const tasks = [await task(), await task()];
+  const operator = (action, args = [], input) =>
+    z
+      .object({
+        id: z.uuid(),
+        state: z.string(),
+        remaining: z.object({
+          requests: z.int(),
+          inputBytes: z.int(),
+          outputTokens: z.int(),
+        }),
+        unconfirmed: z.int(),
+      })
+      .parse(
+        JSON.parse(
+          execFileSync(process.execPath, [runner, action, reviewer, ...args], {
+            env,
+            cwd: project,
+            encoding: "utf8",
+            input: JSON.stringify(input),
+          }),
+        ),
+      );
+  await assert.rejects(launch(tasks[0]), /approval missing/);
+  assert.equal(count(), 0);
+  const grant = operator(
+    "approve",
+    [],
+    fixtureApproval(tasks, {
+      model: "minimax/MiniMax-M3.1-Flash",
+      efforts: ["medium"],
+      requests: 3,
+    }),
+  );
+  const first = await launch(tasks[0]);
   const check = (input) =>
     call("get_worker_status", { runId: input.requestId });
+  const queued = await check(first);
+  assert.equal(queued.state, "queued");
+  assert.equal(control("status").queued, 1);
+  // The selected store must fail closed even if the environment has a key.
+  const missing = spawnSync(
+    process.execPath,
+    ["--import", preload, runner, "start", reviewer, "--once"],
+    {
+      cwd: project,
+      env: { ...env, MINIMAX_API_KEY: syntheticKey },
+      encoding: "utf8",
+      timeout: 10000,
+    },
+  );
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Cannot load the MiniMax API key/);
+  assert(
+    !missing.stderr.includes(syntheticKey) &&
+      !missing.stdout.includes(syntheticKey),
+  );
+  assert.equal(control("status").queued, 1);
+  assert.deepEqual(await check(first), queued);
+  assert.deepEqual(operator("budget"), grant);
+  assert.equal(count(), 0);
+  console.log(
+    "Missing saved key left the job queued and all limits unchanged.",
+  );
+  writeFileSync(
+    join(data, "auth.json"),
+    JSON.stringify({
+      minimax: { type: "api", key: syntheticKey },
+    }),
+    { mode: 0o600 },
+  );
+  start();
+  await until(() => count() === 1);
   const before = await check(first);
   assert.equal(before.state, "busy");
   assert.equal(control("status").active, first.requestId);
@@ -176,7 +311,7 @@ try {
     done.closeReason,
   );
   const prior = count();
-  const second = await launch();
+  const second = await launch(tasks[1]);
   await until(() => count() > prior);
   assert.equal(control("stop").state, "stopping");
   await until(() => child.exitCode !== null);
@@ -192,7 +327,19 @@ try {
   assert.equal(count(), after);
   assert.deepEqual(await call("launch_worker", second), stopped);
   assert.equal((await check(first)).receipt.decision, "accept");
+  const budget = operator("budget");
+  assert.equal(budget.remaining.requests, 0);
+  assert.equal(budget.unconfirmed, 2);
+  assert.equal(operator("revoke", [grant.id]).state, "revoked");
+  assert.equal((await check(first)).receipt.decision, "accept");
   assert.equal(control("disable").enabled, false);
+  assert.equal(readFileSync(join(project, "checked-child"), "utf8"), "xx");
+  assert(logs.includes(build) && !logs.includes(syntheticKey));
+  for (const file of [board, `${board}-wal`])
+    if (existsSync(file)) assert(!readFileSync(file).includes(syntheticKey));
+  console.log(
+    "Two isolated child credentials. Three reservations, two unconfirmed. No key in request bodies, board or runner logs.",
+  );
   console.log(
     "Stopped before second receipt. Restart sent no duplicate. No real model traffic.",
   );
@@ -208,4 +355,5 @@ try {
   }
   await Promise.all(clients.map((c) => c.close()));
   rmSync(project, { force: true, recursive: true });
+  assert.equal(pinned(), originalPin);
 }

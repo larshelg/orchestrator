@@ -34,7 +34,7 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
-Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Schema 10 releases also include the foreground runner and scoped Worker server in `acp.mjs`. Update the allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. Update the allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
 **Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
 
@@ -42,7 +42,9 @@ See [the Desktop reload findings](docs/findings.md#pinned-releases-and-desktop-r
 
 The [App Server API](https://developers.openai.com/codex/app-server/) documents `config/mcpServer/reload` and thread-scoped `mcpServerStatus/list`. The local Desktop processes used stdio during the pilot and the CLI's default control socket was absent. The installer does not start a separate App Server or interrupt running chats.
 
-**Upgrading an existing board** — Stop dispatchers and other writers, back up SQLite and [rehearse on a copy](docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board) before the first connection. Schema 7 handles both development layouts of schema 6. Schema 8 adds optional Worker reasoning settings and leaves historical settings unknown. Even a status command using a newer CLI can migrate the database. Verify the new build ID and reconnect old sessions before writing. A schema 7 release cannot reopen schema 8 and changing the pin alone cannot downgrade the database.
+**Upgrading an existing board** — Stop dispatchers, runners and other writers before changing the pin. Save the current config and build ID, make a private SQLite backup that includes committed WAL changes and [rehearse on a separate copy](docs/reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery). Even a board status command using a newer CLI can migrate the database. Compare the records, reviewer views, inboxes, integrity and foreign keys before and after activation. Verify the new build ID and reconnect old sessions before writing.
+
+**Recovery** — Stage 6B cannot reopen a schema 11 board. Preserve any later writes before considering a restore. A rollback across incompatible schemas requires a compatible database and release together. Keep old WAL and shared memory files separate from the restored database. See [rollback constraints](docs/findings.md#what-survives-rollback).
 
 ## Run one project
 
@@ -194,11 +196,15 @@ The local verification command must be trusted. It runs as your local user. For 
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
 
-## Disposable local OpenCode pilot
+## Local OpenCode Workers
 
-**Development and isolated installations only.** The [Stage 6D candidate](docs/plans/stage-6d-opencode-release.md#6d2-ship-and-manage-the-runner) uses schema 10. Opening the candidate server on a schema 8 or 9 board can upgrade it. The installed Stage 6B release cannot reopen either newer schema. Keep rehearsals on disposable files until the backup, recovery and rollout checks pass. Recreate historical Stage 6C fixtures with `node dist/acp.js init`.
+The [Stage 6D release](docs/reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) supports opt-in OpenCode Workers on schema 11. Ordinary Codex assignments need no OpenCode setup. The upgrade leaves OpenCode disabled. Before using the [installed runner](#manage-an-installed-runner), verify the chat's build, confirm the board and reviewer, and obtain separate authorization for provider access and spending.
 
-The Stage 6C development pilot supports text assignments and scoped edits in disposable Git worktrees. The foreground runner uses the Apple Silicon Homebrew binary at `/opt/homebrew/bin/opencode`, its cached catalog at `~/.cache/opencode/models.json` and private loopback listeners. Tested with OpenCode 1.18.18. The installed Stage 6B release stays separate.
+The foreground runner uses the Apple Silicon Homebrew binary at `/opt/homebrew/bin/opencode`, its cached catalog at `~/.cache/opencode/models.json` and private loopback listeners. Tested with OpenCode 1.18.18. Supervise active work and [inspect uncertain outcomes](#recover-interrupted-work) before any retry.
+
+### Disposable local OpenCode pilot
+
+Use a separate board for scripted checks and development trials. The Stage 6C pilot supports text assignments and scoped edits in disposable Git worktrees. Recreate historical fixtures with `node dist/acp.js init`. Keep the pilot database and its reviewer IDs separate from the installed board.
 
 ### Replay without a provider account
 
@@ -208,23 +214,60 @@ Run `node scripts/acp-worktrees.mjs` to exercise two simultaneous OpenCode proce
 
 Run `node scripts/acp-mixed.mjs` to rehearse a Medium checkpoint, a reviewed High retry and verified integration with a simulated Codex peer. This uses real OpenCode processes and scripted provider responses. It checks both the candidate and the disposable source, then retires the worktrees.
 
-Run `node scripts/acp-installed.mjs` to install the candidate in a temporary project, start its packaged runner and exercise the scoped Worker server. A scripted provider holds one turn open during reviewer reconnect and another until cancellation. The test checks the receipt and restart, then removes the installation. This leaves your project pin alone.
+Run `node scripts/acp-installed.mjs` to install the candidate in a temporary project. It compares the pin and all three build IDs, checks the tool catalog and offline views, then starts the packaged runner and exercises the scoped Worker server. A scripted provider holds one turn open during reviewer reconnect and another until cancellation. The test checks the receipt and restart, removes the installation and confirms the original pin is unchanged.
 
 For the [mixed Desktop trial](docs/reports/stage-6c-opencode.md#mixed-local-trial), obtain authorization for the two Desktop chats and two Flash attempts before using `--live`. Supply `MINIMAX_API_KEY` privately only to `node scripts/acp-mixed.mjs --live`. The driver prints a temporary client path. Run `node <client> claim` in the Worker chat and `node <client> assign` in the reviewer chat. The Worker calls `submit` with its quoted JSON. The reviewer calls `wait`, checks the checkpoint and uses `retry` with a quoted reason naming the missing field. After a second `wait`, inspect the two current files and receipts, run `verify` and use `accept` with the verified digest only if satisfied. All actions use the same client. This same-user fixture has fixed tasks, a six-request cap per Flash attempt and a fifteen-minute timeout.
 
+### Choose a MiniMax credential source
+
+The foreground runner reads `MINIMAX_API_KEY` by default. Supply it privately to that process only. To reuse the local OpenCode login for an authorized assignment, select `opencode` when starting the runner. For example, after [setting up the installed runner](#manage-an-installed-runner) and obtaining provider approval, run
+
+```sh
+COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode pnpm run runner start "$REVIEWER_ID" --once
+```
+
+The same prefix works with `node dist/acp.js run "$CODEX_THREAD_ID" --once` in development. You can save the non-secret selector in a dedicated runner shell with `export COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode`. Use `unset COORDINATOR_MINIMAX_CREDENTIAL_SOURCE` to restore the default.
+
+The runner reads `~/.local/share/opencode/auth.json` once at startup and uses only `minimax.key` with `type` set to `api`. Keep the file private, owned by your account, and free of write access for other users. The runner rejects symlinks, missing or invalid entries and unknown sources. It never falls back to another source. Restart after rotating the key. Selecting a source grants no permission to send requests. The separate `--live` trial scripts still require their own environment key.
+
 ### Manage an installed runner
 
-Use these controls only in a project pinned to a runner-capable release. Set `COORDINATOR_DB` to the absolute path of an existing, disposable schema 10 board in both terminals. Use the registered reviewer's UUID for `REVIEWER_ID`. Submit assignments through the same project's pinned stdio server. Development assignments from `COORDINATOR_CANDIDATE=1` stay in their own queue.
+Use these controls only in a project pinned to a runner-capable release. Set `COORDINATOR_DB` in both operator terminals to the absolute path of the intended existing schema 11 board. Use a disposable board for tests. Use the registered reviewer's UUID for `REVIEWER_ID`. Check status before changing access and match the board, project, reviewer and build. Submit assignments through the same project's pinned stdio server. Development assignments from `COORDINATOR_CANDIDATE=1` stay in their own queue.
 
 | Operator command | Effect |
 | --- | --- |
 | `pnpm run runner status "$REVIEWER_ID"` | Show project, board, build, enablement, queued count, active run and OpenCode availability. |
 | `pnpm run runner enable "$REVIEWER_ID"` | Enable this reviewer on the chosen board. Provider use requires separate authorization. |
-| `pnpm run runner start "$REVIEWER_ID" --once` | Take at most one queued job in the foreground. Supply `MINIMAX_API_KEY` privately to this process only. Omit `--once` only for an authorized continuous run. |
+| `pnpm run runner approve "$REVIEWER_ID" < approval.json` | Issue a [provider approval](#approve-minimax-requests) after creating the tasks. Save the returned approval ID. |
+| `pnpm run runner budget "$REVIEWER_ID"` | Check the current approval, remaining limits and unconfirmed requests. Returns `null` when no approval exists. |
+| `pnpm run runner revoke "$REVIEWER_ID" "$APPROVAL_ID"` | Stop queued and active work tied to this approval. Inspect receipts before recovery. |
+| `pnpm run runner start "$REVIEWER_ID" --once` | Take at most one queued job in the foreground. Choose a [MiniMax credential source](#choose-a-minimax-credential-source). Omit `--once` only for an authorized continuous run. |
 | `pnpm run runner stop "$REVIEWER_ID"` | From a second terminal, request shutdown. Check status until stopped. Queued assignments remain available. |
 | `pnpm run runner disable "$REVIEWER_ID"` | Revoke the board grant and cancel queued sends as well as active work. |
 
 Only one installed runner can own a reviewer queue at a time. A changed pin causes the old runner to exit. An expired lease leaves uncertain work for inspection. Check the run, attempt and any saved receipt before [recovery](#recover-interrupted-work). Starting a runner again only delivers queued jobs for its own project and build. No login job is installed. Use the scripted rehearsal above for checks without provider access.
+
+### Approve MiniMax requests
+
+Only the local operator can issue an approval. Create the tasks first and inspect their data. Each approval covers one reviewer on one board and runner queue. Installed queues also require the same project and build. Keep keys out of policy files and the repository. The following example generates a ten-minute policy for two existing synthetic tasks. Replace the IDs, limits and model settings with the authorized scope before using it.
+
+```sh
+node -e 'console.log(JSON.stringify({
+  provider: "minimax", model: "minimax/MiniMax-M3.1-Flash",
+  efforts: ["medium", "high"], taskIds: [1, 2],
+  data: "text", followUps: false, expiresAt: Date.now() + 600000,
+  requests: 6, inputBytes: 1000000, outputTokens: 24576
+}))' | pnpm run runner approve "$REVIEWER_ID"
+```
+
+- Use `["none"]` with `minimax/MiniMax-M3`. For Flash, select an approved effort explicitly on the initial launch. A reviewed retry inherits its effort and consumes the same allowance. Delegated effort ranges still apply.
+- Text includes titles, criteria, attempt instructions, OpenCode context, tool definitions and exchanges. `followUps` permits additional reviewer messages when true. Only include approved text. The relay cannot recognize sensitive material pasted into a task.
+- For worktrees, replace `"text"` with an object such as `{"base":"0123456789abcdef0123456789abcdef01234567","paths":["alpha.mjs"]}`. Use the actual Git commit. The approval also captures the configured source root. Each launch can expose the contents of its assigned subset of these paths. Text assignments remain permitted.
+- `expiresAt` is Unix time in milliseconds. Revoke the current approval by ID before issuing another, even after expiry or exhaustion. A replacement never reauthorizes an old run. Disabling a reviewer revokes all their approvals on that board.
+- Every outbound request, including a tool continuation, reserves one request, the UTF-8 byte length of its JSON body and its requested maximum output capped at 4,096 tokens. The full reservation must fit. Unused output allowance stays spent. The limits survive restart and apply across all listed tasks and attempts. They do not bound the provider invoice or measure input tokens.
+- `get_worker_status` returns `provider.remaining`, `provider.state`, `provider.unconfirmed` and `providerDenial`. Unconfirmed means the runner has no record of a clean HTTP response ending. Even a confirmed response leaves billing unknown. Turn `tokens` are optional usage reported by the harness. On denial, check the reason and the original receipt. Ask the operator to review the scope or remaining allowance before a new attempt. Never replay an uncertain send automatically.
+
+Development uses `node dist/acp.js approve`, `budget` and `revoke` with the same arguments and an explicit disposable database. It uses a separate queue from installed launches.
 
 ### Retry a local Worker after review
 
@@ -248,7 +291,7 @@ Initialize a fresh ACP database with this build. Older text-only pilot fixtures 
 }
 ```
 
-For two authorized jobs, start two foreground runners with `--once` against the same reviewer queue. Each reserves a different attempt and provisions its own detached worktree. OpenCode runs in a separate empty directory. It can read assigned text and submit a single final patch through MCP. File contents can reach the provider. Keep secrets out of all trial data. The adapter gives no shell or general filesystem tools to the model.
+For two concurrent development jobs, start two development runners with `--once` against the same reviewer queue. Each development runner reserves a different attempt and provisions its own detached worktree. An installed runner processes its queue serially. OpenCode runs in a separate empty directory. It can read assigned text and submit a single final patch through MCP. File contents can reach the provider. Keep secrets out of all trial data. The adapter gives no shell or general filesystem tools to the model.
 
 When ready to report, the OpenCode Worker can include `report` with `summary` and `evidence` in `submit_changes`. A returned `messageId` confirms delivery. If submitting only the files, the Worker still needs to report separately. After an uncertain response, inspect both records before retrying.
 
@@ -256,7 +299,7 @@ Use `inspect_workspace` with `includeContents: true` to compare each sealed patc
 
 ### Run an authorized synthetic assignment
 
-Use a fresh shell in this project after building. The following commands create a private pilot database and a synthetic reviewer, then queue one job. The candidate flag selects the working build for these calls only.
+Use a fresh shell in this project after building. With operator authorization, the following commands create a private pilot database and a synthetic reviewer, approve two requests for ten minutes and queue one job. The candidate flag selects the working build for these calls only.
 
 ```sh
 export COORDINATOR_DB="$(node dist/acp.js init)"
@@ -265,12 +308,17 @@ export COORDINATOR_CANDIDATE=1
 node scripts/call.mjs register_session '{"label":"Pilot reviewer"}'
 node dist/acp.js enable "$CODEX_THREAD_ID"
 node scripts/call.mjs create_task '{"title":"Addition","criteria":"Sum 4, 6 and 8. Report the total and evidence."}'
+node -e 'console.log(JSON.stringify({
+  provider:"minimax", model:"minimax/MiniMax-M3", efforts:["none"], taskIds:[1],
+  data:"text", followUps:false, expiresAt:Date.now()+600000,
+  requests:2, inputBytes:500000, outputTokens:8192
+}))' | node dist/acp.js approve "$CODEX_THREAD_ID"
 run_id="$(node -p 'crypto.randomUUID()')"
 node scripts/call.mjs launch_worker "{\"taskId\":1,\"requestId\":\"$run_id\",\"model\":\"minimax/MiniMax-M3\"}"
 node scripts/call.mjs get_worker_status "{\"runId\":\"$run_id\"}"
 ```
 
-Use task 1 only on that fresh board. Save the returned run ID. To inspect from another shell, use the same project, database, reviewer ID and candidate flag. Supply `MINIMAX_API_KEY` privately to **only** the runner process through your secret manager. With provider authorization, run `node dist/acp.js run "$CODEX_THREAD_ID" --once` in that environment. The title, criteria, OpenCode context, follow-ups and tool exchanges can reach MiniMax and incur charges. Use synthetic data. The runner takes one queued job for this reviewer. Omit `--once` only when authorized to process subsequent jobs serially. Interrupt the foreground process with Ctrl+C.
+Use task 1 only on that fresh board. Save the returned run ID. To inspect from another shell, use the same project, database, reviewer ID and candidate flag. Choose a [MiniMax credential source](#choose-a-minimax-credential-source) for the foreground runner. With provider authorization, run `node dist/acp.js run "$CODEX_THREAD_ID" --once` in that environment. The title, criteria, OpenCode context, follow-ups and tool exchanges can reach MiniMax and incur charges. Use synthetic data. The runner takes one queued job for this reviewer. Omit `--once` only when authorized to process subsequent jobs serially. Interrupt the foreground process with Ctrl+C.
 
 | Reviewer tool | How to use it |
 | --- | --- |
@@ -279,7 +327,7 @@ Use task 1 only on that fresh board. Save the returned run ID. To inspect from a
 | `send_worker_message` | On an idle session with no pending turn or terminal report, pass `runId`, a new `requestId` UUID and `message`. Reuse that request ID and text on retry. Use normal inbox review for completed or failed work. |
 | `stop_worker` | Pass `runId` to revoke further reporting and request cancellation. Wait for shutdown and inspect any committed receipt. A stop leaves the task decision with the reviewer. |
 
-Only a trusted local operator should run `enable` or `disable`. These commands require an explicit absolute `COORDINATOR_DB`, an existing database matching the build's schema and a registered reviewer. Each grant persists for that reviewer on that database. Provider use requires separate authorization. No MCP tool can enable a reviewer.
+Only a trusted local operator should run `enable`, `disable`, `approve` or `revoke`. These commands require an explicit absolute `COORDINATOR_DB`, an existing database matching the build's schema and a registered reviewer. Each grant persists for that reviewer on that database. Provider use requires separate authorization. No MCP tool can enable a reviewer.
 
 Use `node dist/acp.js disable "$CODEX_THREAD_ID"` to revoke access. It cancels queued sends and requests shutdown of active runs. Inspect status and receipts before recovery. Revocation cannot recall a request already sent. Re-enabling a reviewer leaves stopped attempts stopped.
 

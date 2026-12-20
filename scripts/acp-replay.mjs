@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
-import { connect, response } from "./acp-fixture.mjs";
+import { connect, response, fixtureApproval } from "./acp-fixture.mjs";
 import { Store } from "../dist/store.js";
 import { models } from "../dist/acp-runs.js";
 import { openAcp } from "../dist/acp-worker.js";
@@ -86,11 +86,14 @@ async function until(fn) {
 }
 const controller = new AbortController();
 let running;
-async function launch() {
+async function task() {
   const { taskId } = await call("create_task", {
     title: "Scripted addition",
     criteria: "Sum 4, 6 and 8.",
   });
+  return taskId;
+}
+async function launch(taskId) {
   const input = {
     requestId: randomUUID(),
     taskId,
@@ -101,8 +104,8 @@ async function launch() {
   running = runOne(
     runs,
     reviewer,
-    (job, update, canSend) =>
-      openCode(job, update, { key: "fake", transport, canSend }),
+    (job, update, canSend, reserve) =>
+      openCode(job, update, { key: randomUUID(), transport, canSend, reserve }),
     controller.signal,
   );
   return { input, runId };
@@ -111,7 +114,17 @@ try {
   call = await connect(clients, path, reviewer);
   await call("register_session", { label: "Pilot reviewer" });
   runs.setEnabled(reviewer, true);
-  const { input, runId } = await launch();
+  const tasks = [await task(), await task(), await task()];
+  runs.approve(
+    reviewer,
+    fixtureApproval(tasks, {
+      model: models[1],
+      efforts: ["medium"],
+      followUps: true,
+      requests: 5,
+    }),
+  );
+  const { input, runId } = await launch(tasks[0]);
   await until(() => calls === 1);
   await clients[0].close();
   call = await connect(clients, path, reviewer);
@@ -142,6 +155,8 @@ try {
   assert.equal(done.sessionId, first.sessionId);
   assert.equal(done.turns.length, 2);
   assert.equal(calls, 3);
+  assert.equal(done.provider.remaining.requests, 2);
+  assert.equal(done.provider.unconfirmed, 0);
   const { messages } = await call("get_inbox");
   assert.equal(messages.length, 1);
   assert.equal(messages[0].body, "18");
@@ -177,7 +192,7 @@ try {
   } finally {
     reopened.db.db.close();
   }
-  const other = await launch();
+  const other = await launch(tasks[1]);
   await until(() => calls === 4);
   await call("stop_worker", { runId: other.runId });
   await running;
@@ -193,7 +208,7 @@ try {
   assert.equal(stopped.receipt, null);
   assert.equal(calls, 4);
   await call("cancel_task", { taskId: other.input.taskId });
-  const interrupted = await launch();
+  const interrupted = await launch(tasks[2]);
   await until(() => calls === 5);
   controller.abort();
   await running;
@@ -205,6 +220,7 @@ try {
   assert.deepEqual(await call("launch_worker", interrupted.input), last);
   assert.equal(runs.take(reviewer), undefined);
   assert.equal(calls, 5);
+  assert.equal(last.provider.state, "requests_exhausted");
   assert.equal(
     runs.db.one("SELECT count(*) n FROM events WHERE kind='accept'").n,
     1,

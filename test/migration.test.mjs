@@ -1,3 +1,7 @@
+import {
+  dropProviderBudgets,
+  fixtureApproval,
+} from "../scripts/acp-fixture.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DatabaseSync } from "node:sqlite";
@@ -28,7 +32,9 @@ test("simultaneous first opens retry SQLITE_BUSY only during WAL setup", (t) => 
   }
 });
 
-const dropLocalWorkers = `
+const dropLocalWorkers =
+  dropProviderBudgets +
+  `
 DROP TABLE acp_runners;
 DROP TRIGGER acp_scope;
 DROP TABLE acp_turns;
@@ -85,7 +91,7 @@ for (const early of [true, false]) {
     t.after(() => db.db.close());
     assert.deepEqual(db.board("lead"), before);
     assert.equal(db.one("SELECT manifest FROM workspaces").manifest, null);
-    assert.equal(db.one("PRAGMA user_version").user_version, 10);
+    assert.equal(db.one("PRAGMA user_version").user_version, 11);
     db.db.exec(
       "INSERT INTO integrations VALUES(2,'lead','[1]','digest','[]','fresh','identity',NULL,NULL,NULL)",
     );
@@ -145,7 +151,7 @@ test("schema 5 preserves an open assignment, a pending receipt and existing iden
   const reopened = new Store(file, () => 1000);
   t.after(() => reopened.db.close());
   assert.deepEqual(reopened.board("lead"), before);
-  assert.equal(reopened.one("pragma user_version").user_version, 10);
+  assert.equal(reopened.one("pragma user_version").user_version, 11);
   assert.deepEqual(reopened.all("pragma foreign_key_check"), []);
 });
 
@@ -217,7 +223,7 @@ test("schema 2 preserves direct assignments, reports and pairing across upgrade"
   legacy.close();
   const db = new Store(file);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 10);
+  assert.equal(db.one("PRAGMA user_version").user_version, 11);
   assert.equal(db.one("PRAGMA foreign_keys").foreign_keys, 1);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const after = db.board("lead");
@@ -254,7 +260,7 @@ test("schema 3 retains a delegated queue, then enforces new links after reconnec
   seed.db.close();
 
   const migrated = new Store(file);
-  assert.equal(migrated.one("PRAGMA user_version").user_version, 10);
+  assert.equal(migrated.one("PRAGMA user_version").user_version, 11);
   const after = migrated.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   migrated.setDependencies("team", next, [first]);
@@ -286,7 +292,7 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
   seed.db.exec(`${oldAttempts}PRAGMA user_version=4;`);
   seed.db.close();
   const upgraded = new Store(file);
-  assert.equal(upgraded.one("PRAGMA user_version").user_version, 10);
+  assert.equal(upgraded.one("PRAGMA user_version").user_version, 11);
   const after = upgraded.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   const { observedEventId } = upgraded.inspectAttempt("lead", attemptId);
@@ -341,7 +347,7 @@ test("schema 7 upgrades without inventing Worker settings or changing pending re
   seed.db.close();
   const db = new Store(path, () => 1000);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 10);
+  assert.equal(db.one("PRAGMA user_version").user_version, 11);
   assert.deepEqual(db.board("owner"), before);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   assert.equal(db.one("PRAGMA integrity_check").integrity_check, "ok");
@@ -354,7 +360,7 @@ test("schema 8 survives interrupted migration and reopens with unchanged Codex r
   const path = join(dir, "board.sqlite");
   const clock = () => 1000;
   const seed = new Store(path, clock);
-  assert.equal(seed.one("PRAGMA user_version").user_version, 10);
+  assert.equal(seed.one("PRAGMA user_version").user_version, 11);
   seed.register("lead", undefined, "Lead");
   const objective = seed.delegate(
     "lead",
@@ -447,10 +453,16 @@ test("schema 8 survives interrupted migration and reopens with unchanged Codex r
   for (let n = 0; n < 2; n++) {
     const db = new Store(path, clock);
     try {
-      assert.equal(db.one("PRAGMA user_version").user_version, 10);
+      assert.equal(db.one("PRAGMA user_version").user_version, 11);
       assert.deepEqual(rows(db.db), original);
       assert.deepEqual(views(db), expected);
-      for (const name of ["acp_reviewers", "acp_runs", "acp_turns"])
+      for (const name of [
+        "acp_reviewers",
+        "acp_runs",
+        "acp_turns",
+        "acp_approvals",
+        "acp_sends",
+      ])
         assert.deepEqual(db.all(`SELECT * FROM ${name}`), []);
       assert.equal(db.one("PRAGMA integrity_check").integrity_check, "ok");
       assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
@@ -461,5 +473,105 @@ test("schema 8 survives interrupted migration and reopens with unchanged Codex r
     } finally {
       db.db.close();
     }
+  }
+});
+
+test("schema 10 interrupted upgrade preserves a pending ACP receipt and leaves all old jobs unapproved", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coord-v10-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "board.sqlite");
+  const now = Date.now();
+  const db = new Store(path, () => now);
+  const owner = crypto.randomUUID();
+  db.register(owner, undefined, "Fixture");
+  const runs = openAcp(path);
+  runs.setEnabled(owner, true);
+  const tasks = ["First", "Second"].map(
+    (title) => db.create(owner, title, "Verify").taskId,
+  );
+  runs.approve(owner, fixtureApproval(tasks));
+  const [first, second] = tasks.map((taskId) =>
+    runs.launch(owner, {
+      requestId: crypto.randomUUID(),
+      model: "minimax/MiniMax-M3",
+      taskId,
+    }),
+  );
+  const job = runs.take(owner);
+  runs.db.claim(runs.identity(job, true), job.attemptId);
+  runs.ready(job, "test", job.model, "none");
+  const turn = runs.next(job);
+  const receipt = runs.db.finish(
+    runs.identity(job),
+    job.attemptId,
+    "completed",
+    "Answer",
+    "Evidence",
+  );
+  runs.end(job, turn.request, "end_turn", 7);
+  runs.close(job, "end_turn");
+  runs.db.db.close();
+  db.db.exec(`${dropProviderBudgets}PRAGMA user_version=10`);
+  const before = db.board(owner);
+  const inbox = db.inbox(owner);
+  db.db.close();
+  assert.throws(() => openAcp(path), /Upgrade the board/);
+  const crash = spawnSync(process.execPath, [
+    "--input-type=module",
+    "-e",
+    `
+    import {DatabaseSync} from "node:sqlite";
+    import {Store} from "./dist/store.js";
+    const exec=DatabaseSync.prototype.exec;
+    DatabaseSync.prototype.exec=function(sql){
+      const result=exec.call(this,sql);
+      if(sql.includes("CREATE TABLE acp_sends")&&this.isTransaction)process.exit(23);
+      return result;
+    };
+    new Store(process.argv[1]);
+  `,
+    path,
+  ]);
+  assert.equal(crash.status, 23);
+  const old = new DatabaseSync(path, { readOnly: true });
+  try {
+    assert.equal(old.prepare("PRAGMA user_version").get().user_version, 10);
+    assert.equal(
+      old
+        .prepare("SELECT name FROM sqlite_schema WHERE name='acp_approvals'")
+        .get(),
+      undefined,
+    );
+  } finally {
+    old.close();
+  }
+  for (let n = 0; n < 2; n++) {
+    const store = new Store(path, () => now);
+    try {
+      assert.equal(store.one("PRAGMA user_version").user_version, 11);
+      assert.deepEqual(store.board(owner), before);
+      assert.deepEqual(store.inbox(owner), inbox);
+      assert.equal(store.one("PRAGMA integrity_check").integrity_check, "ok");
+      assert.deepEqual(store.all("PRAGMA foreign_key_check"), []);
+      assert.deepEqual(store.all("SELECT * FROM acp_approvals"), []);
+    } finally {
+      store.db.close();
+    }
+  }
+  const reopened = openAcp(path);
+  try {
+    assert.equal(
+      reopened.status(owner, first.runId).receipt.messageId,
+      receipt.messageId,
+    );
+    assert.equal(reopened.status(owner, second.runId).state, "queued");
+    assert.equal(reopened.take(owner), undefined);
+    assert.equal(
+      reopened.status(owner, second.runId).providerDenial,
+      "missing",
+    );
+    assert.deepEqual(reopened.db.all("SELECT * FROM acp_sends"), []);
+  } finally {
+    reopened.db.db.close();
   }
 });

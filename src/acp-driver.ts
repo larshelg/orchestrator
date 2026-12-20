@@ -1,4 +1,5 @@
 import type { AcpRuns, Job } from "./acp-runs.js";
+import type { Charge } from "./acp-provider.js";
 import type { Effort } from "./reasoning.js";
 import { setTimeout as delay } from "node:timers/promises";
 
@@ -12,7 +13,8 @@ export type Agent = {
 type Factory = (
   job: Job,
   activity: (kind: string) => void,
-  canSend: () => boolean,
+  canSend: () => string | false,
+  reserve: (turn: string, charge: Charge) => () => void,
 ) => Promise<Agent>;
 
 // An independent foreground process owns one agent through all its turns.
@@ -30,6 +32,7 @@ export async function runOne(
   let agent: Agent | undefined;
   let reason = "startup_failed";
   let expired = false;
+  let currentTurn: string | false = false;
   let interrupted = "runner_interrupted";
   let deadline = Date.now() + 30000;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -73,7 +76,8 @@ export async function runOne(
     agent = await create(
       job,
       (kind) => runs.activity(job, kind),
-      () => runs.canSend(job),
+      () => !expired && runs.canSend(job) && currentTurn,
+      (turn, charge) => runs.reserve(job, turn, charge),
     );
     if (expired) return true;
     const settings = await agent.start();
@@ -88,7 +92,9 @@ export async function runOne(
         continue;
       }
       deadline = Date.now() + 180000;
+      currentTurn = turn.request;
       const result = await agent.prompt(turn.text);
+      currentTurn = false;
       if (!runs.end(job, turn.request, result.reason, result.tokens)) {
         reason = result.reason;
         break;
@@ -99,6 +105,7 @@ export async function runOne(
     // The child and provider may include private context in error messages.
     // Preserve the receipt and only a bounded failure category.
   } finally {
+    currentTurn = false;
     clearInterval(pulse);
     signal.removeEventListener("abort", abort);
     clearTimeout(timeout);

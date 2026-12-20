@@ -4,35 +4,51 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6D.3 · Ready for a design briefing**
+**20 December 2026 · Stage 6D complete · Installed and verified in Desktop**
 
-**Goal and scope.** Give an operator control over which local OpenCode requests can reach MiniMax and how much they can spend. The [roadmap](roadmap.md) places this work before Stage 7. Stage 6D is in progress. All three [6D.3 checks](plans/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending) remain open. Implementation has not started.
+**Goal and scope.** The requested [6D.6 rollout](reports/stage-6d-opencode-release.md#6d6-upgrade-and-verify-the-live-release) passed after the user restarted Desktop. The [Stage 6D report](reports/stage-6d-opencode-release.md) contains the completed checklist. No further activation or migration is needed.
 
-**Baseline.** Revision `95555dc` on `main` contains 6D.1, 6D.2 and the plan. The commit containing this entry adds the handoff protocol. At preparation, the local tracking ref `origin/main` was still `ca590da`, which predates both commits. Verify that the receiving checkout contains both the baseline and the protocol. The candidate is `a9fd19ef7182`, schema 10. The installed Stage 6B pin is `bb66a531225e`, schema 8. Keep the candidate off the live board.
+**Baseline.** The project pin is `b5c1b8a83d25`, schema 11. The rollout used `main` at `29a9315` plus the changes for 6D.3–6D.6. These include the [approval code](../src/acp-provider.ts), [credential loader](../src/minimax-credentials.ts), [reviewer guide](../.agents/skills/coordinator-orchestrate/references/choose-worker.md), [installed rehearsal](../scripts/acp-installed.mjs) and [tests](../test/worker-choice.test.mjs). The local project config, release and database are outside version control.
 
-**Evidence.** The [isolated runner rehearsal](plans/stage-6d-opencode-release.md#installed-runner-rehearsal) passed 98 tests and four scripted replays. Real OpenCode ran with scripted provider responses and a simulated reviewer. [Restart and cancellation](plans/stage-6d-opencode-release.md#runner-recovery) preserved receipts and prevented duplicate delivery. These checks did not verify a cumulative budget or provider billing.
+**Evidence.** [Production checks](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) preserved 77 records, four reviewer views and four inboxes. Four blocked attempts stayed open. All four reviewers had OpenCode disabled and no approvals. The rollout build passed 113 tests. After the restart, native `get_server_info` in this Director chat returned `b5c1b8a83d25` for all three IDs with `reloadRequired: false`. The 35 native tools matched the reviewed catalog. A fresh `pnpm run verify` passed for the pin, all 35 tools and both offline views.
 
-**Decisions and open questions.** We separated reviewer enablement from provider authorization because board access alone cannot define permitted data or spend. The [runner](../src/acp.ts) holds the provider key and the [relay](../src/opencode.ts) supplies a temporary local token to OpenCode. Its 4,096-token output limit applies per request. The six-request caps in the [mixed](../scripts/acp-mixed.mjs) and [worktree](../scripts/acp-worktrees.mjs) trials belong to those fixtures. Decide how to count concurrent and uncertain sends, handle unknown usage and distinguish estimates from actual billing. The [dedicated development Coordinator](future-work/development-instance.md) remains an unscheduled proposal. The Director can work independently.
+**Recovery.** The [private backup and restore rehearsal](reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery) cover the schema 8 snapshot, pin and config in `~/.local/share/coordinator/2204f91f75eb5874/board.sqlite.stage6d-TEeHYd/`. Stage 6B cannot open schema 11. Before any restore, stop writers, back up the newer data and reconcile intervening writes. Preserve later work and prefer a compatible fix. Never roll back the pin alone.
 
-**In flight.** No outstanding trial Workers, sends or cleanup are recorded for 6D.2. The temporary installation, processes and boards were removed. If new activity appears, reconcile [receipts and shutdown](findings.md#worker-completion-and-harness-shutdown) before replaying anything.
+**Decisions and limits.** The [live trial](reports/stage-6d-opencode-release.md#verified-live-integration) used `303cd9fdb51f` and needed two supervised timeout recoveries. Their cause remains unknown. [Credential loading](reports/stage-6d-opencode-release.md#minimax-credential-integration) on this release was verified only with synthetic keys. No paid work, reviewer enablement, service startup, new chats, messages, commits or pushes are authorized by this handoff.
 
-**Authority.** The current handoff prepares a briefing. Earlier approvals for paid calls, credentials and Desktop chats covered completed trials. Use the [isolation guide](../.agents/skills/coordinator-director/references/experiment-guidelines.md#run-isolated-rehearsals) for subsequent authorized testing with synthetic data and scripted responses. No live requests, production migration or activation are included.
+**In flight.** No rollout process, trial or cleanup is pending. No dispatcher or runner was started. Other chats should [verify their own connection](findings.md#pinned-releases-and-desktop-reloads) before using the board.
 
-**Next action.** Trace [`canSend`](../src/acp-runs.ts) through the relay and propose where approval and budget checks should occur before any provider call. Explain the trade-offs before implementation. Once requested, start by proving that missing, expired or revoked approval causes zero sends. Race two sends for one remaining allowance and check that a restart cannot spend it again. Run `pnpm check` and affected [scripted replays](../.agents/skills/coordinator-director/references/experiment-guidelines.md#pick-a-scripted-replay) before recording results in the plan.
+**Next action.** The next [roadmap](roadmap.md) proposal is [Stage 7A](plans/stage-7-skill-governance.md#7a--test-recommendations-before-enabling-installation), testing skill recommendations before installation. Await the user's decision before starting it.
 
 ### Prompt for the next Director
 
-> Act as the Director using `$coordinator-director`. Read `docs/director-handoff.md` and the linked Stage 6D plan. Verify the checkout and any outstanding work. Brief me on 6D.3 and recommend how to enforce provider approval and spending limits before implementing anything. Keep the live board and release unchanged.
+> Act as the Director. Read the current handoff and brief me on the scope and pass conditions for the proposed Stage 7A. Leave the installed release and production board unchanged.
 
 ## Verified development baseline
 
+**Stage 6D complete · 20 December 2026**
+
+The [production upgrade and native verification](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) passed on `b5c1b8a83d25`, schema 11. OpenCode requires separate reviewer enablement and provider approval.
+
+**Stage 6D.5 passed after two supervised recoveries · 20 December 2026**
+
+The [independent installed trial](reports/stage-6d-opencode-release.md#verified-live-integration) verified and applied the combined result on the disposable source using build `303cd9fdb51f`. Production remains on Stage 6B.
+
+**Stage 6D.4 passed in development · 20 December 2026**
+
+The [reviewer scenarios](reports/stage-6d-opencode-release.md#worker-choice-rehearsal) passed on `303cd9fdb51f` with 110 tests. The independent installed mixed-team trial remains open.
+
+**Stage 6D.3 passed on disposable boards · 20 December 2026**
+
+The [provider rehearsal](reports/stage-6d-opencode-release.md#provider-approval-and-credential-isolation) passed on `303cd9fdb51f` with schema 11. Concurrent reservations and restart recovery passed with scripted traffic. The Stage 6B pin stays on schema 8.
+
 **Stage 6D.2 passed in an isolated installation · 20 December 2026**
 
-The [packaged runner rehearsal](plans/stage-6d-opencode-release.md#installed-runner-rehearsal) passed on `a9fd19ef7182` with 98 tests and four scripted OpenCode replays. Schema 10 records a runner lease per reviewer and scopes installed jobs to the project and build. [Foreground controls](../README.md#manage-an-installed-runner) require an explicit existing board. Production remains on Stage 6B, schema 8. Keep the candidate on disposable data.
+The [packaged runner rehearsal](reports/stage-6d-opencode-release.md#installed-runner-rehearsal) passed on `a9fd19ef7182` with 98 tests and four scripted OpenCode replays. Schema 10 records a runner lease per reviewer and scopes installed jobs to the project and build. [Foreground controls](../README.md#manage-an-installed-runner) require an explicit existing board. Production remains on Stage 6B, schema 8. Keep the candidate on disposable data.
 
 **Stage 6D.1 passed in development · 20 December 2026**
 
-[Schema 9 and reviewer opt-in](plans/stage-6d-opencode-release.md#schema-9-rehearsal) passed on working build `f4e7ccb7d027` with 93 tests and three scripted OpenCode replays. The Stage 6B pin remains at `bb66a531225e` on schema 8. Keep new builds on disposable boards. Stage 6B cannot reopen a migrated board.
+[Schema 9 and reviewer opt-in](reports/stage-6d-opencode-release.md#schema-9-rehearsal) passed on working build `f4e7ccb7d027` with 93 tests and three scripted OpenCode replays. The Stage 6B pin remains at `bb66a531225e` on schema 8. Keep new builds on disposable boards. Stage 6B cannot reopen a migrated board.
 
 **Stage 6C complete in development · 20 December 2026**
 

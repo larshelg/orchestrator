@@ -103,7 +103,7 @@ export const app = new Skybridge({
         {
           name: "launch_worker",
           description:
-            "Requires operator enablement for this reviewer on this board. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
+            "Requires operator enablement and unexpired provider approval for this task, data, model and effort. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
           inputSchema: {
             taskId: id,
             requestId: z.uuid(),
@@ -129,7 +129,7 @@ export const app = new Skybridge({
         {
           name: "get_worker_status",
           description:
-            "Assigned reviewer only. Inspect an ACP run, turns and committed receipt. Interrupted means the lease expired. Verify shutdown and effects separately before recovery.",
+            "Assigned reviewer only. Inspect an ACP run, turns, providerDenial, remaining provider limits and committed receipt. Ask the operator about blocked sends. Interrupted means the lease expired. Verify shutdown and effects separately before recovery.",
           inputSchema: { runId: z.uuid() },
           annotations: read,
         },
@@ -140,7 +140,7 @@ export const app = new Skybridge({
         {
           name: "send_worker_message",
           description:
-            "Queue one authorized MiniMax follow-up on an idle local ACP run without a terminal report. Use a new requestId per message and reuse it on retry.",
+            "Queue one MiniMax follow-up within the original approval and remaining budget on an idle local ACP run without a terminal report. Use a new requestId per message and reuse it on retry.",
           inputSchema: { runId: z.uuid(), requestId: z.uuid(), message: text },
           annotations: { ...write, openWorldHint: true, idempotentHint: true },
         },

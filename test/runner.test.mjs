@@ -1,3 +1,7 @@
+import {
+  fixtureApproval,
+  dropProviderBudgets,
+} from "../scripts/acp-fixture.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID, createHash } from "node:crypto";
@@ -93,8 +97,12 @@ function fixture(t) {
   const a = connect();
   a.db.register(reviewer, undefined, "Test");
   a.setEnabled(reviewer, true);
+  const ids = [1, 2].map(
+    () => a.db.create(reviewer, "Sum", "Return total").taskId,
+  );
+  a.approve(reviewer, fixtureApproval(ids));
   const input = () => ({
-    ...a.db.create(reviewer, "Sum", "Return total"),
+    taskId: ids.shift(),
     model: models[0],
     requestId: randomUUID(),
   });
@@ -121,7 +129,19 @@ test("only the correct board, reviewer, project and build can take or stop insta
   const second = randomUUID();
   a.db.register(second, undefined, "Other");
   a.setEnabled(second, true);
-  const scheduled = a.launch(reviewer, input());
+  const request = input();
+  for (const candidate of [other, elsewhere, new AcpRuns(a.db)]) {
+    assert.equal(candidate.providerStatus(reviewer), null);
+    assert.throws(
+      () => candidate.launch(reviewer, request),
+      /approval missing/,
+    );
+    assert.throws(
+      () => candidate.revoke(reviewer, a.providerStatus(reviewer).id),
+      /Unknown/,
+    );
+  }
+  const scheduled = a.launch(reviewer, request);
   assert.equal(new AcpRuns(a.db).take(reviewer), undefined);
   assert.throws(() => wrongBoard.startRunner(reviewer), /role/);
   for (const x of [other, elsewhere]) {
@@ -169,9 +189,16 @@ test("expiry after delivery fences the old runner and preserves the uncertain at
   assert.equal(a.next(job).request, request.requestId);
   assert(a.renew(job));
   assert(a.canSend(job));
+  const charge = { effort: "none", inputBytes: 200, outputTokens: 15 };
+  assert.throws(
+    () => connect().reserve(job, request.requestId, charge),
+    /Inactive runner/,
+  );
+  a.reserve(job, request.requestId, charge);
   advance();
   const b = connect();
   assert.equal(b.runnerStatus(reviewer).state, "expired");
+  assert.equal(b.providerStatus(reviewer).unconfirmed, 1);
   b.startRunner(reviewer);
   assert.equal(b.take(reviewer), undefined);
   assert.equal(a.renew(job), false);
@@ -202,23 +229,27 @@ test("schema 9 queues survive migration without silently assigning them to an in
   old.register(owner, undefined, "Reviewer");
   legacy.setEnabled(owner, true);
   const { taskId } = old.create(owner, "Test", "Read");
+  legacy.approve(owner, fixtureApproval([taskId]));
   const run = legacy.launch(owner, {
     taskId,
     model: models[0],
     requestId: randomUUID(),
   });
   old.db.exec(
-    "DROP TABLE acp_runners; ALTER TABLE acp_runs DROP COLUMN project; ALTER TABLE acp_runs DROP COLUMN build; PRAGMA user_version=9;",
+    dropProviderBudgets +
+      "DROP TABLE acp_runners; ALTER TABLE acp_runs DROP COLUMN project; ALTER TABLE acp_runs DROP COLUMN build; PRAGMA user_version=9;",
   );
   old.db.close();
   const db = new Store(path);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 10);
+  assert.equal(db.one("PRAGMA user_version").user_version, 11);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const managed = new AcpRuns(db, { project, build: "111111111111" });
   managed.startRunner(owner);
   assert.equal(managed.take(owner), undefined);
   const dev = new AcpRuns(db);
-  assert.deepEqual(dev.status(owner, run.runId), run);
-  assert.equal(dev.take(owner).runId, run.runId);
+  assert.deepEqual(dev.status(owner, run.runId), { ...run, provider: null });
+  dev.approve(owner, fixtureApproval([taskId]));
+  assert.equal(dev.take(owner), undefined);
+  assert.equal(dev.status(owner, run.runId).providerDenial, "missing");
 });

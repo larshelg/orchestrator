@@ -5,11 +5,14 @@ import { isAbsolute, join } from "node:path";
 import { Store } from "./store.js";
 import { validatePaths } from "./workspace-files.js";
 import { efforts, type Effort } from "./reasoning.js";
-
-export const models = [
-  "minimax/MiniMax-M3",
-  "minimax/MiniMax-M3.1-Flash",
-] as const;
+import {
+  Approvals,
+  outsideScope,
+  models,
+  requireProfile,
+  type Charge,
+} from "./acp-provider.js";
+export { models, requireProfile };
 type Model = (typeof models)[number];
 type Scope = { base: string; paths: string[] };
 type Launch = {
@@ -27,6 +30,8 @@ type Run = {
   attempt: number;
   model: Model;
   plan: string | null;
+  approval: string | null;
+  provider_error: string | null;
   state:
     | "queued"
     | "starting"
@@ -81,17 +86,6 @@ export function initAcp() {
   db.db.close();
   return path;
 }
-export function requireProfile(model: Model, effort?: Effort | null) {
-  if (
-    !models.includes(model) ||
-    (effort &&
-      !(model === models[0]
-        ? effort === "none"
-        : ["low", "medium", "high", "xhigh", "max"].includes(effort)))
-  )
-    throw Error("Unsupported MiniMax model or reasoning level.");
-}
-
 function scope(r: Run): Scope | undefined {
   if (!r.plan) return;
   const { base, paths }: Scope = JSON.parse(r.plan);
@@ -103,7 +97,10 @@ export class AcpRuns {
   constructor(
     readonly db: Store,
     readonly scope?: RunScope,
-  ) {}
+  ) {
+    this.approvals = new Approvals(db, scope);
+  }
+  private readonly approvals: Approvals;
   private runnerToken?: string;
   private runner(actor: string) {
     if (!this.scope)
@@ -141,6 +138,7 @@ export class AcpRuns {
       reviewer: actor,
       ...this.scope,
       enabled,
+      provider: this.approvals.get(actor),
       queued,
       state,
       active: state === "different_scope" ? null : (row?.active ?? null),
@@ -224,10 +222,51 @@ export class AcpRuns {
           "UPDATE acp_runners SET stopping=1 WHERE reviewer=?",
           actor,
         );
+        this.db.run(
+          "UPDATE acp_approvals SET revoked=? WHERE reviewer=? AND revoked IS NULL",
+          this.db.now(),
+          actor,
+        );
         this.db.run("DELETE FROM acp_reviewers WHERE reviewer=?", actor);
       }
       return { reviewer: actor, enabled };
     });
+  }
+  approve(actor: string, input: unknown) {
+    return this.db.transaction(() => {
+      this.requireEnabled(actor);
+      return this.approvals.create(actor, input);
+    });
+  }
+  providerStatus(actor: string) {
+    this.db.reviewer(actor);
+    return this.approvals.get(actor);
+  }
+  revoke(actor: string, id: string) {
+    return this.db.transaction(() => {
+      this.db.reviewer(actor);
+      if (!this.approvals.get(actor, id))
+        throw Error("Unknown provider approval for this queue.");
+      this.db.run(
+        "UPDATE acp_approvals SET revoked=? WHERE id=? AND revoked IS NULL",
+        this.db.now(),
+        id,
+      );
+      for (const row of this.db.all<{ id: string }>(
+        "SELECT id FROM acp_runs WHERE approval=? AND (state='queued' OR lease IS NOT NULL)",
+        id,
+      ))
+        this.deny(actor, row.id, "revoked");
+      return this.approvals.get(actor, id);
+    });
+  }
+  private deny(actor: string, id: string, reason: string) {
+    this.db.run(
+      "UPDATE acp_runs SET provider_error=coalesce(provider_error,?) WHERE id=?",
+      reason,
+      id,
+    );
+    this.stopInTransaction(actor, id);
   }
   private requireEnabled(actor: string) {
     this.db.reviewer(actor);
@@ -271,6 +310,7 @@ export class AcpRuns {
       "SELECT request AS requestId,started,reason,tokens FROM acp_turns WHERE run=? ORDER BY rowid",
       r.id,
     );
+    const grant = this.approvals.get(r.reviewer, r.approval);
     return {
       runId: r.id,
       taskId: r.task_id,
@@ -287,6 +327,15 @@ export class AcpRuns {
       observedEffort: r.observed_effort,
       lastActivity: r.activity,
       closeReason: r.closed_reason,
+      providerDenial: r.provider_error,
+      provider: grant && {
+        id: grant.id,
+        state: grant.state,
+        expiresAt: grant.rules.expiresAt,
+        followUps: grant.rules.followUps,
+        remaining: grant.remaining,
+        unconfirmed: grant.unconfirmed,
+      },
       updatedAt: r.updated,
       turns,
       receipt: receipt ?? null,
@@ -355,9 +404,16 @@ export class AcpRuns {
         effort,
       );
       requireProfile(model, assignment.effort);
+      const approval = this.approvals.authorize(
+        actor,
+        taskId,
+        model,
+        assignment.effort,
+        plan,
+      );
       this.db.run("UPDATE sessions SET pairing_hash=NULL WHERE id=?", worker);
       this.db.run(
-        "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated,project,build) VALUES(?,?,?,?,?,?,'queued',?,?,?)",
+        "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated,project,build,approval) VALUES(?,?,?,?,?,?,'queued',?,?,?,?)",
         id,
         actor,
         worker,
@@ -367,6 +423,7 @@ export class AcpRuns {
         this.db.now(),
         this.scope?.project ?? null,
         this.scope?.build ?? null,
+        approval,
       );
       this.db.run(
         "INSERT INTO acp_turns(request,run,fingerprint,body) VALUES(?,?,?,?)",
@@ -397,6 +454,11 @@ export class AcpRuns {
       )
         throw Error(
           "Expected a live idle Worker without a pending turn or terminal report.",
+        );
+      const approval = this.approvals.get(actor, r.approval);
+      if (approval?.state !== "active" || !approval.rules.followUps)
+        throw Error(
+          `MiniMax follow-up denied. Check provider approval and budget (${approval?.state ?? "missing"}).`,
         );
       this.db.run(
         "INSERT INTO acp_turns(request,run,fingerprint,body) VALUES(?,?,?,?)",
@@ -447,6 +509,11 @@ export class AcpRuns {
       );
       if (!next) return;
       const r = this.read(next.id);
+      const grant = this.approvals.get(actor, r.approval);
+      if (grant?.state !== "active") {
+        this.deny(actor, r.id, grant?.state ?? "missing");
+        return;
+      }
       if (!r.current || r.outcome || r.taskState !== "assigned")
         throw Error("Inactive ACP assignment.");
       if (
@@ -611,6 +678,78 @@ export class AcpRuns {
         this.db.now(),
       ),
     );
+  }
+  // Commit the full allowance before handing bytes to the transport. The
+  // returned callback records a clean response, never a refund or a retry.
+  reserve(job: Job, turn: string, charge: Charge) {
+    const reservation = this.db.transaction(() => {
+      const r = this.held(job);
+      if (
+        !this.canSend(job) ||
+        !r.current ||
+        r.model !== job.model ||
+        !this.db.one(
+          "SELECT 1 FROM acp_turns WHERE run=? AND request=? AND started IS NOT NULL AND reason IS NULL",
+          r.id,
+          turn,
+        )
+      )
+        throw Error("Inactive provider turn.");
+      if (this.scope) {
+        const runner = this.runner(r.reviewer);
+        if (
+          !runner ||
+          runner.token !== this.runnerToken ||
+          runner.active !== r.id ||
+          runner.stopping ||
+          runner.expires <= this.db.now() ||
+          runner.project !== this.scope.project ||
+          runner.build !== this.scope.build
+        )
+          throw Error("Inactive runner.");
+      }
+      const grant = this.approvals.get(r.reviewer, r.approval);
+      let reason: string | undefined;
+      if (grant?.state !== "active") reason = grant?.state ?? "missing";
+      else if (
+        r.observed_model !== r.model ||
+        charge.effort !== r.observed_effort ||
+        outsideScope(
+          grant.rules,
+          r.task_id,
+          r.model,
+          r.observed_effort,
+          r.plan,
+        ) ||
+        (turn !== r.id && !grant.rules.followUps)
+      )
+        reason = "outside_approval";
+      else if (charge.inputBytes > grant.remaining.inputBytes)
+        reason = "input_bytes_insufficient";
+      else if (charge.outputTokens > grant.remaining.outputTokens)
+        reason = "output_tokens_insufficient";
+      if (reason) {
+        this.deny(r.reviewer, r.id, reason);
+        return;
+      }
+      return this.db.run(
+        "INSERT INTO acp_sends(approval,turn,reserved,input_bytes,output_tokens) VALUES(?,?,?,?,?)",
+        r.approval,
+        turn,
+        this.db.now(),
+        charge.inputBytes,
+        charge.outputTokens,
+      ).lastInsertRowid;
+    });
+    if (reservation === undefined)
+      throw Error("Provider request denied. Check Worker status.");
+    return () => {
+      this.db.run(
+        "UPDATE acp_sends SET responded=? WHERE id=? AND responded IS NULL",
+        this.db.now(),
+        reservation,
+      );
+    };
   }
   // A committed terminal report can precede the final ACP response. Once the
   // grace period expires, release the runner even if that response never comes.

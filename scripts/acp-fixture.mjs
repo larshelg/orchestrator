@@ -77,3 +77,28 @@ export function response(n, model, tool) {
     headers: { "content-type": "text/event-stream" },
   });
 }
+
+// Only for the synthetic tasks created by these rehearsals.
+export function fixtureApproval(taskIds, options = {}) {
+  return {
+    provider: "minimax",
+    model: "minimax/MiniMax-M3",
+    efforts: ["none"],
+    taskIds,
+    data: "text",
+    followUps: false,
+    expiresAt: Date.now() + 900000,
+    requests: 12,
+    outputTokens: 12 * 4096,
+    inputBytes: 6000000,
+    ...options,
+  };
+}
+
+export const dropProviderBudgets = `
+DROP VIEW acp_balances;
+DROP TABLE acp_sends;
+ALTER TABLE acp_runs DROP COLUMN approval;
+ALTER TABLE acp_runs DROP COLUMN provider_error;
+DROP TABLE acp_approvals;
+`;

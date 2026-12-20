@@ -18,7 +18,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 10;
+export const schemaVersion = 11;
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -344,6 +344,45 @@ const managedRunners = `
  );
 `;
 
+// A migrated run has no provider authority. Never attach the next grant to it.
+const providerBudgets = `
+ CREATE TABLE acp_approvals (
+   id TEXT PRIMARY KEY NOT NULL, reviewer TEXT NOT NULL REFERENCES sessions(id),
+   project TEXT, build TEXT, policy TEXT NOT NULL CHECK(json_valid(policy)),
+   created INTEGER NOT NULL, revoked INTEGER,
+   CHECK((project IS NULL)=(build IS NULL)));
+ CREATE UNIQUE INDEX one_provider_approval
+   ON acp_approvals(reviewer,ifnull(project,''),ifnull(build,'')) WHERE revoked IS NULL;
+ ALTER TABLE acp_runs ADD COLUMN approval TEXT REFERENCES acp_approvals(id);
+ ALTER TABLE acp_runs ADD COLUMN provider_error TEXT;
+ CREATE TABLE acp_sends (
+   id INTEGER PRIMARY KEY, approval TEXT NOT NULL REFERENCES acp_approvals(id),
+   turn TEXT NOT NULL REFERENCES acp_turns(request), reserved INTEGER NOT NULL,
+   input_bytes INTEGER NOT NULL CHECK(input_bytes>0),
+   output_tokens INTEGER NOT NULL CHECK(output_tokens BETWEEN 1 AND 4096),
+   responded INTEGER
+ ) STRICT;
+ CREATE INDEX approval_sends ON acp_sends(approval);
+ CREATE VIEW acp_balances AS
+ SELECT a.*,
+   json_extract(policy,'$.requests')-count(s.id) AS requests,
+   json_extract(policy,'$.inputBytes')-coalesce(sum(s.input_bytes),0) AS inputBytes,
+   json_extract(policy,'$.outputTokens')-coalesce(sum(s.output_tokens),0) AS outputTokens,
+   count(s.id)-count(s.responded) AS unconfirmed
+ FROM acp_approvals a LEFT JOIN acp_sends s ON s.approval=a.id GROUP BY a.id;
+ CREATE TRIGGER acp_authorized_send BEFORE INSERT ON acp_sends
+ WHEN NOT EXISTS (
+   SELECT 1 FROM acp_balances b JOIN acp_runs r ON r.approval=b.id
+   JOIN acp_turns t ON t.run=r.id JOIN acp_reviewers v ON v.reviewer=r.reviewer
+   WHERE b.id=NEW.approval AND b.reviewer=r.reviewer
+     AND b.project IS r.project AND b.build IS r.build AND b.revoked IS NULL
+     AND json_extract(b.policy,'$.expiresAt')>NEW.reserved
+     AND t.request=NEW.turn AND t.started IS NOT NULL AND t.reason IS NULL
+     AND r.state='busy' AND r.expires>NEW.reserved
+     AND b.requests>=1 AND b.inputBytes>=NEW.input_bytes AND b.outputTokens>=NEW.output_tokens)
+ BEGIN SELECT RAISE(ABORT,'Unauthorized MiniMax reservation.'); END;
+`;
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -438,7 +477,8 @@ export class Database {
             );
           this.db.exec(localWorkers);
         }
-        this.db.exec(managedRunners);
+        if (user_version < 10) this.db.exec(managedRunners);
+        this.db.exec(providerBudgets);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);

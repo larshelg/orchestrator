@@ -1,3 +1,4 @@
+import { fixtureApproval } from "../scripts/acp-fixture.mjs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID } from "node:crypto";
@@ -17,7 +18,7 @@ import { AcpRuns, initAcp, models } from "../dist/acp-runs.js";
 import { openAcp } from "../dist/acp-worker.js";
 import { runOne } from "../dist/acp-driver.js";
 
-function setup(t, withRoot = false) {
+function setup(t, { withRoot = false, flash = false } = {}) {
   const file = initAcp();
   let now = Date.now();
   const root = join(dirname(file), "repo");
@@ -31,6 +32,15 @@ function setup(t, withRoot = false) {
   db.register(owner, undefined, "Test");
   runs.setEnabled(owner, true);
   const { taskId } = db.create(owner, "Find even values", "Count once");
+  const second = db.create(owner, "Another", "Check").taskId;
+  if (!withRoot)
+    runs.approve(
+      owner,
+      fixtureApproval([taskId, second], {
+        followUps: true,
+        ...(flash ? { model: models[1], efforts: ["medium", "high"] } : {}),
+      }),
+    );
   const launch = { taskId, requestId: randomUUID(), model: models[0] };
   return {
     file,
@@ -38,6 +48,7 @@ function setup(t, withRoot = false) {
     runs,
     owner,
     launch,
+    second,
     advance: () => {
       now += 60000;
     },
@@ -70,6 +81,10 @@ test("reviewer opt-in never widens delegation or effort scope", (t) => {
   const { taskId } = db.create(team, "test", "test");
   assert.throws(() => runs.launch(team, { ...launch, taskId }), /disabled/);
   runs.setEnabled(team, true);
+  runs.approve(
+    team,
+    fixtureApproval([taskId], { model: models[1], efforts: ["medium"] }),
+  );
   assert.throws(() => runs.launch(team, launch), /scope/);
   assert.throws(() => runs.launch(team, { ...launch, taskId }), /range/);
   assert.throws(
@@ -99,7 +114,7 @@ test("reviewer opt-in never widens delegation or effort scope", (t) => {
 });
 
 test("a reviewed Flash retry inherits effort, with separate guidance and receipts", (t) => {
-  const { runs, owner, launch, db } = setup(t);
+  const { runs, owner, launch, db } = setup(t, { flash: true });
   function attempt(input, level) {
     const run = runs.launch(owner, input);
     const job = runs.take(owner);
@@ -341,6 +356,78 @@ test("runner process exits after simulated delivery, expired turns require inspe
   assert.equal(runs.take(owner).runId, replacement.runId);
 });
 
+test("a pending tool can time out after completed exchanges without a report or an automatic retry", async (t) => {
+  const { runs, db, owner, launch } = setup(t, { flash: true });
+  const request = { ...launch, model: models[1], effort: "medium" };
+  const first = runs.launch(owner, request);
+  const pending = Promise.withResolvers();
+  const cancelled = Promise.withResolvers();
+  let exited = false;
+  // Advance only the driver's prompt deadline. The fixture clock keeps the
+  // lease and approval valid so neither can account for the cancellation.
+  t.mock.timers.enable({ apis: ["Date", "setInterval"], now: Date.now() });
+  const running = runOne(
+    runs,
+    owner,
+    async (job, activity, canSend, reserve) => ({
+      start: async () => ({
+        session: randomUUID(),
+        model: job.model,
+        effort: job.effort,
+      }),
+      alive: () => !exited,
+      prompt: async () => {
+        for (const status of ["completed", "pending"]) {
+          const complete = reserve(canSend(), {
+            effort: job.effort,
+            inputBytes: 100,
+            outputTokens: 4096,
+          });
+          complete();
+          activity(status);
+        }
+        pending.resolve();
+        return cancelled.promise;
+      },
+      cancel: () => cancelled.resolve({ reason: "cancelled", tokens: null }),
+      close: async () => {
+        exited = true;
+      },
+    }),
+    new AbortController().signal,
+  );
+  await Promise.race([pending.promise, running]);
+  const busy = runs.status(owner, first.runId);
+  assert.equal(busy.lastActivity, "pending");
+  assert.equal(busy.provider.unconfirmed, 0);
+  assert.equal(busy.provider.remaining.requests, 10);
+  t.mock.timers.tick(180000);
+  assert(await running);
+  assert(exited);
+  const stopped = runs.launch(owner, request);
+  assert.equal(stopped.closeReason, "timeout");
+  assert.equal(stopped.state, "stopped");
+  assert.equal(stopped.receipt, null);
+  assert.equal(runs.take(owner), undefined);
+  const seen = db.inspectAttempt(owner, first.attemptId);
+  const result = db.recoverAttempt(owner, {
+    attemptId: first.attemptId,
+    observedEventId: seen.observedEventId,
+    workerStopped: true,
+    inspection: "Agent exited after timeout",
+    partialWork: "No receipt or files",
+    sideEffects: "reconciled",
+  });
+  assert.equal(result.disposition, "requeued");
+  assert.equal(runs.take(owner), undefined);
+  const next = runs.launch(owner, { ...request, requestId: randomUUID() });
+  assert.equal(next.effort, "medium");
+  assert.equal(next.provider.id, first.provider.id);
+  assert.deepEqual(next.provider.remaining, busy.provider.remaining);
+  assert.notEqual(next.attemptId, first.attemptId);
+  assert.equal(runs.status(owner, first.runId).outcome, "abandoned");
+});
+
 test("runner rejects a settings mismatch and preserves a report across a lost prompt response", async (t) => {
   const { runs, owner, launch, db } = setup(t);
   const run = runs.launch(owner, launch);
@@ -371,7 +458,12 @@ test("runner rejects a settings mismatch and preserves a report across a lost pr
   assert.equal(runs.status(owner, run.runId).receipt.kind, "completed");
   assert.equal(runs.status(owner, run.runId).turns[0].reason, "disconnected");
   assert.equal(await runOne(runs, owner, factory, signal), false);
+  runs.revoke(owner, run.provider.id);
   const { taskId } = db.create(owner, "Another", "check");
+  runs.approve(
+    owner,
+    fixtureApproval([taskId], { model: models[1], efforts: ["high"] }),
+  );
   const mismatch = runs.launch(owner, {
     taskId,
     requestId: randomUUID(),
@@ -384,7 +476,7 @@ test("runner rejects a settings mismatch and preserves a report across a lost pr
 });
 
 function worktreeTrial(t) {
-  const f = setup(t, true);
+  const f = setup(t, { withRoot: true });
   const { db, runs, owner, launch } = f;
   const root = db.workspaces.root;
   mkdirSync(root);
@@ -409,11 +501,15 @@ function worktreeTrial(t) {
     "base",
   );
   const base = git("rev-parse", "HEAD");
+  runs.approve(
+    owner,
+    fixtureApproval([launch.taskId, f.second], {
+      data: { base, paths: ["a", "b"] },
+    }),
+  );
   const jobs = [];
   function create(path) {
-    const taskId = jobs.length
-      ? db.create(owner, path, "test").taskId
-      : launch.taskId;
+    const taskId = jobs.length ? f.second : launch.taskId;
     const input = {
       ...launch,
       taskId,
@@ -446,12 +542,21 @@ function worktreeTrial(t) {
   return { ...f, root, base, create };
 }
 test("ACP pins the source, base and file set before claim and rejects a text-only attachment", (t) => {
-  const { owner, db, base, launch, runs } = worktreeTrial(t);
+  const { owner, db, base, launch, runs, second } = worktreeTrial(t);
   assert.throws(
     () =>
       runs.launch(owner, { ...launch, workspace: { base, paths: ["../a"] } }),
     /Unsafe/,
   );
+  for (const workspace of [
+    { base: "0".repeat(40), paths: ["a"] },
+    { base, paths: ["c"] },
+  ])
+    assert.throws(
+      () => runs.launch(owner, { ...launch, workspace }),
+      /Workspace outside MiniMax/,
+    );
+  assert.equal(db.board(owner).attempts.length, 0);
   const workspace = { base, paths: ["a"] };
   const a = runs.launch(owner, { ...launch, workspace });
   assert.throws(
@@ -475,7 +580,7 @@ test("ACP pins the source, base and file set before claim and rejects a text-onl
   } finally {
     other.db.db.close();
   }
-  const { taskId } = db.create(owner, "text", "only");
+  const taskId = second;
   const text = runs.launch(owner, {
     ...launch,
     requestId: randomUUID(),
@@ -597,10 +702,10 @@ test("ACP rejects linked files, changed checkouts and writes after stop", (t) =>
 });
 
 test("revocation fences current leases and queued jobs across connections without granting a retry", (t) => {
-  const { runs, owner, job, run, db, file, launch } = start(t);
+  const { runs, owner, job, run, db, file, launch, second } = start(t);
   const operator = openAcp(file);
   t.after(() => operator.db.db.close());
-  const { taskId } = db.create(owner, "Queued", "No send");
+  const taskId = second;
   const queued = runs.launch(owner, {
     ...launch,
     taskId,

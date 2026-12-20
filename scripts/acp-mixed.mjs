@@ -15,14 +15,14 @@ import {
 import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
-import { connect, response } from "./acp-fixture.mjs";
+import { connect, response, fixtureApproval } from "./acp-fixture.mjs";
 import { initAcp, models } from "../dist/acp-runs.js";
 import { openAcp } from "../dist/acp-worker.js";
 import { openCode } from "../dist/opencode.js";
 import { runOne } from "../dist/acp-driver.js";
 
 const live = process.argv[2] === "--live";
-const key = live ? process.env.MINIMAX_API_KEY : "fake";
+const key = live ? process.env.MINIMAX_API_KEY : randomUUID();
 delete process.env.MINIMAX_API_KEY;
 assert(key, "Supply an authorized credential to the trial process only.");
 const db = initAcp();
@@ -60,7 +60,7 @@ async function dispatch(level) {
   const ok = await runOne(
     runs,
     reviewer,
-    async (job, update, canSend) => {
+    async (job, update, canSend, reserve) => {
       assert.equal(job.effort, level);
       assert.equal(job.model, models[1]);
       assert.deepEqual(job.workspace, { base, paths: [beta] });
@@ -110,7 +110,7 @@ async function dispatch(level) {
           ][seen - 1],
         );
       };
-      return openCode(job, update, { key, transport, canSend });
+      return openCode(job, update, { key, transport, canSend, reserve });
     },
     controller.signal,
   );
@@ -118,6 +118,10 @@ async function dispatch(level) {
   const status = runs.status(reviewer, launches.at(-1).runId);
   console.log("shutdown", level, status.state, status.closeReason, seen);
   trace.push({ level, seen });
+  assert.equal(
+    status.provider.remaining.requests,
+    12 - trace.reduce((n, t) => n + t.seen, 0),
+  );
 }
 async function launch(taskId) {
   const first = launches.length === 0;
@@ -199,6 +203,14 @@ async function action(id, command, arg) {
       criteria:
         "Sum 5, 9 and 13. Final beta.json must contain only numeric total (sum) and count (number of inputs). Follow this attempt's instructions for what to submit now. Read with coordinator_read_file, call coordinator_submit_changes once with full JSON text and a report object containing summary of your submission and evidence beta.json. Do not call complete_task after receiving messageId. After reporting reply DONE.",
     });
+    runs.approve(
+      reviewer,
+      fixtureApproval([b.taskId], {
+        model: models[1],
+        efforts: ["medium", "high"],
+        data: { base, paths: [beta] },
+      }),
+    );
     const { attemptId } = await call("assign_task", {
       taskId: a.taskId,
       workerId: worker,

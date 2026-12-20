@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { z } from "zod";
-import { connect, response } from "./acp-fixture.mjs";
+import { connect, response, fixtureApproval } from "./acp-fixture.mjs";
 import { initAcp, models } from "../dist/acp-runs.js";
 import { openAcp } from "../dist/acp-worker.js";
 import { openCode } from "../dist/opencode.js";
@@ -14,7 +14,7 @@ import { runOne } from "../dist/acp-driver.js";
 import { digest } from "../dist/workspace-files.js";
 
 const live = process.argv[2] === "--live";
-const key = live ? process.env.MINIMAX_API_KEY : "fake";
+const key = live ? process.env.MINIMAX_API_KEY : randomUUID();
 delete process.env.MINIMAX_API_KEY;
 if (!key) throw Error("Provide the approved MiniMax key only to this process.");
 const db = initAcp();
@@ -35,7 +35,7 @@ const profiles = new Set();
 const participants = new Set();
 let error;
 async function run(record) {
-  const { job, update, canSend } = record;
+  const { job, update, canSend, reserve } = record;
   const scope = scopes.find((s) => s.runId === job.runId);
   const other = scopes.find((s) => s.runId !== job.runId);
   record.scope = scope;
@@ -134,7 +134,7 @@ async function run(record) {
       throw e;
     }
   };
-  return openCode(job, update, { key, transport, canSend });
+  return openCode(job, update, { key, transport, canSend, reserve });
 }
 try {
   mkdirSync(root);
@@ -161,11 +161,22 @@ try {
   const call = await connect(clients, db, reviewer, root);
   await call("register_session", { label: "Reviewer" });
   trial.setEnabled(reviewer, true);
+  const taskIds = [];
   for (const [path, numbers] of tasks) {
     const { taskId } = await call("create_task", {
       title: `Update ${path}`,
       criteria: `Read ${path} with coordinator_read_file. Sum ${numbers.join(", ")}. Replace only the digit 0 in the file with that sum. Preserve the semicolon and final newline. Call coordinator_submit_changes with the full updated file. Then call coordinator_complete_task with summary equal to just the decimal answer and evidence equal to just the filename. Omit optional attemptId. After reporting, reply DONE. No other actions.`,
     });
+    taskIds.push(taskId);
+  }
+  trial.approve(
+    reviewer,
+    fixtureApproval(taskIds, {
+      data: { base, paths: tasks.map(([path]) => path) },
+    }),
+  );
+  for (const [i, [path, numbers]] of tasks.entries()) {
+    const taskId = taskIds[i];
     const info = await call("launch_worker", {
       requestId: randomUUID(),
       taskId,
@@ -190,8 +201,8 @@ try {
           await runOne(
             runs,
             reviewer,
-            async (job, update, canSend) => {
-              const record = { job, update, canSend, count: 0 };
+            async (job, update, canSend, reserve) => {
+              const record = { job, update, canSend, reserve, count: 0 };
               jobs.push(record);
               return run(record);
             },
@@ -217,6 +228,10 @@ try {
     jobs.map((r) => r.count),
     "reports",
     messages.length,
+  );
+  assert.equal(
+    trial.providerStatus(reviewer).remaining.requests,
+    12 - jobs.reduce((n, r) => n + r.count, 0),
   );
   const directories = new Set(),
     sessions = new Set();

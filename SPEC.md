@@ -54,9 +54,23 @@ Return the delivery parameters to the reviewer. Only an authorized chat operator
 
 An increase requires a terminal report, a reviewer decision to requeue with a specific reason and a higher permitted level. Bind that choice to a new attempt on the same task. Preserve the previous evidence, scope and reviewer, and reject conflicting replays. Never launch another turn from a review or raise effort in response to a blocker or a reminder alone.
 
+## Stage 6D.4 · Reviewer choice of Worker
+
+The Coordinator selects a Worker for a direct task. The assigned Orchestrator selects for a delegated child. Use [one delivery path per attempt](.agents/skills/coordinator-orchestrate/references/choose-worker.md). Preserve ordinary Codex delivery without requiring OpenCode access. Before an OpenCode launch, check capabilities, data scope, effort, reviewer approval, remaining allowance and runner availability. Leave unauthorized work queued. Inspect uncertain delivery before any retry.
+
+A higher effort requires a terminal report, a specific review reason and a fresh assignment within the delegated range. A review decision grants no provider authority. Require fresh operator approval before launching work beyond the current grant.
+
+## Stage 6D.3 · Provider approval and spending
+
+Require separate local operator approval for MiniMax on an enabled reviewer queue. Bind launches to that approval, its tasks, model, efforts, permitted data and expiry. Refuse unauthorized launches and follow-ups without creating work. A later approval cannot authorize an old run. Keep the provider key in the foreground runner and pass only a temporary relay token to OpenCode.
+
+Reserve one request, the encoded input bytes and maximum output tokens in SQLite immediately before every provider call. Include auxiliary requests, follow-ups, retries and concurrent runs. Retain reservations across cancellation, uncertain delivery and restart. Show the remaining limits and denial reason through existing status tools. Preserve receipts and review access. Keep observed turn usage separate from reservations. Offer no monetary limit without a verified upper bound on every billable component.
+
 ## Stage 6D.2 · Installed OpenCode runner
 
 Include the foreground runner and scoped Worker MCP server in one verified release artifact. Preserve verification of older releases. Reject missing or modified artifacts before activation. Report missing prerequisites and incompatible OpenCode command options before taking a job.
+
+Only foreground start and development run may load a saved MiniMax key. Default to the environment and require explicit operator selection for OpenCode. Fail before claiming work if the selected source is invalid. Keep secrets out of errors, board records and Worker processes. Credential selection grants no provider authority.
 
 Schema 10 binds installed launches to a project and build. One managed runner at a time owns a reviewer queue on a board. Status and stop target that scope. Keep development jobs separate, including queued work migrated from schema 9. Stop the active run on explicit shutdown or loss of the selected build. Keep queued assignments and committed reports inspectable. Expiry must fence stale updates and leave an uncertain delivery for supervised recovery.
 

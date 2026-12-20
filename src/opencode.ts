@@ -16,6 +16,7 @@ import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import type { Job } from "./acp-runs.js";
+import { models, type Charge } from "./acp-provider.js";
 import type { Agent } from "./acp-driver.js";
 import { efforts } from "./reasoning.js";
 
@@ -76,19 +77,82 @@ function permissions(job: Job) {
 const endpoint = "https://api.minimax.io/anthropic/v1/messages";
 type Provider = {
   key: string;
-  canSend: () => boolean;
+  canSend: () => string | false;
+  reserve: (turn: string, charge: Charge) => () => void;
   transport?: typeof fetch;
 };
 
+// Shared by the real relay and scripted transports. Never hold SQLite open
+// across fetch. An error, disconnect or crash retains the reservation.
+export async function sendRequest(
+  job: Job,
+  provider: Provider,
+  token: string,
+  turn: string,
+  body: string,
+  signal = new AbortController().signal,
+) {
+  const input = z
+    .looseObject({
+      model: z.literal(job.model.split("/")[1]),
+      stream: z.literal(true),
+      max_tokens: z.int().positive(),
+      output_config: z
+        .looseObject({ effort: z.string().optional() })
+        .optional(),
+      tools: z
+        .array(
+          z.looseObject({
+            name: z.enum(
+              Object.keys(permissions(job)).filter((k) => k !== "*"),
+            ),
+          }),
+        )
+        .min(1),
+    })
+    .parse(JSON.parse(body));
+
+  input.max_tokens = Math.min(input.max_tokens, 4096);
+  const payload = JSON.stringify(input);
+  if (
+    payload.includes(token) ||
+    payload.includes(provider.key) ||
+    payload.includes(job.lease) ||
+    provider.canSend() !== turn ||
+    signal.aborted
+  )
+    throw Error("Invalid local request.");
+  const effort =
+    input.output_config?.effort ?? (job.model === models[0] ? "none" : "");
+  const complete = provider.reserve(turn, {
+    effort,
+    inputBytes: Buffer.byteLength(payload),
+    outputTokens: input.max_tokens,
+  });
+  const response = await (provider.transport ?? fetch)(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "anthropic-version": "2023-06-01",
+      Authorization: `Bearer ${provider.key}`,
+    },
+    body: payload,
+    signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]),
+    redirect: "error",
+  });
+  return { response, complete };
+}
+
 // Pass a private local token to OpenCode. Only this process needs the provider key.
 // No endpoint, executable, extra directory or environment comes from a board request.
-async function relay(job: Job, provider: Provider, canSend: () => boolean) {
+async function relay(job: Job, provider: Provider) {
   const token = randomBytes(32).toString("hex");
   const abort = new AbortController();
   const service = createServer(async (req, res) => {
     try {
+      const turn = provider.canSend();
       if (
-        !canSend() ||
+        !turn ||
         req.method !== "POST" ||
         req.url !== "/v1/messages" ||
         (req.headers["x-api-key"] !== token &&
@@ -101,38 +165,18 @@ async function relay(job: Job, provider: Provider, canSend: () => boolean) {
         body += b;
         if (body.length > 500000) throw Error();
       }
-      const input = z
-        .looseObject({
-          model: z.literal(job.model.split("/")[1]),
-          stream: z.literal(true),
-          max_tokens: z.number().positive(),
-          tools: z
-            .array(
-              z.looseObject({
-                name: z.enum(
-                  Object.keys(permissions(job)).filter((k) => k !== "*"),
-                ),
-              }),
-            )
-            .min(1),
-        })
-        .parse(JSON.parse(body));
-      if (body.includes(token) || !canSend()) throw Error();
-      input.max_tokens = Math.min(input.max_tokens, 4096);
-      const response = await (provider.transport ?? fetch)(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "anthropic-version": "2023-06-01",
-          Authorization: `Bearer ${provider.key}`,
-        },
-        body: JSON.stringify(input),
-        signal: AbortSignal.any([abort.signal, AbortSignal.timeout(90000)]),
-        redirect: "error",
-      });
+      const { response, complete } = await sendRequest(
+        job,
+        provider,
+        token,
+        turn,
+        body,
+        abort.signal,
+      );
       if (!response.ok || !response.body) throw Error();
       res.writeHead(200, { "Content-Type": "text/event-stream" });
       for await (const chunk of response.body) res.write(chunk);
+      complete();
       res.end();
     } catch {
       if (!res.headersSent) res.writeHead(400);
@@ -211,11 +255,10 @@ export async function openCode(
     ])
       mkdirSync(join(root, d), { recursive: true });
     copyFileSync(catalog, join(root, "cache/opencode/models.json"));
-    link = await relay(
-      job,
-      provider,
-      () => busy && !cancelled && provider.canSend(),
-    );
+    link = await relay(job, {
+      ...provider,
+      canSend: () => busy && !cancelled && provider.canSend(),
+    });
     const config = {
       provider: { minimax: { options: { baseURL: link.url } } },
       model: job.model,

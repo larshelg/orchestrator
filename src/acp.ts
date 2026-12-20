@@ -1,4 +1,4 @@
-import { realpathSync } from "node:fs";
+import { realpathSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
@@ -9,6 +9,7 @@ import { runOne } from "./acp-driver.js";
 import { openCode, probeOpenCode } from "./opencode.js";
 import { checkRelease } from "./release.js";
 import { runtimeInfo } from "./runtime.js";
+import { miniMaxCredential } from "./minimax-credentials.js";
 
 const [action, actor, option, ...extra] = process.argv.slice(2);
 const bundled = import.meta.url.endsWith(".mjs");
@@ -39,16 +40,29 @@ async function main() {
     return;
   }
   if (action === "serve" && !actor) return serveWorker();
+  const environmentKey = process.env.MINIMAX_API_KEY;
+  delete process.env.MINIMAX_API_KEY;
   const run = action === (bundled ? "start" : "run");
   if (
     !action ||
-    (!run && !["enable", "disable", "stop", "status"].includes(action)) ||
-    (option !== undefined && (!run || option !== "--once")) ||
+    (!run &&
+      ![
+        "enable",
+        "disable",
+        "stop",
+        "status",
+        "approve",
+        "revoke",
+        "budget",
+      ].includes(action)) ||
+    (action === "revoke"
+      ? !z.uuid().safeParse(option).success
+      : option !== undefined && (!run || option !== "--once")) ||
     extra.length ||
     (!bundled && (action === "status" || action === "stop"))
   )
     throw Error(
-      "Use enable, disable, start, status or stop with a reviewer UUID. Development uses init or run REVIEWER_UUID [--once].",
+      "Use enable, disable, approve (JSON on stdin), budget, revoke (approval UUID after reviewer), start, status or stop with a reviewer UUID. Development uses init or run REVIEWER_UUID [--once].",
     );
   const reviewer = z.uuid().parse(actor);
   const target = bundled ? scope() : undefined;
@@ -57,11 +71,22 @@ async function main() {
   try {
     if (action === "enable" || action === "disable")
       return output(runs.setEnabled(reviewer, action === "enable"));
+    if (action === "approve") {
+      let policy: unknown;
+      try {
+        policy = JSON.parse(readFileSync(0, "utf8"));
+      } catch {
+        throw Error("Provide MiniMax approval JSON on stdin.");
+      }
+      return output(runs.approve(reviewer, policy));
+    }
+    if (action === "revoke")
+      return output(runs.revoke(reviewer, z.uuid().parse(option)));
+    if (action === "budget") return output(runs.providerStatus(reviewer));
     const database = runs.db.db.location();
     if (action === "stop")
       return output({ database, ...runs.stopRunner(reviewer) });
-    const key = process.env.MINIMAX_API_KEY;
-    delete process.env.MINIMAX_API_KEY;
+
     const opencode = probeOpenCode();
     const status = () => ({
       database,
@@ -71,8 +96,7 @@ async function main() {
     if (action === "status") return output(status());
     if (opencode.state !== "available")
       throw Error(`OpenCode prerequisite failed: ${opencode.state}.`);
-    if (!key)
-      throw Error("Provide MINIMAX_API_KEY to the foreground runner only.");
+    const key = miniMaxCredential(environmentKey);
     const controller = new AbortController();
     const abort = () => controller.abort();
     const active = () => {
@@ -96,9 +120,10 @@ async function main() {
         const found = await runOne(
           runs,
           reviewer,
-          (job, activity, canSend) =>
+          (job, activity, canSend, reserve) =>
             openCode(job, activity, {
               key,
+              reserve,
               canSend: () =>
                 !controller.signal.aborted &&
                 (!target || !runtimeInfo().reloadRequired) &&

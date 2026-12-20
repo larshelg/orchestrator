@@ -2,14 +2,13 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Stage 6B](reports/stage-6b.md#installation-and-live-board-verification) supports reviewed Worker reasoning changes. Local effort was verified. Cloud effort remains unverified.
+**Installed** · [Stage 6D](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) is verified in Codex Desktop on build `b5c1b8a83d25`, schema 11. The upgrade preserved existing Codex work and left OpenCode disabled for all reviewers.
 
 ## Open stages
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Next | [6D · Production readiness for local OpenCode Workers](plans/stage-6d-opencode-release.md) | Verify an installed mixed team and upgrade the existing board safely. |
-| Later | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
+| Next proposal | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 
@@ -17,6 +16,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [6D · Production readiness for local OpenCode Workers](reports/stage-6d-opencode-release.md) | Verified the installed runner and provider limits, completed a supervised mixed-team trial and preserved all 77 records in the live upgrade. |
 | [6C · Local OpenCode Workers](reports/stage-6c-opencode.md#mixed-local-trial) | A Desktop reviewer coordinated Codex and OpenCode, retried Flash at High and verified a disposable integration. Development pilot only. |
 | [6B · Worker reasoning](reports/stage-6b.md) | One local Worker retried at High after a Medium attempt. |
 | [6 · Reminders](reports/stage-6.md) | The reviewer received both reports after a dispatcher restart. |

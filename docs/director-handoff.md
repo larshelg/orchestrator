@@ -4,7 +4,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9A passed](plans/stage-8-9-concurrency.md#phase-a-evidence). Next measure the load curve under the predeclared rules. No trial processes remain. See the original preparation below for checkout and boundaries.
+**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9B passed](plans/stage-8-9-concurrency.md#phase-b-evidence). Next isolate runner and delivery changes. The recorded latency budget remains unchanged. No trial processes remain. See the original preparation below for checkout and boundaries.
 
 ### Prepared handoff
 

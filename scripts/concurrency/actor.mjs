@@ -10,6 +10,15 @@ const s = new Store(
   process.env.COORDINATOR_WORKSPACE_ROOT,
   "existing",
 );
+import { AcpRuns } from "../../dist/acp-runs.js";
+import * as desktop from "../../dist/desktop-delivery.js";
+import * as reminders from "../../dist/dispatcher.js";
+import { publish } from "../../dist/workspace-files.js";
+
+const runs = new AcpRuns(s, { project: "fixture", build: "fixture" });
+const forbidden = async () => {
+  throw Error("Unexpected delivery");
+};
 let sample;
 
 // Observe the native call boundary only on the fixture connection.
@@ -61,6 +70,40 @@ async function execute({
   detail,
 }) {
   switch (op) {
+    case "setup":
+      runs.startRunner(reviewer);
+      return true;
+    case "tick":
+      assert(runs.pulseRunner(reviewer));
+      assert(runs.pulseRunner(reviewer));
+      assert.equal(runs.take(reviewer), undefined);
+      return true;
+    case "target":
+      assert.equal(
+        await desktop.deliverDesktop(
+          s,
+          { reviewer, worker, reply: false },
+          forbidden,
+        ),
+        undefined,
+      );
+      return true;
+    case "inbox":
+      assert.equal((await reminders.dispatch(s, reviewer, forbidden)).count, 0);
+      return true;
+    case "publish":
+      return s.transaction(() => {
+        const before = clock();
+        publish(
+          s.workspaces.root,
+          [{ path: "probe", content: "published" }],
+          [{ path: "probe", content: null, mode: null }],
+        );
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150);
+        sample.publication = clock() - before;
+        s.event(reviewer, null, null, "fixture", "publication");
+        return true;
+      });
     case "assign":
       return s.assign(reviewer, task, worker, "Worker").attemptId;
     case "claim":
@@ -79,8 +122,15 @@ async function execute({
   }
 }
 process.on("disconnect", () => s.db.close());
-process.on("message", async ({ seq, command }) => {
+let tail = Promise.resolve();
+process.on("message", (message) => {
+  tail = tail.then(() => handle(message));
+});
+async function handle({ seq, command }) {
   const send = (reply) => process.send({ seq, ...reply });
+  if (command.op === "checkpoint")
+    return send(s.one("PRAGMA wal_checkpoint(PASSIVE)"));
+  if (command.op === "usage") return send(process.resourceUsage());
   if (command.op === "ready") return send({ settings: settings(s) });
   if (command.op === "hold") {
     s.db.exec("BEGIN IMMEDIATE");
@@ -114,4 +164,4 @@ process.on("message", async ({ seq, command }) => {
   const stats = options.plain ? {} : { ...sample, rows: changes() - before };
   sample = undefined;
   send({ value, error, started, elapsed: clock() - started, ...stats });
-});
+}

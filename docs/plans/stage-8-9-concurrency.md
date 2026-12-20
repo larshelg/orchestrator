@@ -4,7 +4,7 @@ title: Concurrency and service readiness
 status: in_progress
 owner: director
 depends_on: ["8"]
-current_phase: "8.9B"
+current_phase: "8.9C"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
@@ -62,8 +62,8 @@ Before optimizing, record the target workload, latency and resource budgets, min
 
 ### 8.9B · Establish the load curve
 
-- [ ] Replay 1, 5, 10, 25, 50 and 100 simulated Workers under idle polling, steady work and synchronized completions. Add a busy reviewer, a long reader and a slow file publication as separate cases. Report any host limit or aborted run.
-- [ ] Repeat each measured case from the same starting snapshot after warm-up. Preserve per-run results. Compare constant work spread over more sessions with increasing total demand. Keep the [16-target Desktop dispatcher limit](../../src/desktop-delivery.ts) explicit. Synthetic load does not demonstrate live Desktop capacity.
+- [x] Replay 1, 5, 10, 25, 50 and 100 simulated Workers under idle polling, steady work and synchronized completions. Add a busy reviewer, a long reader and a slow file publication as separate cases. Report any host limit or aborted run. [Evidence](#phase-b-evidence)
+- [x] Repeat each measured case from the same starting snapshot after warm-up. Preserve per-run results. Compare constant work spread over more sessions with increasing total demand. Keep the [16-target Desktop dispatcher limit](../../src/desktop-delivery.ts) explicit. Synthetic load does not demonstrate live Desktop capacity. [Evidence](#phase-b-evidence)
 
 ### 8.9C · Reduce contention in the current design
 
@@ -107,6 +107,16 @@ Summed local operation times including probes, excluding IPC and startup, were 4
 Use seed 89, 1/5/10/25/50/100 sessions, up to eight independent client lanes, one warm-up and two measured replays per cell from the same closed snapshot. Target 25 Workers across teams, stress through 100. One-second windows with an idle dispatcher sweep (groups of at most 16) and two runner ticks, 100 fixed progress calls, or one progress, terminal report and review per Worker staggered or in waves. Include late work from scheduled time through receipt. Stress reviewer, reader and publication separately at 25. Require both repeats to pass. No loss, unresolved requests, busy errors, rejection or incorrect state at passing loads. Explicit overload and fault injections are separate negative tests.
 
 Budget p95 ≤100 ms, p99 ≤250 ms and every operation ≤500 ms, including cancellation and revocation. These allow substantial headroom over the single workflow while keeping oversight inside one runner pulse and well below 15/30 s runner/delivery leases. Use nearest ranks, max below 20 samples, suppress p99 below 100. Limit aggregate CPU to 1 core-second per offered second, summed process peak RSS to 2 GiB and WAL growth to 32 MiB with eventual checkpoint drain. Require ≥20% reduction in unnecessary lock requests for an idle change. To recommend a writer require a repeated extra passing load or ≥20% better useful throughput or p95 at target, beyond the observed run ranges, without losing passing cases or safety. Repeat the deciding case from clean sources. Prefer simplicity for ties or mixed evidence. These are local engineering budgets, not service guarantees.
+
+### Phase B evidence
+
+Run `node scripts/concurrency/curve.mjs A` after the build. [All 54 measured runs](../reports/data/89-baseline.jsonl) include one host record then JSON lines. Each cell restores a closed file with fresh synthetic identities, one owner and up to three delegated teams. The [driver](../../scripts/concurrency/curve.mjs) excludes setup and a full warm-up. A, B and C denote access strategies, distinct from phase letters. The [control](#phase-a-evidence) covers assignment and claim. The timed curve starts with claimed work. No real provider or transport participates.
+
+Eight child processes multiplex sessions. Active lanes are the upper bound on simultaneous contenders, SQLite still admits one writer. From scheduled time, include timer slip, prerequisite delays, IPC and pending commands in latency. Queue measures through start of execution. Each offered second includes two 500 ms runner ticks and one dispatcher sweep for idle (a compressed two-second poll, groups ≤16), 100 updates at 10 ms intervals for fixed, or progress/report/review at 20/320/650 ms plus a seed-89 rotation over 240 ms for steady. Burst removes the offsets. Dependencies still wait for receipts. Count whole commands separately from explicit write transactions and implicit UPDATE calls. Throughput uses at least the full offered second. Resource figures sum CPU deltas and process lifetime RSS peaks, a conservative bound that can include earlier parent peaks. WAL bytes measure allocated size after truncation and replay. End frames can be lower after auto-checkpoint.
+
+**Correction.** Discarded a 25-session smoke run. Async IPC handlers overlapped in a process and clobbered instrumentation (10 explicit transactions instead of 31 on one idle sweep, null percentiles). Serialize each connection's work and reject nonfinite series. Replayed the full matrix, including 31 explicit transactions plus four implicit renewals at idle 25. All 4,394 commands reconciled. No host aborts, busy failures or retries. Peak 282.4 ms CPU, 934,512 KiB summed RSS and 4,169,472 WAL bytes. Every final checkpoint drained and every child exited before fixture removal.
+
+**Results.** Idle, fixed and steady passed through 100. Burst passed at 1, 5 and 25. At 10 both p95s narrowly exceeded 100 ms. At 50 and 100 only one repeat passed. At 100 report lock waits reached 155 ms despite a 0.005 ms median. This is a noisy tail, not a monotonic capacity limit. At 25 the busy reviewer deferred the reminder, and a pinned read allowed zero of 732 frames to checkpoint until released. Both passed. Injecting 150 ms alongside real file publication under a write lock missed the budget twice (p95 214/209 ms). This isolates lock residence. Phase E tests the full integration path. Synthetic scale does not extend the 16-target Desktop command or establish live chat capacity. `pnpm check` passed 198 tests.
 
 ## Outcome and lessons
 

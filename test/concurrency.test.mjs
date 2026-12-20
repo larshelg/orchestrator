@@ -23,3 +23,31 @@ test("disposable process measures committed and rejected transactions separately
     integrity(s);
   });
 });
+
+import { schedule, distribution } from "../scripts/concurrency/curve.mjs";
+test("fixed arrivals preserve offered work and nearest ranks expose tails", () => {
+  for (const n of [1, 25, 100]) {
+    const jobs = Array.from({ length: n }, (_, i) => ({
+      attempt: i + 1,
+      reviewer: "lead",
+    }));
+    const model = { jobs, reviewers: ["lead"], owner: "lead" };
+    assert.equal(schedule("fixed", model).length, 100);
+    assert.equal(schedule("burst", model).length, 3 * n);
+    assert.equal(
+      new Set(schedule("fixed", model).map((c) => c.attempt)).size,
+      n,
+    );
+  }
+  assert.deepEqual(distribution([4, 1, 8]), {
+    n: 3,
+    p50: 4,
+    p95: undefined,
+    p99: undefined,
+    max: 8,
+  });
+  assert.equal(
+    distribution(Array.from({ length: 100 }, (_, i) => i + 1)).p99,
+    99,
+  );
+});

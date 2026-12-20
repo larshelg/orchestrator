@@ -4,7 +4,7 @@
 
 **Direction agreed with the user on 21 December 2026.** Keep authorized work recoverable when a chat closes, a Worker crashes, a harness restarts or a new Director takes over. Give a persistent local service responsibility for execution and continuity. Keep planning and judgment with the people and agents who own each decision.
 
-The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. **8.9** and **9** below are working labels. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
+The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 plan](../plans/stage-8-9-concurrency.md) now covers measurement and comparison. Stage 9 remains an unscheduled design proposal. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
 
 ## What we know today
 
@@ -169,11 +169,7 @@ Use separate identities, databases, credentials, workspaces and delivery routes.
 
 ### Possible 8.9 · Concurrency and service readiness
 
-Use disposable file-backed boards and independent processes. Replay identical inputs against the current implementation, optimized direct SQLite access and a shared writer prototype. Separate idle polling, steady activity, simultaneous reports, busy reviewers and slow publication. Simulate 1, 5, 10, 25, 50 and 100 Workers. The current team dispatcher accepts at most 16 targets, so distinguish synthetic database load from supported Desktop team size.
-
-Measure lock wait separately from lock hold time, commit and end-to-end latency at p50, p95 and p99. Record transactions per second, busy errors, retries, idle updates, WAL size, checkpoint progress, CPU, memory and queue depth. Record host, Node and SQLite versions, effective PRAGMAs, dataset and workload so results can be repeated.
-
-Test cancellation racing completion, stale leases, lost responses, restart during publication, slow readers and queue saturation. Reject any variant that loses an acknowledged operation, duplicates an external effect, violates scope or accepts stale verification. Set performance targets before comparing results. A dedicated writer should justify its operational cost against the optimized baseline. Revisit a database migration only if measured needs remain unmet.
+On 21 December 2026 the user selected this research for [Stage 8.9 planning](../plans/stage-8-9-concurrency.md#development-checklist). That plan owns the workload, acceptance criteria and evidence. The service can still be useful for managing Worker lifecycles if direct SQLite access wins the comparison.
 
 ### Possible Stage 9 · Persistent Coordinator service
 

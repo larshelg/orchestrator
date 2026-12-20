@@ -8,6 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
+| Proposed next | [8.9 · Concurrency and service readiness](plans/stage-8-9-concurrency.md) | Measure contention and recovery on disposable boards. Compare current and optimized direct access with a shared writer before choosing a service design. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -35,6 +36,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 ## Exploring
 
+[Persistent Coordinator service](future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) describes a possible Stage 9. The service would manage authorized work across restarts while agents retain review decisions. Revisit the design after the 8.9 comparison.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience.
 

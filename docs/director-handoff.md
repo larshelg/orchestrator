@@ -4,13 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · [Stage 8 complete in development](reports/stage-8-system-review.md#repeatability-results)**
+**21 December 2026 · [Stage 8 published](reports/stage-8-system-review.md#repeatability-results) · [Stage 8.9 proposed](plans/stage-8-9-concurrency.md)**
+
+GitHub `main` was verified at `6f93210`, including the Stage 8 completion commit `241fff3` and [persistent service research](future-work/persistent-coordinator-service.md). The 8.9 proposal follows that checkpoint. Stage 8 remains closed and Stage 9 is unscheduled.
 
 The [external repeat](reports/stage-8-system-review.md#external-objective-repeat) delivered the same week aliases on a disposable `ms` 2.1.3 copy with zero manual relays, down from three. Two local Workers claimed assignments automatically. One reviewer reminder covered both reports. The Director [reproduced the patch](reports/stage-8-system-review.md#reproduce-the-external-check) on another clean copy. Both passed 18 tests and 168 independent checks. All trial processes stopped. The three chats remain idle. This was Trusted same-account execution with an operator-selected team and work split.
 
-Local `main` contains [8.5](reports/stage-8-system-review.md#desktop-delivery-and-catalog-results) at `5cfdd61`. The Stage 8 completion commit groups the [8.6 panel](reports/stage-8-system-review.md#board-read-and-panel-results), [8.7 upgrade](reports/stage-8-system-review.md#operational-state-and-upgrade-results) and 8.8 changes, including the runbooks and replay fixtures. The project and a fresh checkout both passed 196 tests on development build `af73b82cd2e1`, schema 15. Run `pnpm run releases` to check local build evidence. Git publication and release activation are separate decisions.
+The project and a fresh checkout both passed 196 tests on development build `af73b82cd2e1`, schema 15. Run `pnpm run releases` to check local build evidence.
 
-**Next decision.** Decide whether to publish the local commits and whether to schedule a rollout. The project pin remains `357ee01efbb1`, schema 13. Before a separately approved rollout, [check compatibility, back up and rehearse](operator.md#upgrade-an-existing-board) against the actual board. Do not open it with an older CLI to inspect its version. [Managed dispatch](operator.md#managed-desktop-delivery) requires explicit chat authorization, local workspaces and default effort. Earlier trial approvals are spent. CI remains a separate proposal. No production change or next stage is authorized.
+**Next decision.** Whether to start [8.9A](plans/stage-8-9-concurrency.md#89a--instrument-one-complete-workflow). Once approved, measure a complete assignment through review on a disposable board, with an independent lock holder and a missing-receipt control. The [idle polling finding](findings.md#sqlite-writes-during-idle-polling) identifies where to look. No throughput limit or shared-writer benefit has been measured.
+
+**Deployment.** The project pin remains `357ee01efbb1`, schema 13. Before a separately approved rollout, [check compatibility, back up and rehearse](operator.md#upgrade-an-existing-board) against the actual board. Do not open it with an older CLI to inspect its version. [Managed dispatch](operator.md#managed-desktop-delivery) requires explicit chat authorization, local workspaces and default effort. Earlier trial approvals are spent. CI remains a separate proposal. No production change or next stage is authorized.
 
 ### Installed baseline
 

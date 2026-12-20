@@ -5,6 +5,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Store } from "../dist/store.js";
+import { execFileSync } from "node:child_process";
 
 test("simultaneous first opens retry SQLITE_BUSY only during WAL setup", (t) => {
   const exec = DatabaseSync.prototype.exec;
@@ -26,9 +27,109 @@ test("simultaneous first opens retry SQLITE_BUSY only during WAL setup", (t) => 
   }
 });
 
+const dropWorkspaces =
+  "DROP TRIGGER require_submission; DROP TABLE integrations; DROP TABLE submissions; DROP TABLE workspaces;";
+
+for (const early of [true, false]) {
+  test(`schema 6 upgrade preserves ${early ? "early" : "final"} workspace history`, (t) => {
+    const folder = mkdtempSync(join(tmpdir(), "coord-schema6-"));
+    t.after(() => rmSync(folder, { recursive: true, force: true }));
+    const file = join(folder, "board.sqlite");
+    const seed = new Store(file, () => 1000);
+    seed.register("lead", undefined, "Lead");
+    const task = seed.create("lead", "Test", "Check");
+    const { attemptId } = seed.assign("lead", task.taskId, "worker", "Worker");
+    if (early)
+      seed.db.exec(`
+     ALTER TABLE workspaces DROP COLUMN manifest;
+     DROP TABLE integrations;
+     CREATE TABLE integrations (
+       id INTEGER PRIMARY KEY, reviewer TEXT NOT NULL REFERENCES sessions(id),
+       inputs TEXT NOT NULL, digest TEXT NOT NULL, patch TEXT NOT NULL,
+       location TEXT UNIQUE NOT NULL, identity TEXT NOT NULL, verification TEXT,
+       applied INTEGER, retired INTEGER, UNIQUE(reviewer,inputs,digest));
+   `);
+    seed.run(
+      "INSERT INTO workspaces(attempt_id,kind,root,base,tree,paths) VALUES(?,'cloud_sandbox','root','base','tree','[]')",
+      attemptId,
+    );
+    seed.db.exec(`
+     INSERT INTO integrations VALUES(1,'lead','[1]','digest','[]','old','identity',NULL,NULL,42);
+     PRAGMA user_version=6;`);
+    const before = seed.board("lead");
+    seed.db.close();
+    const db = new Store(file, () => 1000);
+    t.after(() => db.db.close());
+    assert.deepEqual(db.board("lead"), before);
+    assert.equal(db.one("SELECT manifest FROM workspaces").manifest, null);
+    assert.equal(db.one("PRAGMA user_version").user_version, 7);
+    db.db.exec(
+      "INSERT INTO integrations VALUES(2,'lead','[1]','digest','[]','fresh','identity',NULL,NULL,NULL)",
+    );
+    assert.throws(
+      () =>
+        db.db.exec(
+          "INSERT INTO integrations VALUES(3,'lead','[1]','digest','[]','extra','identity',NULL,NULL,NULL)",
+        ),
+      /UNIQUE/,
+    );
+    assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+  });
+}
+
+test("an unpinned development process cannot migrate the implicit board", (t) => {
+  const home = mkdtempSync(join(tmpdir(), "coord-legacy-"));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+   import {defaultPath} from "./dist/database.js";
+   import {Store} from "./dist/store.js";
+   import {DatabaseSync} from "node:sqlite";
+   import assert from "node:assert/strict";
+   assert.ok(defaultPath.startsWith(process.env.HOME+"/"));
+   const s=new Store();
+   s.db.exec("PRAGMA user_version=6");s.db.close();
+   assert.throws(()=>new Store(),/pinned project release/);
+   const check=new DatabaseSync(defaultPath,{readOnly:true});
+   assert.equal(check.prepare("pragma user_version").get().user_version,6);
+   check.close();
+ `,
+    ],
+    { env: { HOME: home } },
+  );
+});
+
+test("schema 5 preserves an open assignment, a pending receipt and existing identities", (t) => {
+  const folder = mkdtempSync(join(tmpdir(), "coordinator-v5-"));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const file = join(folder, "board.sqlite");
+  const seed = new Store(file, () => 1000);
+  seed.register("lead", undefined, "Lead");
+  for (const who of ["a", "b"]) {
+    const task = seed.create("lead", who, "test");
+    const attempt = seed.assign("lead", task.taskId, who, who);
+    seed.claim(who, attempt.attemptId);
+    if (who === "a")
+      seed.finish(who, attempt.attemptId, "completed", "ok", "checked");
+  }
+  const before = seed.board("lead");
+  seed.db.exec(`${dropWorkspaces} PRAGMA user_version=5;`);
+  seed.db.close();
+  const reopened = new Store(file, () => 1000);
+  t.after(() => reopened.db.close());
+  assert.deepEqual(reopened.board("lead"), before);
+  assert.equal(reopened.one("pragma user_version").user_version, 7);
+  assert.deepEqual(reopened.all("pragma foreign_key_check"), []);
+});
+
 // Restore the original CHECK and columns so upgrades run against the actual
 // legacy attempt shape, including populated foreign keys.
 const oldAttempts = `
+${dropWorkspaces}
 PRAGMA foreign_keys=OFF;
 DROP TRIGGER protect_recovery;
 DROP TRIGGER require_recovery_decision;
@@ -93,7 +194,7 @@ test("schema 2 preserves direct assignments, reports and pairing across upgrade"
   legacy.close();
   const db = new Store(file);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 5);
+  assert.equal(db.one("PRAGMA user_version").user_version, 7);
   assert.equal(db.one("PRAGMA foreign_keys").foreign_keys, 1);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const after = db.board("lead");
@@ -130,7 +231,7 @@ test("schema 3 retains a delegated queue, then enforces new links after reconnec
   seed.db.close();
 
   const migrated = new Store(file);
-  assert.equal(migrated.one("PRAGMA user_version").user_version, 5);
+  assert.equal(migrated.one("PRAGMA user_version").user_version, 7);
   const after = migrated.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   migrated.setDependencies("team", next, [first]);
@@ -162,7 +263,7 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
   seed.db.exec(`${oldAttempts}PRAGMA user_version=4;`);
   seed.db.close();
   const upgraded = new Store(file);
-  assert.equal(upgraded.one("PRAGMA user_version").user_version, 5);
+  assert.equal(upgraded.one("PRAGMA user_version").user_version, 7);
   const after = upgraded.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   const { observedEventId } = upgraded.inspectAttempt("lead", attemptId);

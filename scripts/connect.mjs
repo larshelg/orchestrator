@@ -13,10 +13,15 @@ import {
   activate,
   releaseDir,
   checkRelease,
+  localLaunch,
 } from "./installation.mjs";
 
 const [mode, requested, ...other] = process.argv.slice(2);
 const verify = mode === "--verify" && !requested;
+const workspaceOption = z
+  .enum(["0", "1"])
+  .optional()
+  .parse(process.env.COORDINATOR_ENABLE_WORKSPACES);
 if (mode && !verify && (mode !== "--activate" || !requested || other.length))
   throw Error("Use pnpm run connect or pnpm run activate BUILD_ID.");
 const previous = pinned();
@@ -70,6 +75,10 @@ function verifyConfig() {
   );
   assert.equal(t.env.COORDINATOR_BUILD, id);
   assert.equal(t.env.COORDINATOR_PROJECT_ROOT, root);
+  assert.equal(
+    t.env.COORDINATOR_WORKSPACE_ROOT,
+    localLaunch().env.COORDINATOR_WORKSPACE_ROOT,
+  );
   assert.equal(t.env.NODE_ENV, "production");
   assert.deepEqual(config.enabled_tools, allowed);
   assert.ok(!config.disabled_tools?.some((name) => allowed.includes(name)));
@@ -114,7 +123,12 @@ try {
   await client.close();
 }
 if (!verify) {
-  activate(id, command);
+  activate(
+    id,
+    command,
+    root,
+    workspaceOption === undefined ? undefined : workspaceOption === "1",
+  );
   verifyConfig();
 }
 console.log("Project pin:", id, "— verify get_server_info in the target chat.");

@@ -20,6 +20,16 @@ Verify role `orchestrator`, board owner, and that `get_board.viewer` matches you
 - Call `assign_task` and send the worker its attempt ID, task scope, board owner UUID and your reviewer UUID through Desktop's `send_message_to_thread`. Ask it to follow `$coordinator-worker` and pair with its own assigned thread ID when necessary. MCP `send_message` stores mail without waking a worker.
 - During a turn, use `wait_threads` as appropriate. A dispatcher for your own UUID can remind you when idle. Only start it when authorized. A Coordinator's dispatcher handles a separate inbox.
 
+## Manage code workspaces
+
+For a managed code objective, use the [workspace procedure](../../../README.md#managed-workspaces) on the designated board. Check that the running build provides the tools. Keep the same client and database across checkouts. If a required tool is unavailable, stop and report the missing capability.
+
+1. Before launching a Worker, put the permitted edits and checks in its first prompt. After `assign_task` and before claim, call `prepare_workspace` with the attempt ID, exact relative paths, kind and approved base. Use `local_worktree` for Git, `isolated_directory` for an independent non-Git copy and `cloud_sandbox` for a verified remote checkout. Hand off the returned directory for local execution. Follow the cloud challenge procedure for a remote assignment.
+2. Use `inspect_workspace` with `includeContents` to compare sealed files, hashes, scope, Git status and check evidence. For a stopped Worker, reconcile the latest checkpoint and observed revision before recovery. Seed the fresh local assignment with `restoreFrom` set to the abandoned attempt. Never reuse the old directory.
+3. Call `prepare_integration` with the current successful attempt IDs for this objective, including earlier accepted managed work. If it returns conflicts, inspect both versions. For two independent new tests with identical imports, retry with `combineTests: true` after confirming both bodies should survive. Otherwise supply reviewed `resolutions` for exactly the conflicting paths, or escalate a decision. Do not silently choose a winner.
+4. Inspect the candidate, prepare only trusted dependencies and run the approved checks through `verify-integration` in the local CLI. Confirm the digest, inputs and successful verification with `inspect_integration`. Accept verified children via `review_result`. Submit the integration ID, digest, check results, conflict decision and limits in objective evidence. Only the Coordinator applies changes to the source.
+5. After the owner confirms application and all writers stop, use `cleanup_workspace` for each closed child attempt and retained candidate. Confirm retirement. Preserve unexpected changes for review.
+
 ## Review and integrate
 
 - Check the worker's evidence against the criteria and independently verify results. Use `review_result` to accept verified work, requeue correctable work or escalate a terminal report. Escalation automatically blocks the objective and notifies the Coordinator. Never review your own combined result.

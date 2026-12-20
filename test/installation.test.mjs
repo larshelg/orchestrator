@@ -5,6 +5,7 @@ import {
   appendFileSync,
   cpSync,
   mkdtempSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -32,6 +33,27 @@ test("activation preserves unrelated settings and refuses edits to the managed b
     () => updateConfig(first.replace("false", "true"), custom),
     /custom/,
   );
+});
+
+test("workspace access is an explicit project-only choice preserved across activation", (t) => {
+  const project = mkdtempSync(join(tmpdir(), "coord-opt-in-"));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  const id = install("dist", project);
+  const config = () =>
+    readFileSync(join(project, ".codex", "config.toml"), "utf8");
+  activate(id, process.execPath, project);
+  assert.doesNotMatch(config(), /COORDINATOR_WORKSPACE_ROOT/);
+  activate(id, process.execPath, project, true);
+  assert.ok(
+    config().includes(
+      `COORDINATOR_WORKSPACE_ROOT = ${JSON.stringify(project)}`,
+    ),
+  );
+  const enabled = config();
+  activate(id, process.execPath, project);
+  assert.equal(config(), enabled);
+  activate(id, process.execPath, project, false);
+  assert.doesNotMatch(config(), /COORDINATOR_WORKSPACE_ROOT/);
 });
 
 test("upgrade detects stale connections, keeps the same board, and supports rollback", async (t) => {

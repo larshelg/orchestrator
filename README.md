@@ -41,7 +41,7 @@ See [the Desktop reload findings](docs/findings.md#pinned-releases-and-desktop-r
 
 The [App Server API](https://developers.openai.com/codex/app-server/) documents `config/mcpServer/reload` and thread-scoped `mcpServerStatus/list`. The local Desktop processes used stdio during the pilot and the CLI's default control socket was absent. The installer does not start a separate App Server or interrupt running chats.
 
-**Upgrading to 1.4.0** — Back up the SQLite database before the first connection and reconnect old sessions before writing. Schema 5 adds abandonment records and enforces one open attempt per task. Earlier binaries cannot reopen the upgraded file. Rolling back the project pin alone will not downgrade the database. Keep any subsequent work safe before considering a restore.
+**Upgrading to the workspace release** — Back up the SQLite database and [rehearse on a copy](docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board) before the first connection. Schema 7 supports both development layouts of schema 6. It preserves existing attempts and adds missing workspace metadata and the active integration constraint where necessary. An unpinned development process cannot migrate an existing implicit board. Reconnect old sessions before writing. Check the build ID even if the version string is unchanged. Earlier releases cannot reopen schema 7 and changing the pin alone cannot downgrade the database.
 
 ## Run one project
 
@@ -122,9 +122,40 @@ The dispatcher groups ready items, leases them for 30 seconds and sends one remi
 
 A registered Worker stopping during an unfinished running attempt produces an inspection notice. It never marks work as successful. Activity in a Coordinator or Orchestrator chat delays its reminders until the turn ends or a ten-minute busy hint expires.
 
+## Managed workspaces
+
+The [reviewer skill](.agents/skills/coordinator-orchestrate/SKILL.md#manage-code-workspaces) coordinates file work. The [Worker](.agents/skills/coordinator-worker/SKILL.md#managed-file-assignments) seals changes and the [Coordinator](.agents/skills/coordinator-supervise/SKILL.md#review-managed-changes) applies the verified result. Existing non-file assignments work without a workspace.
+
+Use a trusted source checkout and a separate database outside it. To enable the installed server and CLI for this checkout only, use `COORDINATOR_ENABLE_WORKSPACES=1 pnpm run connect` after the backup and rehearsal. This records the checkout as `COORDINATOR_WORKSPACE_ROOT` in the project configuration. Compatible reinstalls preserve the setting. Use `COORDINATOR_ENABLE_WORKSPACES=0 pnpm run connect` to disable it. Reconnect Desktop after changing this setting. The global registration is unaffected.
+
+Keep all parties on the same board. For a rehearsal before activation, run from the Coordinator development checkout with a new disposable database.
+
+```sh
+pnpm check
+export COORDINATOR_DB="$(node dist/cloud.js init)"
+export COORDINATOR_WORKSPACE_ROOT=/absolute/path/to/disposable-project
+export COORDINATOR_CANDIDATE=1
+```
+
+Use `node scripts/call.mjs TOOL 'JSON'` from the Coordinator development checkout with your own assigned Codex thread identity. The candidate switch selects the working build and requires an explicit database. Omit it for a compatible installed build. Never point an untested build at a live database. Keep local paths and environment variables off the cloud connection.
+
+| Who | Action |
+| --- | --- |
+| Reviewer | After assignment and before claim, call `prepare_workspace` with `attemptId`, `kind`, `paths` and the verified `base`. Git uses a full commit hash. For a non-Git directory omit the base on first preparation and reuse the returned snapshot digest. |
+| Worker | Check the workspace returned by `claim_task`. Use only the owned paths. Local Workers call `collect_changes` with `attemptId` and `final`. Cloud Workers send `submit_changes` through the app with `proof`, `attemptId`, `base`, `tree`, `final` and `files` containing path, UTF-8 content and lowercase SHA-256. Use null content and hash for a deletion. |
+| Reviewer | Inspect the latest submission using `inspect_workspace` with `includeContents: true`. For an interrupted attempt, save a checkpoint with `final: false` before recovery. After confirmed recovery, pass `restoreFrom` to the new local workspace on that same task, base and paths. |
+| Reviewer | Call `prepare_integration` with `attemptIds` for the current successful reports. If paths conflict, inspect each submission and retry with `resolutions` containing one path and reviewed content per conflict. For new test files sharing an identical import block, `combineTests: true` retains the imports once and appends both test bodies in attempt order. |
+| Reviewer | Inspect the candidate before running code. Install trusted dependencies there if needed. From the Coordinator checkout, run `node dist/cli.js verify-integration ID -- pnpm check` for this project, or specify the approved command for another project. With a compatible installed build use `node scripts/local.mjs verify-integration ID -- pnpm check`. A failing check leaves the candidate unverified. |
+| Owner | Match `inspect_integration` with the accepted child reports, check evidence and candidate bytes. Use `apply_integration` with `integrationId` and `digest` to update the configured source. It leaves Git staging and commits to the operator. |
+| Reviewer | Once all writers have stopped, call `cleanup_workspace` with `writersStopped: true` and exactly one `attemptId` or `integrationId`. The cloud provider controls sandbox lifetime. SQLite retains the submissions. |
+
+The local verification command must be trusted. It runs as your local user. For a populated read-only pnpm cache, the 5E trial used `pnpm install --offline --frozen-lockfile --frozen-store --store-dir "$HOME/Library/pnpm/store"` in each Mac checkout.
+
+Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
+
 ## Disposable cloud Worker pilot
 
-[Stage 5A](docs/reports/stage-5a.md) uses the existing local reviewer and a separate six-tool [stdio entry point](src/cloud.ts) from the working copy. [Stage 5B](docs/reports/stage-5b.md) extends that setup to two Workers. The adapter supports only a disposable pilot board. The installed Desktop server and HTTP preview remain separate. Use a dedicated private test app with synthetic data. The proof travels in native tool results and arguments and can appear in tool traces. Keep production boards and secrets out of this trial.
+[Stage 5A](docs/reports/stage-5a.md) uses the existing local reviewer and a separate [stdio entry point](src/cloud.ts) from the working copy. [Stage 5B](docs/reports/stage-5b.md) extends that setup to two Workers. The adapter supports only a disposable pilot board. The installed Desktop server and HTTP preview remain separate. Use a dedicated private test app with synthetic data. The proof travels in native tool results and arguments and can appear in tool traces. Keep production boards and secrets out of this trial.
 
 1. Run `pnpm check`. In a dedicated shell in the project root, initialize the trial and check that the command printed an absolute path to a fresh `pilot.sqlite`. Keep that shell scoped to this board.
 
@@ -136,7 +167,7 @@ A registered Worker stopping during an unfinished running attempt produces an in
    node scripts/call.mjs create_task '{"title":"Compare two runs","criteria":"Report the differences with supporting evidence."}'
    ```
 
-2. Configure one private [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) stdio child to run `node /absolute/path/to/coordinator/dist/cloud.js serve` with the same absolute `COORDINATOR_DB`. Use absolute executable paths and a minimal child environment. Keep the tunnel runtime key with the tunnel client. Connect the custom MCP app and refresh its tools. Verify the six [pilot actions](docs/reports/stage-5a.md#tool-coverage) before assigning work.
+2. Configure one private [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) stdio child to run `node /absolute/path/to/coordinator/dist/cloud.js serve` with the same absolute `COORDINATOR_DB`. Use absolute executable paths and a minimal child environment. Keep the tunnel runtime key with the tunnel client. Connect the custom MCP app and refresh its tools. Verify the original six [pilot actions](docs/reports/stage-5a.md#tool-coverage) and the new seventh action, `submit_changes`, before assigning managed work.
 3. With direct user authorization, launch one Worker from an empty directory in a repository-free environment using `codex exec --cloud --env ENVIRONMENT_ID --skip-git-repo-check --json "Wait for assignment"`. Save the returned thread ID and verify it in Desktop. Use the local reviewer’s `assign_task` on the pilot board with that Worker ID, task ID and label. Keep the returned Desktop pairing code private. The cloud Worker uses a different registration flow.
 4. Ask the assigned chat to call the connected app’s `register_session` once, retain the proof privately and return only its challenge. Confirm a successful native call in that exact thread. Within five minutes approve the challenge locally, substituting the recorded IDs and challenge.
 
@@ -166,6 +197,25 @@ git status --short
 Preparation runs a frozen install and the full check before recording the toolchain and dependency inputs under `node_modules`. Publish the prepared environment for future chats after checking the results and clean status. Rebuild it after changing the toolchain, manifest, lockfile or workspace settings. A Worker that fails verification should stop before assignment.
 
 From a clean local checkout at the published commit, run `node scripts/cloud-worker.mjs prompt test/example.test.mjs` with the approved new test path. Review the text and include it with the private pilot app reference in the **initial** authorized launch message. Use the repository environment in step 3 above. Check each fresh Worker's actual commit, tree, status, readiness and tool list before assigning. Follow steps 4–6 and [review the returned edits](docs/architectur.md#isolate-edits-and-integrate-the-result). This template covers one new test per Worker. A prompt cannot enforce filesystem isolation or override platform approval rules.
+
+The saved machine may still have the commit used during preparation. The default prompt stops on a mismatch. For this public repository, if the current target is already published and a sandbox refresh is authorized, generate the prompt with `--refresh-from FULL_SNAPSHOT_SHA`. Use the verified 40-character ID of the old clean snapshot. The prompt permits one fetch of the exact target from `https://github.com/larshelg/orchestrator.git` and a detached checkout after checking both IDs. It still requires matching dependency inputs. Rebuild the environment if those inputs changed. Keep the default for private repositories.
+
+### Repeat the manual 5D procedure
+
+For new work use [managed workspaces](#managed-workspaces). The procedure below reproduces the earlier trial.
+
+1. Record the published commit and tree with `git rev-parse HEAD 'HEAD^{tree}'`. Assign one path per Worker. For each local Worker and for integration, choose a separate unused absolute directory and run the following from the main checkout.
+
+   ```sh
+   git worktree add --detach "$DIRECTORY" "$BASE_COMMIT"
+   (cd "$DIRECTORY" && pnpm install --frozen-lockfile)
+   ```
+
+   For local projects without Git, make independent copies of the same reviewed source snapshot. Compare file digests before editing and retain the original snapshot for integration. The cloud launch script requires Git.
+
+2. Use one [disposable pilot](#disposable-cloud-worker-pilot) database. Start each local Worker in its own directory. Use its own thread identity and the original checkout’s pinned client for board calls, for example `COORDINATOR_DB="$PILOT_DB" node "$REVIEWER_ROOT/scripts/call.mjs" get_inbox '{}'`. Pass the database path explicitly to every local participant and the tunnel child. Keep local database paths and credentials out of cloud prompts.
+3. Launch the [cloud Worker](#prepare-a-repository-worker). Verify the same clean commit and tree on both sides. Assign each Worker through the same Orchestrator. Local Workers register against the explicit pilot. Cloud Workers use the challenge and approval steps above. Both report the attempt, owned path, hash, Git status and checks.
+4. [Review and combine](docs/architectur.md#isolate-edits-and-integrate-the-result) in the integration directory. Preserve unrelated changes and verify prior hashes before adding files. If interrupted, [verify the stopped attempt](#recover-interrupted-work) and transfer reviewed partial work into a fresh checkout under a new attempt. Run `pnpm check` after each integration. Remove only the trial worktrees with `git worktree remove "$DIRECTORY"` once all writers have stopped and all changes have been accounted for.
 
 ## Local development
 

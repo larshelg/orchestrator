@@ -20,6 +20,14 @@ The board distinguishes a stale assignment after 15 minutes, a stopped or interr
 
 Only the designated reviewer may call `recover_attempt` for an assigned or running worker after inspecting the thread and partial output and confirming the worker has stopped. A changed revision requires another inspection. Close the old attempt as abandoned, preserve its history and requeue the original task for a separate supervised assignment. Uncertain effects or more than two routine recoveries place the task on hold for the Coordinator. `resolve_recovery` records the decision before another assignment can begin. No board operation stops a Desktop chat or repeats an external action.
 
+## Stage 5E · Managed workspaces
+
+The assigned reviewer can provision a local worktree, an isolated source directory or a cloud sandbox record before a Worker claims its attempt. Persist the exact base, relative file ownership and workspace identity. Keep existing assignments without a workspace compatible. The HTTP preview must never provision or apply files.
+
+For managed work, require a sealed, scoped set of changes before successful completion. Keep a recoverable checkpoint separate from a terminal submission. Verify cloud uploads against the current approved attempt and base. Only the designated reviewer may combine current successful reports from one review scope. Keep conflicting versions available for an explicit resolution. Run authorized checks in isolation and bind verification to the exact integrated bytes.
+
+Only the board owner may apply a verified result after child acceptance. Preserve unrelated edits, refuse changed targets, and prevent a stale attempt from changing a replacement. Retain evidence through cleanup. Require confirmed stopped writers and reject cleanup of unexpected changes. Keep cloud runtime destruction with its provider.
+
 ## Conversation and view
 
 “Show board” opens **Coordinator Board** within the current Coordinator or Orchestrator’s review scope. It requests a fullscreen content tab beside the conversation and supports both thread and global entrypoints. The host controls placement. Inline presentations offer an Expand button. A visible fullscreen board reads `get_board` every 30 seconds without a model turn. Opening or refreshing preserves the viewer identity and task and delivery state.

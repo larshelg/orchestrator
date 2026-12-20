@@ -13,6 +13,8 @@ import {
   pilotAuth,
 } from "../dist/cloud-pilot.js";
 import { Store } from "../dist/store.js";
+import { Workspaces } from "../dist/workspaces.js";
+import { digest } from "../dist/workspace-files.js";
 
 function board(t) {
   const path = initPilot();
@@ -121,16 +123,64 @@ async function connect(t, path, reviewer) {
     if (r.isError) throw Error("rejected");
     if (reviewer) return r.structuredContent;
     return z
-      .record(
-        z.string(),
-        z.union([z.string(), z.number(), z.boolean(), z.null()]),
-      )
+      .record(z.string(), z.unknown())
       .parse(JSON.parse(r.content[0].text));
   };
   return { client, call };
 }
 
-test("native stdio exposes only the six pilot actions and binds proof, chat and attempt", async (t) => {
+test("native cloud uploads bind the scope, grant, bytes and commit without exposing local paths", async (t) => {
+  const { path, db, lead, worker, attemptId } = board(t);
+  const ws = new Workspaces(db, resolve("."));
+  const plan = ws.prepare(lead, {
+    attemptId,
+    kind: "cloud_sandbox",
+    paths: ["test/demo.test.mjs"],
+  });
+  const { call } = await connect(t, path);
+  const { proof, challenge } = await call("register_session");
+  approve(db, lead, worker, attemptId, challenge);
+  const access = { proof, attemptId };
+  const { workspace } = await call("claim_task", access);
+  assert.equal(workspace.base, plan.base);
+  assert.equal(workspace.directory, undefined);
+  const file = {
+    path: "test/demo.test.mjs",
+    content: "demo\n",
+    sha256: digest("demo\n"),
+  };
+  const submission = {
+    ...access,
+    base: plan.base,
+    tree: plan.tree,
+    files: [file],
+    final: true,
+  };
+  await assert.rejects(call("submit_changes", submission, "other"));
+  for (const bad of [
+    { ...file, sha256: "wrong" },
+    { ...file, path: "README.md" },
+    { ...file, content: proof, sha256: digest(proof) },
+  ])
+    await assert.rejects(
+      call("submit_changes", { ...submission, files: [bad] }),
+    );
+  const sealed = await call("submit_changes", submission);
+  assert.equal(sealed.files[0].sha256, file.sha256);
+  assert.deepEqual(await call("submit_changes", submission), sealed);
+  assert.equal(
+    ws.inspect(lead, attemptId, true).changes[0].content,
+    file.content,
+  );
+  await call("complete_task", {
+    ...access,
+    summary: "done",
+    evidence: "verified",
+  });
+  await assert.rejects(call("submit_changes", submission));
+});
+
+test("native stdio exposes only the seven pilot actions and binds proof, chat and attempt", async (t) => {
   const { path, db, lead, worker, attemptId } = board(t);
   const { client, call } = await connect(t, path);
   const { tools } = await client.listTools();
@@ -140,6 +190,7 @@ test("native stdio exposes only the six pilot actions and binds proof, chat and 
     "fail_task",
     "register_session",
     "report_blocker",
+    "submit_changes",
     "update_progress",
   ]);
   assert(tools.every((x) => x.annotations.readOnlyHint === false));

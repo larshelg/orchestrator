@@ -30,7 +30,7 @@ export function fingerprint(root = ".") {
   return hash.digest("hex");
 }
 
-export function prompt(path, commit, tree) {
+export function prompt(path, commit, tree, refreshFrom) {
   if (
     !/^test\/[a-z][a-z0-9-]*\.test\.mjs$/.test(path) ||
     lstatSync("test").isSymbolicLink() ||
@@ -38,11 +38,17 @@ export function prompt(path, commit, tree) {
   ) {
     throw Error("Expected one new test/<name>.test.mjs file");
   }
-  return `You are a Coordinator cloud Worker in an isolated checkout. Only this first turn is read-only. After assignment, reviewer approval and a successful claim, you are explicitly authorized in subsequent turns to create and edit only ${path}, format that file using the local Biome binary, run pnpm check (including normal ignored build outputs) and report through the designated pilot app. Do not install packages, fetch, change dependencies, access secrets, use other apps, create chats, commit, push or open a PR. Use only disposable test data. Never disclose your session proof.
+  if (refreshFrom !== undefined && !/^[0-9a-f]{40}$/.test(refreshFrom)) {
+    throw Error("Expected the full SHA of the trusted starting snapshot");
+  }
+  const permission = refreshFrom
+    ? `The only authorized first-turn change is this optional checkout refresh. If HEAD is already ${commit}, skip the refresh. Otherwise require HEAD ${refreshFrom} and an empty git status --porcelain --untracked-files=all. Only then run git fetch --no-tags https://github.com/larshelg/orchestrator.git ${commit}. Require FETCH_HEAD ${commit} and its tree ${tree} and recheck clean status before git switch --detach ${commit}. Never force, reset, alter remotes or use credentials. No other fetches.`
+    : "Only this first turn is read-only. Do not fetch.";
+  return `You are a Coordinator cloud Worker in an isolated checkout. ${permission} After assignment, reviewer approval and a successful claim, you are explicitly authorized in subsequent turns to create and edit only ${path}, format that file using the local Biome binary, run pnpm check (including normal ignored build outputs) and report through the designated pilot app. Do not install packages, change dependencies, access secrets, use other apps, create chats, commit, push or open a PR. Use only disposable test data. Never disclose your session proof.
 
 Use the existing checkout at /workspace/orchestrator for every command. The initial /workspace directory is its parent.
 
-First turn only: discover the six native pilot actions without calling them. Verify pwd, git status --short including untracked files, git rev-parse HEAD and git rev-parse HEAD^{tree}. Require clean commit ${commit} and tree ${tree}. Only on an exact match run node scripts/cloud-worker.mjs verify. Report actual values, tool names and readiness, then wait for assignment. Stop and report any mismatch or failure without repairing it.`;
+First turn only: discover the seven native pilot actions including submit_changes without calling them. After any authorized refresh, verify pwd, git status --short including untracked files, git rev-parse HEAD and git rev-parse HEAD^{tree}. Require clean commit ${commit} and tree ${tree}. Only on an exact match run node scripts/cloud-worker.mjs verify. Report actual values, tool names and readiness, then wait for assignment. Stop and report any mismatch or failure without repairing it.`;
 }
 
 export function verifyStamp(expected, path = stamp) {
@@ -83,15 +89,26 @@ function ready(mode) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, path, ...extra] = process.argv.slice(2);
-  if (mode === "prompt" && path && !extra.length) {
+  if (
+    mode === "prompt" &&
+    path &&
+    (!extra.length || (extra.length === 2 && extra[0] === "--refresh-from"))
+  ) {
     if (git("status", "--porcelain"))
       throw Error("Launch from a clean checkout");
     console.log(
-      prompt(path, git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")),
+      prompt(
+        path,
+        git("rev-parse", "HEAD"),
+        git("rev-parse", "HEAD^{tree}"),
+        extra[1],
+      ),
     );
   } else if (["prepare", "verify"].includes(mode) && !path) {
     ready(mode);
   } else {
-    throw Error("Use prepare, verify, or prompt test/<name>.test.mjs");
+    throw Error(
+      "Use prepare, verify, or prompt test/<name>.test.mjs [--refresh-from SHA]",
+    );
   }
 }

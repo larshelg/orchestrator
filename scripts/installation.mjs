@@ -12,6 +12,7 @@ import {
 } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { z } from "zod";
 
 export const root = fileURLToPath(new URL("../", import.meta.url));
 const pinPattern = /^COORDINATOR_BUILD = "([0-9a-f]{12})"$/m;
@@ -95,12 +96,26 @@ export function updateConfig(current, body) {
     ? current.replace(managed, () => next)
     : `${current}${current ? "\n" : ""}${next}\n`;
 }
-export function activate(id, command, project = root) {
+function workspaceEnv(project, config) {
+  const block = config.match(managed)?.[2];
+  const line = `COORDINATOR_WORKSPACE_ROOT = ${JSON.stringify(project)}`;
+  return block?.split("\n").includes(line)
+    ? { COORDINATOR_WORKSPACE_ROOT: project }
+    : {};
+}
+export function activate(id, command, project = root, enableWorkspaces) {
   const dir = releaseDir(id, project);
   checkRelease(dir, id);
-  const tools = JSON.parse(readFileSync(join(dir, "tools.json"), "utf8"));
+  const tools = z
+    .array(z.string())
+    .parse(JSON.parse(readFileSync(join(dir, "tools.json"), "utf8")));
   const path = configPath(project);
   const current = readConfig(project);
+  const enabled =
+    enableWorkspaces ??
+    Boolean(workspaceEnv(project, current).COORDINATOR_WORKSPACE_ROOT);
+  if (enableWorkspaces && !tools.includes("prepare_workspace"))
+    throw Error("This release does not support managed workspaces.");
   const body = [
     "[mcp_servers.coordinator]",
     `command = ${JSON.stringify(command)}`,
@@ -110,6 +125,9 @@ export function activate(id, command, project = root) {
     "[mcp_servers.coordinator.env]",
     `COORDINATOR_BUILD = ${JSON.stringify(id)}`,
     `COORDINATOR_PROJECT_ROOT = ${JSON.stringify(project)}`,
+    ...(enabled && tools.includes("prepare_workspace")
+      ? [`COORDINATOR_WORKSPACE_ROOT = ${JSON.stringify(project)}`]
+      : []),
     'NODE_ENV = "production"',
     'SKYBRIDGE_TELEMETRY_DISABLED = "1"',
     "",
@@ -134,6 +152,12 @@ export function localLaunch() {
   return {
     server: join(dir, id ? "desktop.mjs" : "__entry.js"),
     cli: join(dir, id ? "cli.mjs" : "cli.js"),
-    env: id ? { COORDINATOR_PROJECT_ROOT: root, COORDINATOR_BUILD: id } : {},
+    env: id
+      ? {
+          COORDINATOR_PROJECT_ROOT: root,
+          COORDINATOR_BUILD: id,
+          ...workspaceEnv(root, readConfig(root)),
+        }
+      : {},
   };
 }

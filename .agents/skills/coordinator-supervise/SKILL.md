@@ -24,6 +24,12 @@ Inspect the whole hierarchy with `get_board`. The Orchestrator reviews its own W
 3. Select from `get_board.readyTaskIds` and `availableWorkerIds`, or use a fresh worker thread for a ready task. Inspect `tasks[].prerequisites` for missing inputs. Refresh if an assignment loses a race. Call `assign_task` on a queued task with the worker's Desktop UUID and label. Deliver the attempt ID, scope and any required one-time code privately to that worker through Desktop's `send_message_to_thread`. Ask it to follow `$coordinator-worker`. MCP `send_message` writes inbox mail without starting an idle chat.
 4. If sending fails, inspect the worker and existing attempt before retrying. A silent chat can still have an open assignment. During an active turn use Desktop's `wait_threads` when useful. For later wake-ups, verify an authorized [dispatcher](../../../README.md#delivery) is running for the board owner, or check the inbox on the next turn.
 
+## Review managed changes
+
+For code objectives with [managed workspaces](../../../README.md#managed-workspaces), include the approved base, owned paths, integration checks and application scope in delegation. For direct assignments perform the [reviewer's workspace steps](../coordinator-orchestrate/SKILL.md#manage-code-workspaces) yourself before delivery and during review. Preserve the designated board and verify the workspace tools are loaded.
+
+Before applying, compare the submitted ID and digest with `inspect_integration`, the current accepted attempts and the actual candidate files. Verify the checks, conflict decisions and destination. Only within the user's edit authorization call `apply_integration` with that ID and exact digest. If the destination changed, stop and reconcile. Verify the resulting files, unrelated edits and receipt before accepting the objective. After a lost response inspect the same integration before retrying. Have the assigned reviewer retire stopped workspaces through `cleanup_workspace`. Do not commit or push without authorization.
+
 ## Review and report
 
 - For a blocker, record the missing input, resolve what is in scope and ask for a decision only when necessary. Use `ack_message` for handled blockers and ordinary messages. The task stays blocked until work resumes. For a stopped worker, inspect the thread and partial work before taking further action.

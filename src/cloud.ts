@@ -3,6 +3,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { approve, initPilot, openPilot, pilotAuth } from "./cloud-pilot.js";
 import type { Store } from "./store.js";
+import { digest } from "./workspace-files.js";
 
 const annotations = {
   readOnlyHint: false,
@@ -71,6 +72,47 @@ function workerServer(store: Store) {
       reply(() =>
         store.claim(auth.identity(session(ctx.mcpReq), proof), attemptId),
       ),
+  );
+  server.registerTool(
+    "submit_changes",
+    {
+      description:
+        "Submit all owned UTF-8 file changes directly from this cloud checkout. Include lowercase SHA-256 of each file, or null for both content and hash on deletion. Set final false only for a partial checkpoint. Never include the proof in file contents.",
+      inputSchema: {
+        ...access,
+        base: z.string(),
+        tree: z.string(),
+        final: z.boolean(),
+        files: z
+          .array(
+            z.object({
+              path: z.string(),
+              content: z.string().nullable(),
+              sha256: z.string().nullable(),
+            }),
+          )
+          .max(64),
+      },
+      annotations,
+    },
+    async ({ attemptId, proof, base, tree, files, final }, ctx) =>
+      reply(() => {
+        for (const f of files)
+          if (
+            f.path.includes(proof) ||
+            f.content?.includes(proof) ||
+            f.sha256 !== (f.content === null ? null : digest(f.content))
+          )
+            throw Error("Cloud digest mismatch.");
+        return store.workspaces.upload(
+          auth.identity(session(ctx.mcpReq), proof),
+          attemptId,
+          base,
+          tree,
+          files,
+          final,
+        );
+      }),
   );
   for (const name of ["update_progress", "report_blocker"] as const) {
     const blocked = name === "report_blocker";

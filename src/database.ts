@@ -194,6 +194,80 @@ BEGIN SELECT RAISE(ABORT,'Use resolve_recovery for this decision.'); END;
 PRAGMA user_version=5;
 `;
 
+const integrations = `
+CREATE TABLE integrations (
+  id INTEGER PRIMARY KEY,
+  reviewer TEXT NOT NULL REFERENCES sessions(id),
+  inputs TEXT NOT NULL,
+  digest TEXT NOT NULL,
+  patch TEXT NOT NULL,
+  location TEXT UNIQUE NOT NULL,
+  identity TEXT NOT NULL,
+  verification TEXT,
+  applied INTEGER,
+  retired INTEGER
+);
+CREATE UNIQUE INDEX active_candidate ON integrations(reviewer,inputs,digest) WHERE retired IS NULL OR applied IS NOT NULL;
+`;
+
+const workspaces = `
+CREATE TABLE workspaces (
+  attempt_id INTEGER PRIMARY KEY REFERENCES attempts(id),
+  kind TEXT NOT NULL CHECK(kind IN ('local_worktree','isolated_directory','cloud_sandbox')),
+  root TEXT NOT NULL,
+  base TEXT NOT NULL,
+  tree TEXT NOT NULL,
+  manifest TEXT,
+  paths TEXT NOT NULL,
+  location TEXT UNIQUE,
+  identity TEXT,
+  restored_from INTEGER REFERENCES workspaces(attempt_id),
+  retired INTEGER,
+  CHECK ((kind='cloud_sandbox')=(location IS NULL))
+);
+CREATE TABLE submissions (
+  attempt_id INTEGER REFERENCES workspaces(attempt_id),
+  digest TEXT NOT NULL,
+  patch TEXT NOT NULL,
+  final INTEGER NOT NULL CHECK(final IN (0,1)),
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY(attempt_id,digest)
+);
+CREATE UNIQUE INDEX one_final_submission ON submissions(attempt_id) WHERE final=1;
+${integrations}
+CREATE TRIGGER require_submission BEFORE UPDATE OF outcome ON attempts
+WHEN NEW.outcome='completed' AND EXISTS (SELECT 1 FROM workspaces WHERE attempt_id=NEW.id)
+ AND NOT EXISTS (SELECT 1 FROM submissions WHERE attempt_id=NEW.id AND final=1)
+BEGIN SELECT RAISE(ABORT,'Seal workspace changes before completion.'); END;
+`;
+
+// Two development builds used version 6. Older files lack the directory
+// manifest and impose uniqueness even on retired, unapplied candidates.
+function upgradeWorkspaces(db: DatabaseSync) {
+  if (
+    !db
+      .prepare(
+        "SELECT 1 FROM pragma_table_info('workspaces') WHERE name='manifest'",
+      )
+      .get()
+  )
+    db.exec("ALTER TABLE workspaces ADD COLUMN manifest TEXT");
+  if (
+    !db
+      .prepare(
+        "SELECT 1 FROM pragma_index_list('integrations') WHERE name='active_candidate' AND partial=1",
+      )
+      .get()
+  ) {
+    db.exec(`
+      ALTER TABLE integrations RENAME TO previous_integrations;
+      ${integrations}
+      INSERT INTO integrations SELECT * FROM previous_integrations;
+      DROP TABLE previous_integrations;
+    `);
+  }
+}
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -238,6 +312,19 @@ export class Database {
         );
         if (!version) throw new Error("Missing SQLite schema version.");
         const { user_version } = version;
+        if (user_version > 7)
+          throw new Error("Unsupported Coordinator schema.");
+        if (user_version === 7) return;
+        // A legacy global registration can start dist from an unrelated chat.
+        if (
+          user_version > 0 &&
+          path === defaultPath &&
+          !process.env.COORDINATOR_DB &&
+          !process.env.COORDINATOR_PROJECT_ROOT
+        )
+          throw Error(
+            "Use the pinned project release to upgrade the default board.",
+          );
         if (user_version === 0) this.db.exec(schema);
         if (user_version < 2)
           this.db.exec(
@@ -245,12 +332,12 @@ export class Database {
           );
         if (user_version < 3) this.db.exec(delegation);
         if (user_version < 4) this.db.exec(dependencies);
-        if (user_version < 5) {
-          this.db.exec(recovery);
-          if (this.one("PRAGMA foreign_key_check"))
-            throw new Error("Invalid references during Coordinator upgrade.");
-        } else if (user_version !== 5)
-          throw new Error("Unsupported Coordinator schema.");
+        if (user_version < 5) this.db.exec(recovery);
+        if (user_version < 6) this.db.exec(workspaces);
+        else upgradeWorkspaces(this.db);
+        if (this.one("PRAGMA foreign_key_check"))
+          throw new Error("Invalid references during Coordinator upgrade.");
+        this.db.exec("PRAGMA user_version=7");
       });
     } finally {
       this.db.exec("PRAGMA foreign_keys=ON");

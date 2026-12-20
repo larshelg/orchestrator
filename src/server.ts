@@ -31,7 +31,7 @@ const reply = <T extends object>(data: T) => ({
 function setup() {
   const stdio = process.argv.includes("--stdio");
   // DevTools is served over HTTP. Never give it a connection to the desktop database.
-  const store = new Store(stdio ? undefined : ":memory:");
+  const store = stdio ? new Store() : new Store(":memory:", Date.now, "");
   let paired: string | undefined;
   if (!stdio) {
     paired = "00000000-0000-4000-8000-000000000001";
@@ -84,6 +84,135 @@ export const app = new Skybridge({
       return result;
     });
     return server
+      .registerTool(
+        {
+          name: "prepare_workspace",
+          description:
+            "Reviewer only, before claim. Provision a detached worktree, isolated non-Git copy or cloud assignment with exact owned files. Optional restoreFrom seeds a fresh local checkout from an abandoned checkpoint.",
+          inputSchema: {
+            attemptId: id,
+            kind: z.enum([
+              "local_worktree",
+              "isolated_directory",
+              "cloud_sandbox",
+            ]),
+            paths: z.array(z.string()).min(1).max(64),
+            base: z.string().optional(),
+            restoreFrom: id.optional(),
+          },
+          annotations: write,
+        },
+        async (input, extra) =>
+          reply(store.workspaces.prepare(actor(extra), input)),
+      )
+      .registerTool(
+        {
+          name: "collect_changes",
+          description:
+            "Capture owned edits in the managed local checkout. Save a recoverable checkpoint with final false, or seal before completion with final true.",
+          inputSchema: { attemptId: id, final: z.boolean() },
+          annotations: write,
+        },
+        async (input, extra) =>
+          reply(
+            store.workspaces.capture(
+              actor(extra),
+              input.attemptId,
+              input.final,
+            ),
+          ),
+      )
+      .registerTool(
+        {
+          name: "inspect_workspace",
+          description:
+            "Reviewer or owner. Inspect the assignment, directory, digests and optionally submitted file changes before review.",
+          inputSchema: {
+            attemptId: id,
+            includeContents: z.boolean().optional(),
+          },
+          annotations: read,
+        },
+        async (input, extra) =>
+          reply(
+            store.workspaces.inspect(
+              actor(extra),
+              input.attemptId,
+              input.includeContents,
+            ),
+          ),
+      )
+      .registerTool(
+        {
+          name: "prepare_integration",
+          description:
+            "Reviewer only. Build a separate candidate from successful current attempts. For conflicting paths inspect each submission then supply explicit resolutions. Use combineTests only for new tests with identical imports.",
+          inputSchema: {
+            attemptIds: z.array(id).min(1).max(64),
+            resolutions: z
+              .array(
+                z.object({ path: z.string(), content: z.string().nullable() }),
+              )
+              .optional(),
+            combineTests: z.boolean().optional(),
+          },
+          annotations: write,
+        },
+        async (input, extra) =>
+          reply(
+            store.workspaces.integrate(
+              actor(extra),
+              input.attemptIds,
+              input.resolutions,
+              input.combineTests,
+            ),
+          ),
+      )
+      .registerTool(
+        {
+          name: "inspect_integration",
+          description:
+            "Inspect the candidate directory, verification, digest and application status.",
+          inputSchema: { integrationId: id },
+          annotations: read,
+        },
+        async (input, extra) =>
+          reply(store.workspaces.describe(actor(extra), input.integrationId)),
+      )
+      .registerTool(
+        {
+          name: "apply_integration",
+          description:
+            "Coordinator only. Apply this exact verified digest to the source after all included reports are accepted. Refuse intervening destination changes.",
+          inputSchema: { integrationId: id, digest: z.string().length(64) },
+          annotations: { ...write, destructiveHint: true },
+        },
+        async (input, extra) =>
+          reply(
+            store.workspaces.apply(
+              actor(extra),
+              input.integrationId,
+              input.digest,
+            ),
+          ),
+      )
+      .registerTool(
+        {
+          name: "cleanup_workspace",
+          description:
+            "Retire one closed attempt or integration after confirming all writers stopped. Retain board evidence. Refuse unexpected changes.",
+          inputSchema: {
+            attemptId: id.optional(),
+            integrationId: id.optional(),
+            writersStopped: z.literal(true),
+          },
+          annotations: { ...write, destructiveHint: true },
+        },
+        async (input, extra) =>
+          reply(
+            store.workspaces.cleanup(actor(extra), input, input.writersStopped),
+          ),
+      )
       .registerTool(
         {
           name: "get_server_info",

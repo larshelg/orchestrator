@@ -2,7 +2,7 @@
 
 The user gives one objective to a **Coordinator**. For a small job the Coordinator assigns Workers directly. For a larger job it delegates to an independent **Orchestrator** chat that manages Workers, integrates their results and returns evidence for final review.
 
-**Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently. The [roadmap](improvements.md) tracks workspace isolation and dispatcher restart testing. Configurable concurrency limits remain a design option.
+**Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). The [roadmap](improvements.md) tracks dispatcher restart testing. Configurable concurrency limits remain a design option.
 
 [Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
@@ -130,7 +130,7 @@ Worker 2 can start UI tests while the other two workers are still building their
 
 If authentication fails, the API and release wait while the frontend branch continues. The Orchestrator can reuse idle Workers or choose a specialist as work becomes ready. The three slots here illustrate a scheduling choice. There is no configurable team cap.
 
-Dependencies govern **when** work may start. [Stage 5](improvements.md#5-isolate-parallel-edits) addresses **where** Workers edit. Today reviewers must assign disjoint files or serialize overlapping changes.
+Dependencies govern **when** work may start. [Stage 5](improvements.md#5-isolate-parallel-edits) addresses **where** Workers edit. Assign disjoint files in a shared checkout. Isolate overlapping changes and resolve them during integration.
 
 ## Scaling to several Orchestrators
 
@@ -187,6 +187,8 @@ By default a checkout shares `~/.local/share/coordinator/<project-hash>/board.sq
 | `attempts`                   | Assigned participant, progress, outcome, evidence and recovery findings    |
 | `messages`, `deliveries`     | Recipient, report, acknowledgment, decision and reminder retries           |
 | `events`                     | Assignment history, progress, transitions and delivery events              |
+| `workspaces`, `submissions` | Source, base, owned paths, restoration history and exact checkpoint or final bytes |
+| `integrations` | Attempt IDs, merged bytes, digest, verification, application and retirement |
 
 SQLite uses foreign keys, write-ahead logging and a busy timeout. Short write transactions serialize changes from independent clients. A read transaction gives the board a consistent snapshot. Local filesystem access remains a trust boundary.
 
@@ -293,7 +295,7 @@ The Store lets a Worker inspect its own abandoned attempt. The cloud adapter mus
 
 ### Isolate edits and integrate the result
 
-[Trial 3](reports/stage-5c.md) used a separate repository sandbox for each cloud Worker. Local integration used a disposable checkout. [Stage 5D](improvements.md#cloud-execution-option) will exercise local worktrees and mixed teams. Workspace isolation protects files during editing. Two Workers can still return incompatible changes.
+[Trial 3](reports/stage-5c.md) used a separate repository sandbox for each cloud Worker. [Stage 5D](reports/stage-5d.md) paired local Git worktrees with prepared cloud sandboxes. The Orchestrator assigns, inspects and reviews through the same board in both cases. Local Workers use the pinned client and an explicit pilot database. Cloud Workers use a reviewer-approved grant through the adapter. In 5D the Director handled launch, delivery and file transfer. The [5E replay](reports/stage-5e.md) used managed submissions and integration. Workspace isolation protects files during editing. Two Workers can still return incompatible changes.
 
 1. **Set the scope.** Record the repository, approved commit and tree, owned paths and checks. In the first message, limit read-only work to preflight and specify the exact edits and checks authorized after assignment, approval and claim. Confirm each Worker’s actual Git output and clean status before editing. Local changes may be absent from the published base.
 2. **Preserve the checkpoint.** Save the partial changes, file hashes and side effects. For a planned pause, confirm that the attempt remains current and the files still match before resuming. If the Worker stopped and needs replacement, follow [supervised recovery](#recovery-and-competing-updates) and give the replacement a fresh attempt.
@@ -303,7 +305,17 @@ The Store lets a Worker inspect its own abandoned attempt. The cloud adapter mus
 
 For a [prepared cloud checkout](../README.md#prepare-a-repository-worker), verify the repository mount and the installed dependencies separately. The setup machine records the Node and pnpm versions, platform, architecture and a digest of the manifest, workspace settings and lockfile after a successful frozen install and full check. A Worker checks that record and local executables before assignment. A match does not prove that every dependency is intact. Run the full suite in each edited checkout and again after combining the edits. If preparation is stale, refresh the environment before launching new Workers.
 
-The Director coordinated the file transfer and checks in Trial 3. Coordinator does not automatically transport patches or enforce filesystem boundaries. If the board later moves to a hosted service, move the authenticated interface and authoritative store together.
+The prepared checkout can lag behind the published branch even when all dependency checks pass. Stop on a mismatch by default. An [explicitly authorized refresh](../README.md#prepare-a-repository-worker) binds a known clean starting revision to an exact public target and tree. Never overwrite a dirty checkout to satisfy preflight.
+
+After an interruption, keep the old workspace separate. Confirm that its writer has stopped, compare the partial file with the recorded digest and have the reviewer recover the observed attempt revision. Transfer only the inspected checkpoint into a new workspace. A resumed chat must inspect its old attempt before writing. SQLite rejects superseded updates, while the separate directories keep the replacement’s files out of the original writer’s normal path. Managed submissions transport scoped changes. Worktree isolation does not restrict a local process with filesystem access.
+
+If the board later moves to a hosted service, move the authenticated interface and authoritative store together.
+
+### Managed workspaces
+
+[Stage 5E](improvements.md#5e-workspace-management-and-integration) separates board authority from file operations. SQLite binds a workspace to an attempt. A trusted local process selects the source root and creates private directories. A cloud Worker receives the base and owned paths and returns file contents through its existing attempt grant. It never chooses a path on the Mac. No workflow requires an agent to copy file bytes through the Director chat.
+
+The [Orchestrator skill](../.agents/skills/coordinator-orchestrate/SKILL.md#manage-code-workspaces) directs review. The [workspace service](../src/workspaces.ts) checks reviewer identity, current attempts and one common base. The [filesystem layer](../src/workspace-files.ts) provisions the checkout and checks path ownership. The Orchestrator inspects and combines sealed submissions against one base. Overlaps with different content require a recorded decision. An isolated candidate is verified by a local check command chosen by the operator. Only the Coordinator applies accepted changes after comparing the destination again. For delegated code work the final candidate must cover all accepted managed attempts before the Orchestrator submits success. The Coordinator checks the reported digest and applies the full candidate while reviewing the objective. A checkpoint from a stopped attempt can seed a new local workspace. Cleanup retires the working files independently of the stored evidence.
 
 ## Recovery and competing updates
 

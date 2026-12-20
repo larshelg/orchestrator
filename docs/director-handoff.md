@@ -2,11 +2,27 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+**Stage 5E installation · 20 December 2026**
+
+The [installed build](reports/stage-5e.md#installation-and-live-board-verification) is `ebde56282630` with schema 7, 30 tools and two offline views. Managed workspaces are enabled for this project. All 77 original records and four reviewer snapshots passed verification. The private backup is in the board directory under `board.sqlite.stage5e-*/before.sqlite`. It contains the early schema 6 layout. Preserve subsequent writes before considering any restore.
+
+After the Desktop restart, the Director chat reported the current pin for all three build IDs and exposed all seven workspace and integration tools. Check other chats before using them for board writes. The old binary cannot reopen schema 7.
+
+**Stage 5E trial · 20 December 2026**
+
+[Managed workspaces](reports/stage-5e.md) passed the supervised local and mixed replay. Three candidates passed 50, 52 and 54 tests. The development build `b00a82c433ec` passed 64 tests and exposed 30 local tools. The trial used the [candidate client and explicit source root](../README.md#managed-workspaces) while the project still selected the 23-tool build. The private app returned to its marker and test clients stopped.
+
+The trial used a disposable schema 6 database. The subsequent installation check found an early schema 6 layout on the live board too. [Stage 6](improvements.md#6-make-reminder-delivery-reliable-across-restarts) remains open.
+
+**Stage 5D · 20 December 2026**
+
+[All three trials](reports/stage-5d.md) passed under supervision. One local Orchestrator reviewed two local Workers and two mixed pairs. An interrupted attempt was replaced in a fresh checkout. Both tests survived an add/add conflict. The final working copy passed 55 tests. The six temporary worktrees were removed, the marker app was restored and the Desktop pin stayed at `bf537b2cf946`.
+
+For future [mixed teams](../README.md#managed-workspaces), check the actual Git commit before registration. The saved environment served a stale checkout even with valid dependencies. The opt-in refresh from a known snapshot worked on the second launch. [Stage 6](improvements.md#6-make-reminder-delivery-reliable-across-restarts) covers reminder delivery across restarts. No dispatcher was started in 5D.
+
 **Stage 5C.1 · 20 December 2026**
 
 [Two prepared cloud checkouts](reports/stage-5c-1.md) each passed 46 tests at the published baseline plus one scoped edit. Integration passed 47 and the final local suite passed 48. The private marker app was restored and tested. The Desktop pin remains `bf537b2cf946`.
-
-For [5D](improvements.md#cloud-execution-option), use a new pilot board, verify the current published base and follow the [repository Worker setup](../README.md#prepare-a-repository-worker). Check the mount path in the initial prompt on the next launch. Test local worktrees and mixed teams. Keep a planned pause with retained files distinct from a lost sandbox.
 
 **Stage 5C pilot · 20 December 2026**
 
@@ -31,7 +47,7 @@ The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and tw
 ## Start here in a fresh chat
 
 1. Run `pnpm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
-2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. At this checkpoint all three should equal `bf537b2cf946`, with `transport` set to `stdio` and `reloadRequired` false.
+2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. All three should match the project pin from step 1, with `transport` set to `stdio` and `reloadRequired` false.
 3. If they differ, reconnect and check again before using the board. Our original Director chat still reported 1.1.0, build `731525543574`, with `reloadRequired` true after the upgrade. A passing shell probe cannot refresh that chat. See [pinned releases and Desktop reloads](findings.md#pinned-releases-and-desktop-reloads).
 4. To reproduce recovery, run the [disposable board test](stage-4-fixtures.md#installed-release) and the [in-app browser walkthrough](#in-app-browser-walkthrough). Neither needs an existing board identity, a dispatcher or a live Worker.
 

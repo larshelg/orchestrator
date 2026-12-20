@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Database } from "./database.js";
+import { Workspaces } from "./workspaces.js";
 
 export type Session = {
   id: string;
@@ -99,6 +100,15 @@ export function requireValue<T>(value: T | undefined, message: string): T {
 }
 
 export class Store extends Database {
+  readonly workspaces: Workspaces;
+  constructor(
+    path?: string,
+    now = Date.now,
+    workspaceRoot = process.env.COORDINATOR_WORKSPACE_ROOT,
+  ) {
+    super(path, now);
+    this.workspaces = new Workspaces(this, workspaceRoot);
+  }
   session(id: string) {
     return this.one<Session>(
       `SELECT ${publicSession} FROM sessions WHERE id=?`,
@@ -607,6 +617,7 @@ export class Store extends Database {
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
       this.transition(task, "running", "claimed", session.label);
       return {
+        ...this.workspaces.claim(id, typeof worker === "function"),
         taskId: task.id,
         attemptId: id,
         title: task.title,
@@ -737,6 +748,20 @@ export class Store extends Database {
       throw Error(
         "An integrated success requires accepted work and no failed tasks.",
       );
+    if (success) {
+      const ids = this.workspaces.managedChildren(task.id);
+      if (
+        ids.length &&
+        !this.one(
+          "SELECT 1 FROM integrations WHERE reviewer=? AND inputs=? AND verification IS NOT NULL AND (retired IS NULL OR applied IS NOT NULL)",
+          task.orchestrator,
+          JSON.stringify(ids),
+        )
+      )
+        throw Error(
+          "Verify the combined workspace changes before submitting this objective.",
+        );
+    }
   }
 
   finish(
@@ -1019,6 +1044,37 @@ export class Store extends Database {
         `SELECT a.* FROM attempts a JOIN tasks t ON t.id=a.task_id WHERE ${visible} ORDER BY a.id DESC`,
         ...args,
       );
+      const workspaces = this.all<{
+        attempt_id: number;
+        kind: string;
+        base: string;
+        paths: string;
+        retired: number | null;
+        digest: string | null;
+        final: number | null;
+      }>(
+        `SELECT w.attempt_id,w.kind,w.base,w.paths,w.retired,s.digest,s.final
+        FROM workspaces w JOIN attempts a ON a.id=w.attempt_id JOIN tasks t ON t.id=a.task_id
+        LEFT JOIN submissions s ON s.rowid=(SELECT rowid FROM submissions WHERE attempt_id=w.attempt_id ORDER BY final DESC,rowid DESC LIMIT 1)
+        WHERE ${visible} ORDER BY w.attempt_id`,
+        ...args,
+      );
+      const integrations = this.all<{
+        id: number;
+        reviewer: string;
+        inputs: string;
+        digest: string;
+        verified: number;
+        applied: number | null;
+        retired: number | null;
+      }>(
+        `SELECT i.id,i.reviewer,i.inputs,i.digest,i.verification IS NOT NULL AS verified,i.applied,i.retired
+        FROM integrations i JOIN sessions s ON s.id=i.reviewer
+        WHERE s.owner=? AND (? IS NULL OR i.reviewer=?) ORDER BY i.id DESC`,
+        owner,
+        scope,
+        scope,
+      );
       const occupied = new Set(
         attempts.filter((a) => a.ended_at === null).map((a) => a.worker),
       );
@@ -1095,6 +1151,14 @@ export class Store extends Database {
         coordinator,
         orchestrators,
         workers,
+        workspaces: workspaces.map((w) => ({
+          ...w,
+          paths: JSON.parse(w.paths) as string[],
+        })),
+        integrations: integrations.map(({ inputs, ...row }) => ({
+          ...row,
+          attemptIds: JSON.parse(inputs) as number[],
+        })),
         tasks,
         attempts,
         deliveries,

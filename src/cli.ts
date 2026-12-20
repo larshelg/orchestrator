@@ -1,6 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
+import { execFileSync } from "node:child_process";
 import { defaultPath } from "./database.js";
 import { dispatch } from "./dispatcher.js";
 import { Store } from "./store.js";
@@ -9,6 +10,30 @@ const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (command === "verify-integration") {
+    const who = uuid.parse(process.env.CODEX_THREAD_ID);
+    const integrationId = z.coerce.number().int().positive().parse(threadId);
+    const [program, ...args] = process.argv.slice(5);
+    if (option !== "--" || !program)
+      throw Error("Usage: verify-integration ID -- PROGRAM [ARGS...]");
+    const db = new Store();
+    try {
+      const result = db.workspaces.verify(who, integrationId, (cwd) => {
+        const env = { ...process.env };
+        // A verifier launched from a Node test must run its own test runner.
+        delete env.NODE_TEST_CONTEXT;
+        for (const key of Object.keys(env))
+          if (key.startsWith("COORDINATOR_") || key === "CODEX_THREAD_ID")
+            delete env[key];
+        execFileSync(program, args, { cwd, env, stdio: "inherit" });
+        return JSON.stringify({ program, args, exitCode: 0 });
+      });
+      console.log(JSON.stringify(result));
+    } finally {
+      db.db.close();
+    }
+    return;
+  }
   if (command === "stop-hook") {
     const hook = z
       .looseObject({

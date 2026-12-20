@@ -3,8 +3,8 @@ import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { Store } from "./store.js";
-import { AcpRuns, models } from "./acp-runs.js";
-import { geminiModels, harnesses } from "./gemini-grants.js";
+import { AcpRuns } from "./acp-runs.js";
+import { modelChoices, harnesses } from "./acp-registry.js";
 import { efforts } from "./reasoning.js";
 import { runtimeInfo, version } from "./runtime.js";
 
@@ -109,7 +109,7 @@ export const app = new Skybridge({
             taskId: id,
             requestId: z.uuid(),
             harness: z.enum(harnesses).optional(),
-            model: z.enum([...models, ...geminiModels]),
+            model: z.enum(modelChoices),
             effort: effort.optional(),
             instructions: text
               .optional()

@@ -18,7 +18,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 12;
+export const schemaVersion = 13;
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -412,6 +412,47 @@ const gemini = `
  BEGIN SELECT RAISE(ABORT,'Unauthorized Gemini turn.'); END;
 `;
 
+// Keep rowids (queue order) and all FK targets. Remove only the closed
+// harness CHECK, then bind each new run to an explicitly scoped grant.
+const adapters = `
+DROP TRIGGER gemini_launch;
+DROP TRIGGER gemini_turn;
+ALTER TABLE gemini_grants RENAME TO acp_turn_grants;
+ALTER TABLE acp_turn_grants ADD COLUMN harness TEXT NOT NULL DEFAULT 'antigravity';
+ALTER TABLE acp_approvals ADD COLUMN harness TEXT NOT NULL DEFAULT 'opencode';
+DROP INDEX one_provider_approval;
+CREATE UNIQUE INDEX one_provider_approval ON acp_approvals(reviewer,ifnull(project,''),ifnull(build,''),harness) WHERE revoked IS NULL;
+${["acp_runs", "acp_runners"]
+  .map(
+    (table) => `
+ALTER TABLE ${table} ADD COLUMN adapter TEXT NOT NULL DEFAULT 'opencode' CHECK(length(adapter) BETWEEN 1 AND 40);
+UPDATE ${table} SET adapter=harness;
+ALTER TABLE ${table} DROP COLUMN harness;
+ALTER TABLE ${table} RENAME COLUMN adapter TO harness;
+`,
+  )
+  .join("")}
+CREATE TRIGGER acp_granted_launch BEFORE INSERT ON acp_runs
+WHEN (NEW.approval IS NOT NULL AND NOT EXISTS(
+ SELECT 1 FROM acp_approvals b WHERE b.id=NEW.approval AND b.harness=NEW.harness
+ AND b.reviewer=NEW.reviewer AND b.project IS NEW.project AND b.build IS NEW.build AND b.revoked IS NULL
+ AND json_extract(b.policy,'$.expiresAt')>NEW.updated))
+OR (NEW.approval IS NULL AND NOT EXISTS (
+ SELECT 1 FROM acp_turn_grants g JOIN attempts a ON a.task_id=g.task
+ WHERE g.id=NEW.id AND g.harness=NEW.harness AND g.reviewer=NEW.reviewer AND g.project IS NEW.project
+ AND g.build IS NEW.build AND a.id=NEW.attempt AND g.plan IS NEW.plan AND g.model=NEW.model
+ AND g.effort=a.requested_effort AND g.revoked IS NULL AND g.expires>NEW.updated))
+BEGIN SELECT RAISE(ABORT,'Unauthorized ACP launch grant.'); END;
+CREATE TRIGGER acp_granted_turn BEFORE INSERT ON acp_turns
+WHEN EXISTS(SELECT 1 FROM acp_runs WHERE id=NEW.run AND approval IS NULL)
+ AND NOT EXISTS(SELECT 1 FROM acp_turn_grants g JOIN acp_runs r ON r.id=g.id AND r.harness=g.harness
+ WHERE g.id=NEW.run AND g.revoked IS NULL AND g.turns>(SELECT count(*) FROM acp_turns WHERE run=NEW.run))
+BEGIN SELECT RAISE(ABORT,'Unauthorized ACP turn.'); END;
+CREATE TRIGGER acp_fixed_route BEFORE UPDATE OF harness,approval ON acp_runs
+WHEN NEW.harness<>OLD.harness OR NEW.approval IS NOT OLD.approval
+BEGIN SELECT RAISE(ABORT,'Immutable ACP route.'); END;
+`;
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -508,7 +549,8 @@ export class Database {
         }
         if (user_version < 10) this.db.exec(managedRunners);
         if (user_version < 11) this.db.exec(providerBudgets);
-        this.db.exec(gemini);
+        if (user_version < 12) this.db.exec(gemini);
+        this.db.exec(adapters);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);

@@ -4,7 +4,7 @@ title: Generalized ACP harness compatibility
 status: in_progress
 owner: director
 depends_on: ["6D", "6G"]
-current_phase: "6H.2"
+current_phase: "6H.4"
 ---
 
 # Stage 6H · Generalized ACP harness compatibility
@@ -43,11 +43,11 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 - [x] [Baseline](#baseline) · Verify 6G ancestry, current protocol, harness differences and a baseline replay. Record stall hypotheses.
 
 ### 6H.2 · Register and negotiate
-- [ ] Drive reviewer choices, runner startup and settings through adapter registration. Reject invalid identities, protocol, selection and changed settings.
+- [x] [Registration and policy](#registration-and-policy) · Drive reviewer choices, runner startup and settings through adapter registration. Reject invalid identities, protocol, selection and changed settings.
 
 ### 6H.3 · Preserve authority
-- [ ] Migrate schema 12 with crash rollback and two reopens. Preserve both queues, approvals and fingerprints. Reject cross-harness grants and out-of-scope follow-ups.
-- [ ] Test credentials, quota, request and turn limits, scoped tools, cancellation, lease loss, recovery and receipt races.
+- [x] [Registration and policy](#registration-and-policy) · Migrate schema 12 with crash rollback and two reopens. Preserve both queues, approvals and fingerprints. Reject cross-harness grants and out-of-scope follow-ups.
+- [x] [Registration and policy](#registration-and-policy) · Test credentials, quota, request and turn limits, scoped tools, cancellation, lease loss, recovery and receipt races.
 
 ### 6H.4 · Exercise an independent adapter
 - [ ] Through an isolated build prove selection, real stdio negotiation with distinct option keys, scoped work, one decision and no replay. Check denial and cancellation. Verify the ordinary build excludes it.
@@ -66,3 +66,9 @@ Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D 
 20 December 2026. Clean main 375a6b6 includes be7b68c. Dedicated codex/stage-6h checkout, Node 26.7.0 and pnpm 11.25.0. Offline store lacked the React archive. Cloned the existing dependency directory locally with the same lockfile. The 6E pin remains separate. No active trial inherited.
 
 The temporary path selected a different pnpm store. Used the local dependency copy and disabled pnpm’s automatic reinstall check for this shell only. pnpm check passed 139 tests on b878d55f74f1. Real OpenCode and scripted Flash completed the mixed replay in three requests at each effort, mean 7.5. Test incomplete SSE separately from a stall after tool invocation or after a committed receipt.
+
+### Registration and policy
+
+The first suite after the change passed 137 of 139. The new SQL grant trigger denied a raw launch before the old reviewer trigger. Updated the assertion to require the new denial. A schema 9 job lost provider authority as required, but the new status field exposed an outdated fixture expectation. Assert unknown billing when no grant exists. The registry supplies reviewer choices, preparation, prompt guidance and session policy. The operator CLI retains the 6G commands.
+
+Build 2ec8639986b9 passed all 139 existing tests. Two added [adapter tests](../../test/adapters.test.mjs) passed separately. A separate upgrade used the actual 6G b878d55f74f1 Store, both queued profiles, one working lease and an unconfirmed reservation on a synthetic board. Forced process exit inside the schema 13 transaction left schema 12 and all 16 rows across ten tables intact. Two reopens matched original fields and rowids, both launch replays returned their original attempts, the reservation remained unconfirmed and integrity and foreign keys passed. The old binary rejected schema 13. No live database. OpenCode reconnect, mixed review and installed subscription simulation passed, including cancellation, one acceptance after grace, three reservations and no restart send.

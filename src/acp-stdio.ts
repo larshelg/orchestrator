@@ -5,27 +5,56 @@ import { z } from "zod";
 import { efforts } from "./reasoning.js";
 import type { Job } from "./acp-runs.js";
 import type { Agent } from "./acp-driver.js";
+type SessionPolicy = {
+  modelKey: string;
+  effortKey: string;
+  checkAgent?: (info: unknown) => void;
+  checkSession?: (result: unknown) => void;
+  canSend: () => boolean;
+  allow?: (params: unknown, session: string) => string | undefined;
+};
+const choice = z.object({ value: z.string() });
 const option = z.object({
   id: z.string(),
+  type: z.literal("select").optional(),
   currentValue: z.string(),
-  options: z.array(z.object({ value: z.string() })),
+  options: z.union([
+    z.array(choice),
+    z
+      .array(z.object({ options: z.array(choice) }))
+      .transform((groups) => groups.flatMap((g) => g.options)),
+  ]),
 });
-const settings = z.object({ configOptions: z.array(option) });
-export function verifyGeminiSettings(result: unknown, job: Job) {
-  const { configOptions } = settings.parse(result);
-  for (const [id, expected] of [
-    ["model", job.model],
-    ["thought_level", job.effort],
-  ] as const) {
-    const found = configOptions.filter((o) => o.id === id);
-    if (
-      found.length !== 1 ||
-      !expected ||
-      found[0]?.currentValue !== expected ||
-      !found[0].options.some((o) => o.value === expected)
+const settings = z.object({ configOptions: z.array(z.unknown()) });
+function select(result: unknown, id: string) {
+  const found = settings
+    .parse(result)
+    .configOptions.filter(
+      (o) => z.object({ id: z.literal(id) }).safeParse(o).success,
+    );
+  if (found.length !== 1) throw Error("Missing or ambiguous ACP setting.");
+  return option.parse(found[0]);
+}
+export function verifySettings(
+  result: unknown,
+  job: Job,
+  policy: Pick<SessionPolicy, "modelKey" | "effortKey">,
+) {
+  const model = select(result, policy.modelKey);
+  const effort = select(result, policy.effortKey);
+  if (
+    model.id === effort.id ||
+    model.currentValue !== job.model ||
+    (job.effort && effort.currentValue !== job.effort) ||
+    [model, effort].some(
+      (o) => o.options.filter((v) => v.value === o.currentValue).length !== 1,
     )
-      throw Error("Unconfirmed Gemini settings.");
-  }
+  )
+    throw Error("Unconfirmed ACP settings.");
+  return {
+    model: model.currentValue,
+    effort: z.enum(efforts).parse(effort.currentValue),
+  };
 }
 const stop = z.object({
   stopReason: z.enum([
@@ -38,6 +67,7 @@ const stop = z.object({
   usage: z.object({ totalTokens: z.number().int().nonnegative() }).optional(),
 });
 const packet = z.object({
+  jsonrpc: z.literal("2.0"),
   id: z.union([z.number(), z.string()]).optional(),
   method: z.string().optional(),
   result: z.unknown().optional(),
@@ -52,20 +82,15 @@ const event = z.object({
   }),
 });
 
-type GeminiChecks = {
-  check: (result: unknown) => void;
-  canSend: () => boolean;
-  allow: (params: unknown, session: string) => string | undefined;
-};
 export function stdioAgent(
   job: Job,
   activity: (kind: string) => void,
   child: ChildProcessWithoutNullStreams,
   cwd: string,
   cleanup: () => void,
-  gemini?: GeminiChecks,
+  policy: SessionPolicy,
 ): Agent {
-  let configured = false;
+  let configured: ReturnType<typeof verifySettings> | undefined;
   let busy = false,
     cancelled = false;
   child.stderr.resume();
@@ -92,13 +117,14 @@ export function stdioAgent(
     child.stdin.write(`${JSON.stringify({ jsonrpc: "2.0", ...payload })}\n`);
   createInterface({ input: child.stdout }).on("line", (line) => {
     try {
+      if (!alive) return;
       const m = packet.parse(JSON.parse(line));
       if (m.method) {
         if (m.id !== undefined) {
           if (m.method === "session/request_permission") {
             const optionId =
-              busy && !cancelled && gemini?.canSend()
-                ? gemini.allow(m.params, session)
+              alive && busy && !cancelled && policy.canSend()
+                ? policy.allow?.(m.params, session)
                 : undefined;
             write({
               id: m.id,
@@ -114,7 +140,7 @@ export function stdioAgent(
               error: { code: -32601, message: "Unavailable" },
             });
         }
-        if (gemini && configured && m.method === "session/update") {
+        if (configured && m.method === "session/update") {
           const change = z
             .object({
               sessionId: z.literal(session),
@@ -124,7 +150,12 @@ export function stdioAgent(
               }),
             })
             .safeParse(m.params);
-          if (change.success) verifyGeminiSettings(change.data.update, job);
+          if (change.success)
+            verifySettings(
+              change.data.update,
+              { ...job, ...configured },
+              policy,
+            );
         }
         if (busy && m.method === "session/update") {
           const result = event.safeParse(m.params);
@@ -172,6 +203,7 @@ export function stdioAgent(
       const handshake = z
         .object({
           protocolVersion: z.literal(1),
+          agentCapabilities: z.object({}),
           agentInfo: z.unknown().optional(),
         })
         .parse(
@@ -181,11 +213,7 @@ export function stdioAgent(
             clientInfo: { name: "coordinator", version: "1" },
           }),
         );
-      if (gemini)
-        z.object({
-          name: z.literal("Antigravity ACP Server"),
-          version: z.literal("1.6.1"),
-        }).parse(handshake.agentInfo);
+      policy.checkAgent?.(handshake.agentInfo);
       const db = process.env.COORDINATOR_DB;
       if (!db) throw Error("Missing explicit Coordinator database.");
       const server = {
@@ -213,43 +241,36 @@ export function stdioAgent(
         ],
       };
       const result = await call("session/new", { cwd, mcpServers: [server] });
-      gemini?.check(result);
-      const created = settings
-        .extend({ sessionId: z.string().min(1).max(200) })
-        .parse(result);
-      session = created.sessionId;
-      let options = created.configOptions;
-      const effortKey = gemini ? "thought_level" : "effort";
-      const current = (key: string) => options.find((o) => o.id === key);
+      policy.checkSession?.(result);
+      session = z
+        .object({ sessionId: z.string().min(1).max(200) })
+        .parse(result).sessionId;
+      let current = result;
       for (const [key, value] of [
-        ["model", job.model],
-        [effortKey, job.effort],
+        [policy.modelKey, job.model],
+        [policy.effortKey, job.effort],
       ] as const) {
         if (!value) continue;
-        if (!current(key)?.options.some((o) => o.value === value))
+        if (
+          select(current, key).options.filter((o) => o.value === value)
+            .length !== 1
+        )
           throw Error("Unavailable ACP option.");
-        options = settings.parse(
-          await call("session/set_config_option", {
-            sessionId: session,
-            configId: key,
-            value,
-          }),
-        ).configOptions;
-        if (current(key)?.currentValue !== value)
+        current = await call("session/set_config_option", {
+          sessionId: session,
+          configId: key,
+          value,
+        });
+        if (select(current, key).currentValue !== value)
           throw Error("ACP option mismatch.");
       }
-      if (gemini) verifyGeminiSettings({ configOptions: options }, job);
-      configured = true;
-      return {
-        session,
-        model: z.string().parse(current("model")?.currentValue),
-        effort: z.enum(efforts).parse(current(effortKey)?.currentValue),
-      };
+      configured = verifySettings(current, job, policy);
+      return { session, ...configured };
     },
     async prompt(text) {
       busy = true;
       try {
-        if (gemini && !gemini.canSend()) throw Error("Inactive Gemini turn.");
+        if (!configured || !policy.canSend()) throw Error("Inactive ACP turn.");
         const result = stop.parse(
           await call("session/prompt", {
             sessionId: session,

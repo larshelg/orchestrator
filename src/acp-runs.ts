@@ -3,13 +3,8 @@ import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import { Store } from "./store.js";
-import {
-  approveGemini,
-  geminiStatus,
-  workspacePlan,
-  type Harness,
-  type geminiModels,
-} from "./gemini-grants.js";
+import { adapter, defaultHarness } from "./acp-registry.js";
+import { approveTurns, turnStatus, workspacePlan } from "./acp-grants.js";
 import { efforts, type Effort } from "./reasoning.js";
 import {
   Approvals,
@@ -19,7 +14,8 @@ import {
   type Charge,
 } from "./acp-provider.js";
 export { models, requireProfile };
-type Model = (typeof models)[number] | (typeof geminiModels)[number];
+type Model = string;
+type Harness = string;
 type Scope = { base: string; paths: string[] };
 type Launch = {
   harness?: Harness;
@@ -109,9 +105,10 @@ export class AcpRuns {
   constructor(
     readonly db: Store,
     readonly scope?: RunScope,
-    readonly harness: Harness = "opencode",
+    readonly harness: Harness = defaultHarness,
   ) {
-    this.approvals = new Approvals(db, scope);
+    adapter(harness);
+    this.approvals = new Approvals(db, scope, harness);
   }
   private readonly approvals: Approvals;
   private runnerToken?: string;
@@ -154,7 +151,10 @@ export class AcpRuns {
       enabled,
       harness: this.harness,
       runnerHarness: row?.harness ?? null,
-      provider: this.harness === "opencode" ? this.approvals.get(actor) : null,
+      provider:
+        adapter(this.harness).policy.unit === "requests"
+          ? this.approvals.get(actor)
+          : null,
       queued,
       state,
       active: state === "different_scope" ? null : (row?.active ?? null),
@@ -245,7 +245,7 @@ export class AcpRuns {
           actor,
         );
         this.db.run(
-          "UPDATE gemini_grants SET revoked=? WHERE reviewer=? AND revoked IS NULL",
+          "UPDATE acp_turn_grants SET revoked=? WHERE reviewer=? AND revoked IS NULL",
           this.db.now(),
           actor,
         );
@@ -255,38 +255,53 @@ export class AcpRuns {
     });
   }
   grantGemini(actor: string, input: unknown) {
+    const { harness: _, ...grant } = this.grantTurns(
+      actor,
+      input,
+      "antigravity",
+    );
+    return { ...grant, tier: "g1-pro-tier", useG1Credits: false };
+  }
+  grantTurns(actor: string, input: unknown, harness = this.harness) {
     return this.db.transaction(() => {
       this.requireEnabled(actor);
-      return approveGemini(this.db, this.scope, actor, input);
+      return approveTurns(adapter(harness), this.db, this.scope, actor, input);
     });
   }
   revokeGemini(actor: string, id: string) {
+    return this.revokeTurns(actor, id, "antigravity");
+  }
+  revokeTurns(actor: string, id: string, harness = this.harness) {
     return this.db.transaction(() => {
       this.db.reviewer(actor);
       if (
         !this.db.run(
-          "UPDATE gemini_grants SET revoked=coalesce(revoked,?) WHERE id=? AND reviewer=? AND project IS ? AND build IS ?",
+          "UPDATE acp_turn_grants SET revoked=coalesce(revoked,?) WHERE id=? AND reviewer=? AND project IS ? AND build IS ? AND harness=?",
           this.db.now(),
           id,
           actor,
           this.scope?.project ?? null,
           this.scope?.build ?? null,
+          harness,
         ).changes
       )
-        throw Error("Unknown Gemini grant for this queue.");
+        throw Error("Unknown turn grant for this queue.");
       if (
         this.db.one(
-          "SELECT 1 FROM acp_runs WHERE id=? AND harness='antigravity'",
+          "SELECT 1 FROM acp_runs WHERE id=? AND harness=?",
           id,
+          harness,
         )
       )
         this.deny(actor, id, "revoked");
-      return geminiStatus(this.db, id);
+      return turnStatus(this.db, id, harness);
     });
   }
   approve(actor: string, input: unknown) {
     return this.db.transaction(() => {
       this.requireEnabled(actor);
+      if (adapter(this.harness).policy.unit !== "requests")
+        throw Error("Expected request policy.");
       return this.approvals.create(actor, input);
     });
   }
@@ -362,11 +377,29 @@ export class AcpRuns {
       "SELECT request AS requestId,started,reason,tokens FROM acp_turns WHERE run=? ORDER BY rowid",
       r.id,
     );
-    const grant = this.approvals.get(r.reviewer, r.approval);
+    const selected = adapter(r.harness);
+    const grant = new Approvals(this.db, this.scope, r.harness).get(
+      r.reviewer,
+      r.approval,
+    );
     return {
+      route: {
+        provider: selected.provider,
+        unit: selected.policy.unit,
+        billing:
+          selected.policy.unit === "turns"
+            ? selected.policy.billing
+            : !grant
+              ? null
+              : grant.rules.subscription
+                ? "subscription"
+                : "metered",
+      },
       harness: r.harness,
       subscription:
-        r.harness === "antigravity" ? geminiStatus(this.db, r.id) : null,
+        selected.policy.unit === "turns"
+          ? turnStatus(this.db, r.id, r.harness)
+          : null,
       runId: r.id,
       taskId: r.task_id,
       attemptId: r.attempt,
@@ -396,7 +429,7 @@ export class AcpRuns {
       receipt: receipt ?? null,
     };
   }
-  status(actor: string, id: string, harness: Harness = "opencode") {
+  status(actor: string, id: string, harness: Harness = defaultHarness) {
     return this.db.transaction(() => {
       const r = this.owned(actor, id);
       if (r.harness !== harness) throw Error("Wrong harness.");
@@ -422,11 +455,12 @@ export class AcpRuns {
     return this.db.transaction(() => {
       this.requireEnabled(actor);
       const { requestId: id, taskId, model, effort } = input;
-      const harness = input.harness ?? "opencode";
+      const harness = input.harness ?? defaultHarness;
+      const selected = adapter(harness);
       const plan = workspacePlan(this.db, input.workspace);
       const fingerprint = digest([
         "launch",
-        ...(harness === "antigravity" ? [harness] : []),
+        ...(harness !== defaultHarness ? [harness] : []),
         actor,
         taskId,
         model,
@@ -442,24 +476,21 @@ export class AcpRuns {
         actor,
         taskId,
         worker,
-        harness === "opencode" ? "OpenCode" : "Gemini",
+        selected.label,
         effort,
       );
       let approval: string | null = null;
-      if (harness === "opencode") {
-        requireProfile(model, assignment.effort);
-        approval = this.approvals.authorize(
+      selected.validate(model, assignment.effort);
+      if (selected.policy.unit === "requests") {
+        approval = new Approvals(this.db, this.scope, harness).authorize(
           actor,
           taskId,
           model,
           assignment.effort,
           plan,
         );
-      } else if (
-        harness !== "antigravity" ||
-        geminiStatus(this.db, id)?.state !== "active"
-      )
-        throw Error("Missing or inactive Gemini grant.");
+      } else if (turnStatus(this.db, id, harness)?.state !== "active")
+        throw Error(`Missing or inactive ${selected.label} grant.`);
       this.db.run("UPDATE sessions SET pairing_hash=NULL WHERE id=?", worker);
       this.db.run(
         "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated,project,build,approval,harness) VALUES(?,?,?,?,?,?,'queued',?,?,?,?,?)",
@@ -490,19 +521,18 @@ export class AcpRuns {
     id: string,
     request: string,
     body: string,
-    harness: Harness = "opencode",
+    harness: Harness = defaultHarness,
   ) {
     return this.db.transaction(() => {
       const r = this.owned(actor, id);
       this.requireEnabled(actor);
       if (r.harness !== harness) throw Error("Wrong harness.");
       if (
-        r.harness === "antigravity" &&
-        (r.project !== (this.scope?.project ?? null) ||
-          r.build !== (this.scope?.build ?? null))
+        r.project !== (this.scope?.project ?? null) ||
+        r.build !== (this.scope?.build ?? null)
       )
         throw Error(
-          "Gemini follow-up denied outside the original project and build.",
+          "ACP follow-up denied outside the original project and build.",
         );
       const fingerprint = digest(["message", actor, id, body]);
       const existing = this.replay(actor, id, request, fingerprint);
@@ -520,16 +550,19 @@ export class AcpRuns {
         throw Error(
           "Expected a live idle Worker without a pending turn or terminal report.",
         );
-      if (r.harness === "antigravity") {
-        const grant = geminiStatus(this.db, id);
+      if (adapter(r.harness).policy.unit === "turns") {
+        const grant = turnStatus(this.db, id, harness);
         if (
           grant?.state !== "active" ||
           grant.remainingTurns <= 0 ||
           !this.runnerHeld(r)
         )
-          throw Error("Gemini follow-up denied.");
+          throw Error("ACP follow-up denied.");
       } else {
-        const approval = this.approvals.get(actor, r.approval);
+        const approval = new Approvals(this.db, this.scope, harness).get(
+          actor,
+          r.approval,
+        );
         if (approval?.state !== "active" || !approval.rules.followUps)
           throw Error(
             `MiniMax follow-up denied. Check provider approval and budget (${approval?.state ?? "missing"}).`,
@@ -574,12 +607,15 @@ export class AcpRuns {
     return this.db.transaction(() => {
       this.requireEnabled(actor);
       const now = this.db.now();
+      const policy = adapter(this.harness).policy;
       if (this.scope && !this.pulseRunner(actor))
         throw Error("Inactive runner.");
       if (
-        this.harness === "antigravity" &&
+        policy.unit === "turns" &&
+        policy.serial &&
         this.db.one(
-          "SELECT 1 FROM acp_runs WHERE harness='antigravity' AND expires>?",
+          "SELECT 1 FROM acp_runs WHERE harness=? AND expires>?",
+          this.harness,
           now,
         )
       )
@@ -594,15 +630,15 @@ export class AcpRuns {
       if (!next) return;
       const r = this.read(next.id);
       const grant =
-        r.harness === "antigravity"
-          ? geminiStatus(this.db, r.id)
+        policy.unit === "turns"
+          ? turnStatus(this.db, r.id, r.harness)
           : this.approvals.get(actor, r.approval);
       if (grant?.state !== "active") {
         this.deny(actor, r.id, grant?.state ?? "missing");
         return;
       }
       if (
-        r.harness === "opencode" &&
+        policy.unit === "requests" &&
         subscription !== ("rules" in grant && !!grant.rules.subscription)
       )
         throw Error("MiniMax credential mode does not match the approval.");
@@ -669,9 +705,9 @@ export class AcpRuns {
       r.lease !== job.lease ||
       r.attempt !== job.attemptId ||
       this.expired(r) ||
-      (r.harness === "antigravity" &&
+      (adapter(r.harness).policy.unit === "turns" &&
         (!this.runnerHeld(r) ||
-          geminiStatus(this.db, r.id)?.state !== "active"))
+          turnStatus(this.db, r.id, r.harness)?.state !== "active"))
     )
       throw Error("Lost local Worker lease.");
     return r;
@@ -680,11 +716,11 @@ export class AcpRuns {
     // Never extend an installed job past its runner's lease.
     return this.db.transaction(() => {
       const now = this.db.now();
-      if (job.harness === "antigravity") {
+      if (adapter(job.harness).policy.unit === "turns") {
         const r = this.read(job.runId);
         if (r.lease !== job.lease || this.expired(r) || !this.runnerHeld(r))
           return false;
-        const state = geminiStatus(this.db, job.runId)?.state;
+        const state = turnStatus(this.db, job.runId, job.harness)?.state;
         if (state !== "active") {
           this.deny(r.reviewer, r.id, state ?? "missing");
           return false;
@@ -734,7 +770,7 @@ export class AcpRuns {
         (r.requested_effort && r.requested_effort !== effort)
       )
         throw Error("Local Worker settings or state changed.");
-      if (r.harness === "opencode") requireProfile(r.model, effort);
+      adapter(r.harness).validate(r.model, effort);
       this.db.run(
         "UPDATE acp_runs SET state='idle',session=?,updated=? WHERE id=?",
         session,
@@ -779,29 +815,19 @@ export class AcpRuns {
                 r.title,
                 r.criteria,
                 ...(t.body ? [`For this attempt: ${t.body}`] : []),
-                r.harness === "antigravity"
-                  ? r.plan
-                    ? "Use only the coordinator MCP server. Read assigned files with read_file. Submit full text for owned paths with submit_changes, including report with summary and evidence. Owned paths: " +
-                      JSON.stringify(scope(r)?.paths)
-                    : "Use only the coordinator MCP server. Call complete_task with summary and evidence or report_blocker or fail_task. End the turn after reporting."
-                  : r.plan
-                    ? `Owned files: ${JSON.stringify(scope(r)?.paths)}. Use coordinator_read_file for assigned files. Submit one final patch with coordinator_submit_changes using full text. Include report with summary and evidence in that submission when ready. A messageId means your report has been sent. Only use coordinator_complete_task separately if you submitted without report. No shell or other files.`
-                    : "Use only the assigned Coordinator tools.",
-                r.harness === "antigravity"
-                  ? "Stop immediately after a report."
-                  : "Submit your answer with evidence via coordinator_complete_task, or report a blocker or failure.",
+                adapter(r.harness).instructions(scope(r)?.paths),
               ].join("\n"),
       };
     });
   }
   canSend(job: Job) {
-    if (job.harness === "antigravity") {
+    if (adapter(job.harness).policy.unit === "turns") {
       const r = this.read(job.runId);
       if (
         !r.current ||
         r.outcome ||
         !this.runnerHeld(r) ||
-        geminiStatus(this.db, r.id)?.state !== "active"
+        turnStatus(this.db, r.id, r.harness)?.state !== "active"
       )
         return false;
     }
@@ -820,7 +846,8 @@ export class AcpRuns {
     const reservation = this.db.transaction(() => {
       const r = this.held(job);
       if (
-        r.harness !== "opencode" ||
+        adapter(r.harness).policy.unit !== "requests" ||
+        r.harness !== job.harness ||
         !this.canSend(job) ||
         !r.current ||
         r.model !== job.model ||

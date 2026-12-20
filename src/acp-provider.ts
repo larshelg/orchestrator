@@ -69,13 +69,15 @@ export class Approvals {
   constructor(
     private db: Store,
     private scope?: RunScope,
+    private harness = "opencode",
   ) {}
 
   get(actor: string, id?: string | null) {
     if (id === null) return null;
     const row = this.db.one<Balance>(
-      `SELECT * FROM acp_balances WHERE reviewer=? AND project IS ? AND build IS ?
+      `SELECT * FROM acp_balances WHERE harness=? AND reviewer=? AND project IS ? AND build IS ?
        AND ${id === undefined ? "revoked IS NULL" : "id=?"}`,
+      this.harness,
       actor,
       this.scope?.project ?? null,
       this.scope?.build ?? null,
@@ -135,8 +137,9 @@ export class Approvals {
     }
     const id = randomUUID();
     this.db.run(
-      "INSERT INTO acp_approvals(id,reviewer,project,build,policy,created) VALUES(?,?,?,?,?,?)",
+      "INSERT INTO acp_approvals(id,harness,reviewer,project,build,policy,created) VALUES(?,?,?,?,?,?,?)",
       id,
+      this.harness,
       actor,
       this.scope?.project ?? null,
       this.scope?.build ?? null,

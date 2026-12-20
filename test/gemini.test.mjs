@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { DatabaseSync } from "node:sqlite";
 import { Store } from "../dist/store.js";
 import { AcpRuns, models } from "../dist/acp-runs.js";
-import { verifyGeminiSettings } from "../dist/acp-stdio.js";
+import { verifySettings } from "../dist/acp-stdio.js";
 import { runOne } from "../dist/acp-driver.js";
 import { profile, allowOnce, verifySession } from "../dist/antigravity.js";
 import { dropGemini, fixtureApproval } from "../scripts/acp-fixture.mjs";
@@ -391,7 +391,7 @@ test("interrupted schema 11 migration preserves approved OpenCode delivery and c
     const upgraded = new Store(path);
     try {
       assert.deepEqual(new AcpRuns(upgraded).launch(owner, launch), before);
-      assert.deepEqual(upgraded.all("SELECT * FROM gemini_grants"), []);
+      assert.deepEqual(upgraded.all("SELECT * FROM acp_turn_grants"), []);
       assert.equal(
         upgraded.one("PRAGMA integrity_check").integrity_check,
         "ok",
@@ -412,7 +412,11 @@ test("missing, duplicated or changed thought level or model cannot confirm the r
   const m = option("model", model),
     e = option("thought_level", "medium");
   const verify = (...configOptions) =>
-    verifyGeminiSettings({ configOptions }, { model, effort: "medium" });
+    verifySettings(
+      { configOptions },
+      { model, effort: "medium" },
+      { modelKey: "model", effortKey: "thought_level" },
+    );
   verify(m, e);
   for (const options of [
     [m],

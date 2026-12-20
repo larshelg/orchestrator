@@ -96,9 +96,13 @@ export function fixtureApproval(taskIds, options = {}) {
 }
 
 export const dropGemini = `
-DROP TRIGGER gemini_turn;
-DROP TRIGGER gemini_launch;
-DROP TABLE gemini_grants;
+DROP TRIGGER acp_fixed_route;
+DROP TRIGGER acp_granted_launch;
+DROP TRIGGER acp_granted_turn;
+DROP TABLE acp_turn_grants;
+DROP INDEX one_provider_approval;
+ALTER TABLE acp_approvals DROP COLUMN harness;
+CREATE UNIQUE INDEX one_provider_approval ON acp_approvals(reviewer,ifnull(project,''),ifnull(build,'')) WHERE revoked IS NULL;
 ALTER TABLE acp_runs DROP COLUMN harness;
 ALTER TABLE acp_runners DROP COLUMN harness;
 `;

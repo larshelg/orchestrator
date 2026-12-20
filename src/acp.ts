@@ -6,17 +6,9 @@ import { z } from "zod";
 import { initAcp } from "./acp-runs.js";
 import { openAcp, serveWorker } from "./acp-worker.js";
 import { runOne } from "./acp-driver.js";
-import { openCode, probeOpenCode } from "./opencode.js";
-import { antigravity, probeAntigravity } from "./antigravity.js";
-import { harnesses } from "./gemini-grants.js";
+import { adapter, defaultHarness } from "./acp-registry.js";
 import { checkRelease } from "./release.js";
 import { runtimeInfo } from "./runtime.js";
-import {
-  miniMaxCredential,
-  checkSubscription,
-  subscriptionSource,
-} from "./minimax-credentials.js";
-
 const [action, actor, option, ...extra] = process.argv.slice(2);
 const bundled = import.meta.url.endsWith(".mjs");
 
@@ -53,6 +45,8 @@ async function main() {
     !action ||
     (!run &&
       ![
+        "grant-turns",
+        "revoke-turns",
         "grant-gemini",
         "revoke-gemini",
         "enable",
@@ -63,38 +57,47 @@ async function main() {
         "revoke",
         "budget",
       ].includes(action)) ||
-    (action === "revoke" || action === "revoke-gemini"
+    (action === "revoke" ||
+    action === "revoke-turns" ||
+    action === "revoke-gemini"
       ? !z.uuid().safeParse(option).success
       : option !== undefined && (!run || option !== "--once")) ||
     extra.length ||
     (!bundled && (action === "status" || action === "stop"))
   )
     throw Error(
-      "Use grant-gemini, revoke-gemini, enable, disable, approve (JSON on stdin), budget, revoke (approval UUID after reviewer), start, status or stop with a reviewer UUID. Development uses init or run REVIEWER_UUID [--once].",
+      "Use grant-turns, revoke-turns, grant-gemini, revoke-gemini, enable, disable, approve (JSON on stdin), budget, revoke (approval UUID after reviewer), start, status or stop with a reviewer UUID. Development uses init or run REVIEWER_UUID [--once].",
     );
   const reviewer = z.uuid().parse(actor);
   const target = bundled ? scope() : undefined;
-  const harness = z
-    .enum(harnesses)
-    .parse(process.env.COORDINATOR_HARNESS ?? "opencode");
+  const selected = adapter(process.env.COORDINATOR_HARNESS ?? defaultHarness);
+  const harness = selected.id;
   const runs = openAcp(process.env.COORDINATOR_DB, target, harness);
   const output = (value: unknown) => console.log(JSON.stringify(value));
   try {
     if (action === "enable" || action === "disable")
       return output(runs.setEnabled(reviewer, action === "enable"));
-    if (action === "approve" || action === "grant-gemini") {
+    if (
+      action === "approve" ||
+      action === "grant-turns" ||
+      action === "grant-gemini"
+    ) {
       let policy: unknown;
       try {
         policy = JSON.parse(readFileSync(0, "utf8"));
       } catch {
         throw Error("Provide approval JSON on stdin.");
       }
+      if (action === "grant-turns")
+        return output(runs.grantTurns(reviewer, policy));
       return output(
         action === "grant-gemini"
           ? runs.grantGemini(reviewer, policy)
           : runs.approve(reviewer, policy),
       );
     }
+    if (action === "revoke-turns")
+      return output(runs.revokeTurns(reviewer, z.uuid().parse(option)));
     if (action === "revoke-gemini")
       return output(runs.revokeGemini(reviewer, z.uuid().parse(option)));
     if (action === "revoke")
@@ -104,8 +107,7 @@ async function main() {
     if (action === "stop")
       return output({ database, ...runs.stopRunner(reviewer) });
 
-    const gemini = harness === "antigravity";
-    const probe = gemini ? probeAntigravity() : probeOpenCode();
+    const probe = selected.probe();
     const status = () => ({
       database,
       [harness]: probe,
@@ -113,24 +115,13 @@ async function main() {
     });
     if (action === "status") return output(status());
     if (probe.state !== "available")
-      throw Error(
-        `${gemini ? "Antigravity" : "OpenCode"} prerequisite failed: ${probe.state}.`,
-      );
-    const key = gemini ? "" : miniMaxCredential(environmentKey);
-    const subscription =
-      !gemini &&
-      process.env.COORDINATOR_MINIMAX_CREDENTIAL_SOURCE === subscriptionSource;
-    if (subscription) {
-      const grant = runs.providerStatus(reviewer);
-      if (
-        grant?.state !== "active" ||
-        grant.rules.subscription?.automaticCredits !== "verified-off"
-      )
-        throw Error(
-          "MiniMax subscription requires an active approval with automatic Credit usage verified off.",
-        );
-      await checkSubscription(key);
-    }
+      throw Error(`${selected.label} prerequisite failed: ${probe.state}.`);
+    const { create, subscription } = await selected.prepare({
+      runs,
+      reviewer,
+      environmentKey:
+        selected.policy.unit === "requests" ? environmentKey : undefined,
+    });
     const controller = new AbortController();
     const abort = () => controller.abort();
     const active = () => {
@@ -159,14 +150,7 @@ async function main() {
               !controller.signal.aborted &&
               (!target || !runtimeInfo().reloadRequired) &&
               canSend();
-            return gemini
-              ? antigravity(job, activity, permitted)
-              : openCode(job, activity, {
-                  key,
-                  reserve,
-                  canSend: permitted,
-                  subscription,
-                });
+            return create(job, activity, permitted, reserve);
           },
           controller.signal,
           subscription,

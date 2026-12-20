@@ -242,13 +242,17 @@ test("schema 9 queues survive migration without silently assigning them to an in
   old.db.close();
   const db = new Store(path);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 12);
+  assert.equal(db.one("PRAGMA user_version").user_version, 13);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const managed = new AcpRuns(db, { project, build: "111111111111" });
   managed.startRunner(owner);
   assert.equal(managed.take(owner), undefined);
   const dev = new AcpRuns(db);
-  assert.deepEqual(dev.status(owner, run.runId), { ...run, provider: null });
+  assert.deepEqual(dev.status(owner, run.runId), {
+    ...run,
+    provider: null,
+    route: { ...run.route, billing: null },
+  });
   dev.approve(owner, fixtureApproval([taskId]));
   assert.equal(dev.take(owner), undefined);
   assert.equal(dev.status(owner, run.runId).providerDenial, "missing");

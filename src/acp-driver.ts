@@ -10,7 +10,7 @@ export type Agent = {
   close: () => Promise<void>;
   alive: () => boolean;
 };
-type Factory = (
+export type Factory = (
   job: Job,
   activity: (kind: string) => void,
   canSend: () => string | false,

@@ -793,7 +793,7 @@ test("disabled boards keep Codex delivery and refuse OpenCode before assignment 
         attemptId,
         models[0],
       ),
-    /Unauthorized OpenCode/,
+    /Unauthorized ACP launch grant/,
   );
   db.claim(worker, attemptId);
   const { messageId } = db.finish(

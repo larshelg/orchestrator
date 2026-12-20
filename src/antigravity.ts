@@ -54,15 +54,9 @@ export function probeAntigravity() {
   }
 }
 
-function allowed(job: Job) {
-  return [
-    "update_progress",
-    "report_blocker",
-    "complete_task",
-    "fail_task",
-    ...(job.workspace ? ["read_file", "submit_changes"] : []),
-  ];
-}
+import { type Adapter, workerTools } from "./acp-adapter.js";
+import { geminiModels, validateGeminiGrant } from "./gemini-grants.js";
+const allowed = (job: Job) => workerTools(!!job.workspace);
 
 const input = z.object({
   ServerName: z.literal("coordinator"),
@@ -194,7 +188,15 @@ export function antigravity(
       { cwd: work, env: env(homedir(), root) },
     );
     return stdioAgent(job, activity, child, work, cleanup, {
-      check(result) {
+      modelKey: "model",
+      effortKey: "thought_level",
+      checkAgent(info) {
+        z.object({
+          name: z.literal("Antigravity ACP Server"),
+          version: z.literal(version),
+        }).parse(info);
+      },
+      checkSession(result) {
         verifySession(result);
         verify();
       },
@@ -209,3 +211,42 @@ export function antigravity(
     throw e;
   }
 }
+
+export const antigravityAdapter: Adapter = {
+  id: "antigravity",
+  label: "Gemini",
+  provider: "google",
+  models: geminiModels,
+  validate(model, effort) {
+    if (
+      !geminiModels.some((m) => m === model) ||
+      !effort ||
+      !["low", "medium", "high", "xhigh"].includes(effort)
+    )
+      throw Error("Unsupported Gemini model or reasoning level.");
+  },
+  policy: {
+    unit: "turns",
+    billing: "subscription",
+    serial: true,
+    controls: { useG1Credits: false },
+    validateGrant: validateGeminiGrant,
+  },
+  probe: probeAntigravity,
+  instructions(paths) {
+    return (
+      (paths
+        ? "Use only the coordinator MCP server. Read assigned files with read_file. Submit full text for owned paths with submit_changes, including report with summary and evidence. Owned paths: " +
+          JSON.stringify(paths)
+        : "Use only the coordinator MCP server. Call complete_task with summary and evidence or report_blocker or fail_task. End the turn after reporting.") +
+      "\nStop immediately after a report."
+    );
+  },
+  async prepare() {
+    return {
+      subscription: true,
+      create: async (job, activity, canSend) =>
+        antigravity(job, activity, canSend),
+    };
+  },
+};

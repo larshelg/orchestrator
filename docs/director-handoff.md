@@ -4,21 +4,11 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6G completed in development · Stage 6E installed**
+**20 December 2026 · [Stage 6H](plans/stage-6h-acp-adapters.md) in development**
 
-**Goal and scope.** All 16 checks in the [6G report](reports/stage-6g-gemini-antigravity.md) passed under the user's [subscription amendment](reports/stage-6g-gemini-antigravity.md#decision-history). No deployment was requested. Keep 6F deferred and general ACP and billing design reserved for 6H.
+Local main 375a6b6 includes the [completed 6G trial](reports/stage-6g-gemini-antigravity.md#live-subscription-team). Dedicated codex/stage-6h started there. Baseline 139 tests and the scripted mixed replay passed on b878d55f74f1. The user approved autonomous adapter development, isolated subscription-only trials after credit checks and local integration. No production, cloud or publication authority. Keep 6F and 7 separate.
 
-**Baseline.** Local `main` includes all six Stage 6G commits through be7b68c. The dedicated worktree was retired after the fast-forward. Runner milestones bca1c5a and 83dad79 plus subscription correction fa51669 build candidate b878d55f74f1 on schema 12. The changes are local only. A separate clone needs these commits. Production remains [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check), pin 52b455f31b1b on schema 11. Its in-memory verification passed. No candidate connected to live data.
-
-**Evidence and limits.** The [live trial](reports/stage-6g-gemini-antigravity.md#live-subscription-team) used a real Desktop reviewer, Codex Worker, OpenCode 1.18.18 with MiniMax M3.1 Flash and Antigravity 1.6.1 with Gemini Neon. The reviewer independently verified the patches and applied them on a disposable source. Six MiniMax requests, two stopped attempts, one replacement success. All 139 automated tests and both installed OpenCode credential rehearsals passed. The fresh Desktop clients verified the installed server over stdio. Native candidate discovery is unverified. Review the [timeout evidence](findings.md#worker-completion-and-harness-shutdown) before unattended use.
-
-**In flight.** No active trial jobs, outstanding effects or temporary workspaces. The reviewer and Worker chats remain. The user explicitly authorized switching off MiniMax Auto credit usage and leaving it off. The account setting persisted after the trial. Recheck the [subscription controls](../README.md#minimax-subscription-only) before future use. No credential, chat or spending authority is implied for a new chat.
-
-**Next action.** Leave the production pin unchanged. The [release decision](reports/stage-6g-gemini-antigravity.md#release-decision) covers the required backup, migration rehearsal and native check if a rollout is requested. A further stage needs its own scope.
-
-### Prompt for the next Director
-
-> Act as Director using $coordinator-director. Read the handoff, completed 6G report and engineering findings on local main. Brief me on the verified local candidate and remaining deployment risks. Keep production unchanged.
+Next implement the compiled adapter contract and verify isolated registration. Account for [OpenCode stalls](findings.md#worker-completion-and-harness-shutdown). No outstanding trial effects. Production stays on 6E, 52b455f31b1b, schema 11.
 
 ## Verified development baseline
 

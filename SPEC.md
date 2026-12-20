@@ -127,3 +127,7 @@ A reviewer explicitly selects Antigravity and a Gemini session model. Preserve O
 ### Stage 6G.7 · Included MiniMax usage
 
 For subscription-only trials the operator must verify automatic Credit usage is disabled for the saved plan and record the result on a scoped MiniMax approval. Require the explicit subscription source. Check the official quota endpoint before pickup and each send. Deny missing, ambiguous, exhausted or mismatched authority without fallback. Keep existing MiniMax credentials and accounting compatible. A successful quota check alone cannot establish the Credit setting.
+
+## Stage 6H · Compatible local ACP adapters
+
+Expose only compiled harness and model choices. Default to OpenCode. Keep launch, status, follow-up and stop under the existing reviewer controls. Each adapter must confirm compatible session settings and satisfy its own authentication, permission and provider policy before delivery. Deny unknown combinations and settings changes. Bind operator authority to the selected harness. Preserve existing grants, request reservations and receipts across upgrade. Show the last confirmed activity separately from a report or decision. Never infer success or resend from transport silence.

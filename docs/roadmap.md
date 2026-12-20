@@ -8,6 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
+| Approved | [6H · Generalized ACP harness compatibility](plans/stage-6h-acp-adapters.md) | Register and test local adapters while preserving provider and review boundaries. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -33,7 +34,6 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 ## Exploring
 
-**6H · Compatible ACP harnesses** is reserved for a separate plan. Use the differences between OpenCode and Antigravity identified in [6G](reports/stage-6g-gemini-antigravity.md) to guide that discussion.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience. Stage 8 remains a proposal.
 

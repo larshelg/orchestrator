@@ -1,0 +1,68 @@
+---
+id: "6H"
+title: Generalized ACP harness compatibility
+status: in_progress
+owner: director
+depends_on: ["6D", "6G"]
+current_phase: "6H.2"
+---
+
+# Stage 6H · Generalized ACP harness compatibility
+
+## Objective and scope
+
+Introduce compatible local ACP Workers by writing and registering a reviewed adapter. Keep the Coordinator responsible for final acceptance, the assigned reviewer responsible for delegation, retries and integration, and a Worker limited to its attempt. Preserve Codex delivery, OpenCode defaults, Antigravity opt-in and existing receipts. The Director owns development and disposable experiments only. Exclude external plugin loading, production changes, cloud Workers, 6F, Stage 7, purchases, paid traffic, global settings, pushes and PRs.
+
+## Acceptance criteria
+
+A third independent, simulated ACP process must complete an assignment through the same reviewer tools, lease, session, scoped MCP write and review as the existing adapters with only adapter and registration changes. No test selection in the ordinary build. No harness-specific branching in the common driver, transport or reviewer routing. Separate harness, model profile, provider, credential source, billing policy, tool permissions and coordination. Reject unsupported combinations, missing decisions, drift, stale authority and unknown adapters without fallback. Preserve old data, replay and grant limits. Distinguish provider response, tool activity, seal, report, shutdown and acceptance. Investigate the 6G stalls experimentally and retain uncertainty if the cause cannot be established. Require a passing complete suite, isolated installed rehearsals and a clean local integration.
+
+## Findings and design
+
+ACP [initialization](https://agentclientprotocol.com/protocol/v1/initialization) lists v1 as current and v2 in preview. Support v1 [newline-delimited JSON-RPC over stdio](https://agentclientprotocol.com/protocol/v1/transports). Start a fresh [session](https://agentclientprotocol.com/protocol/v1/session-setup) with an absolute empty cwd and a single stdio MCP server. Use text, select [configuration options](https://agentclientprotocol.com/protocol/v1/session-config-options), [tool updates and permission decisions](https://agentclientprotocol.com/protocol/v1/tool-calls) and [prompt cancellation](https://agentclientprotocol.com/protocol/v1/prompt-turn). Keep optional file, terminal, elicitation, session history, remote and multimodal capabilities off. ACP [authentication](https://agentclientprotocol.com/protocol/v1/authentication) does not certify account billing. Refuse delivery if required observations are absent.
+
+| Responsibility | [OpenCode](https://opencode.ai/docs/cli/acp/) | [Antigravity](https://antigravity.google/docs/ide/extensions/acp/) |
+| --- | --- | --- |
+| Version under test, launch | 1.18.18, pure, private XDG profile | signed 1.6.1, per-session sandbox, isolated Gemini directory |
+| Provider and sign-in | MiniMax via tokenized local relay, saved or environment key | Google through existing CLI sign-in, verified Pro tier |
+| Authorization | Request ledger, byte and token ceilings. Explicit subscription mode with [credit check](../findings.md#provider-request-accounting). Legacy metered route only simulated here. | One launch, 1–4 turns, serial lease, credit fallback off in both files |
+| Settings, tools | model + effort, fixed allowlist, no interactive grants | model + thought_level, scoped agent, structured allow_once and hook |
+
+Reuse [6C delivery and supervised review](../reports/stage-6c-opencode.md), [6D reservations](../reports/stage-6d-opencode-release.md#concurrent-reservations-and-recovery) and [6G scope checks](../reports/stage-6g-gemini-antigravity.md). Use a build-time registry and two existing units of authority. A universal cost conversion would invent data. Replace schema 12’s closed harness list once, bind grants by harness and check the migration on disposable data. Treat [pending input reports upstream](https://github.com/anomalyco/opencode/issues/27871) as a hypothesis. [Receipt ordering](../findings.md#worker-completion-and-harness-shutdown) and a successful 67-second pause rule out a shorter silence timeout as a safe fix.
+
+## Decision history
+
+| Date | Decision | Reason and effect | Authority |
+| --- | --- | --- | --- |
+| 2026-12-20 | Approve autonomous development, bounded trials, local integration and retirement | Included quota only after fallback checks. No release or live board operations. | User request in acting chat |
+| 2026-12-20 | Use compiled adapters and isolated registration tests | Prevent board-supplied executables and keep experiment code out of the release. Use scripted reviewers for deterministic trials. | Director within approved scope |
+
+## Development checklist
+
+### 6H.1 · Establish the baseline
+- [x] [Baseline](#baseline) · Verify 6G ancestry, current protocol, harness differences and a baseline replay. Record stall hypotheses.
+
+### 6H.2 · Register and negotiate
+- [ ] Drive reviewer choices, runner startup and settings through adapter registration. Reject invalid identities, protocol, selection and changed settings.
+
+### 6H.3 · Preserve authority
+- [ ] Migrate schema 12 with crash rollback and two reopens. Preserve both queues, approvals and fingerprints. Reject cross-harness grants and out-of-scope follow-ups.
+- [ ] Test credentials, quota, request and turn limits, scoped tools, cancellation, lease loss, recovery and receipt races.
+
+### 6H.4 · Exercise an independent adapter
+- [ ] Through an isolated build prove selection, real stdio negotiation with distinct option keys, scoped work, one decision and no replay. Check denial and cancellation. Verify the ordinary build excludes it.
+
+### 6H.5 · Investigate and verify both harnesses
+- [ ] Compare complete and interrupted exchanges and a delayed tool or response on real OpenCode. Add bounded diagnostics and regression checks. Keep failed cases and unknowns.
+- [ ] Run installed scripted OpenCode checks for both billing paths and bounded synthetic subscription checks on both harnesses when fallback is verified. Stop the affected live path on uncertainty. Inspect receipts and cleanup separately.
+
+### 6H.6 · Close development
+- [ ] Pass pnpm check, verify reviewer tool contracts and pin, reconcile documentation and links. Repeat the suite on local main and retire the merged worktree and branch.
+
+## Evidence
+
+### Baseline
+
+20 December 2026. Clean main 375a6b6 includes be7b68c. Dedicated codex/stage-6h checkout, Node 26.7.0 and pnpm 11.25.0. Offline store lacked the React archive. Cloned the existing dependency directory locally with the same lockfile. The 6E pin remains separate. No active trial inherited.
+
+The temporary path selected a different pnpm store. Used the local dependency copy and disabled pnpm’s automatic reinstall check for this shell only. pnpm check passed 139 tests on b878d55f74f1. Real OpenCode and scripted Flash completed the mixed replay in three requests at each effort, mean 7.5. Test incomplete SSE separately from a stall after tool invocation or after a committed receipt.

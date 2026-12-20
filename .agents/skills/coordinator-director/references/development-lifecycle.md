@@ -90,7 +90,15 @@ At a pause or stage transition, refresh the [current handoff](../../../../docs/d
 
 ## Close the plan
 
-Compare the final evidence with the approved baseline and recorded amendments. Account for interventions, remaining limits and deployment state. When the stage passes, set `status: completed` and `current_phase: null`. Move the file to `docs/reports/` with the same basename. Preserve evidence, decision history and phase anchors. Avoid overwriting an existing report. Update the roadmap, handoff and all inbound links in the same change, check relative links and diagrams, and update implementation documentation where behavior changed. Respect the user's instructions for committing, publishing or activating releases.
+### Technical completion
+
+1. **Verify the whole stage.** Use [verification status](#track-a-plan) while comparing each approved criterion and recorded amendment with its evidence. Account for interventions, repeat checks and cleanup. If a required result is missing, keep the plan in `docs/plans/`, identify the open phase and report what remains. A development pilot can pass without deployment. A rollout that requires verification in a specific chat stays open until that chat confirms the build.
+2. **Finalize the record.** Summarize the outcome, lessons, remaining risks and actual deployment state in the plan. Once all required checks pass, set `status: completed` and `current_phase: null`. Move the same file to `docs/reports/` with its basename, decision history, evidence and phase anchors intact. Avoid overwriting an existing report.
+3. **Reconcile the documentation in the same change.** Move the roadmap entry to completed stages and check its installed release separately. Refresh the current handoff. Use the [documentation guide](#consolidate-and-resume) to update affected setup instructions, specification, architecture and reusable findings. Keep deferred ideas separate from approved work. Repair inbound links and links inside the moved report, including references from skills and other plans. Check links and diagrams, then confirm the report, roadmap and handoff agree.
+
+### Completion review
+
+Present the [stage completion review](stage-completion.md) in the current conversation before transitioning to the next stage. Link the finalized report and explain what the result means for the user. Technical completion stands without another sign-off. Continue within any scope the user already authorized. The review itself grants no authority to begin further work, commit, publish or activate a release.
 
 ## Improve the method
 

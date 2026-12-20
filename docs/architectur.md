@@ -523,6 +523,8 @@ If the board later moves to a hosted service, move the authenticated interface a
 
 The [Orchestrator skill](../.agents/skills/coordinator-orchestrate/SKILL.md#manage-code-workspaces) directs review. The [workspace service](../src/workspaces.ts) checks reviewer identity, current attempts and one common base. The [filesystem layer](../src/workspace-files.ts) provisions the checkout and checks path ownership. The Orchestrator inspects and combines sealed submissions against one base. Overlaps with different content require a recorded decision. An isolated candidate is verified by a local check command chosen by the operator. Only the Coordinator applies accepted changes after comparing the destination again. For delegated code work the final candidate must cover all accepted managed attempts before the Orchestrator submits success. The Coordinator checks the reported digest and applies the full candidate while reviewing the objective. A checkpoint from a stopped attempt can seed a new local workspace. Cleanup retires the working files independently of the stored evidence.
 
+A caught application error can undo published files. The [interrupted publication rehearsal](findings.md#interrupted-file-publication) shows why a process death requires inspecting destination hashes separately from the SQLite receipt. The current path has no automatic filesystem recovery after a hard stop.
+
 ## Recovery and competing updates
 
 After 15 minutes without progress, the board flags the attempt for inspection. Stop and Interrupt hooks can also prompt inspection. Only the assigned reviewer can recover an assigned or running Worker attempt after confirming that the Worker and overlapping writes have stopped.

@@ -76,3 +76,15 @@ test("bounded writer reserves control capacity without starving normal work", as
     [0, 1, 2, 3, 4, 5],
   );
 });
+
+import { recovery } from "../scripts/concurrency/recovery.mjs";
+test("restart reconciles lost replies, delivery, leases and interrupted publication", async () => {
+  const [before, after, cancel, report, delivery, expired, files] =
+    await recovery();
+  assert.equal(before.recovered, null);
+  assert.equal(after.recovered, after.receipt);
+  assert.deepEqual([cancel.first, report.first], ["cancel", "report"]);
+  assert.equal(delivery.sends, 1);
+  assert.equal(expired.lateReports, 0);
+  assert.equal(files.interventions, 1);
+});

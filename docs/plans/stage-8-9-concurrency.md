@@ -4,7 +4,7 @@ title: Concurrency and service readiness
 status: in_progress
 owner: director
 depends_on: ["8"]
-current_phase: "8.9E"
+current_phase: "8.9F"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
@@ -77,8 +77,8 @@ Before optimizing, record the target workload, latency and resource budgets, min
 
 ### 8.9E · Verify failures and recovery
 
-- [ ] Interrupt before commit, after commit before reply, and after simulated delivery before confirmation. Restart, reconcile receipts and prove uncertain sends require inspection before retry. Race cancellation against completion and check both valid commit orders.
-- [ ] Exercise saturation, expired ownership, interrupted publication and a stale verification digest. A rejected operation must have no effect. After each run, check database integrity, foreign keys, reviewer visibility, final file hashes and absence of leftover processes and workspaces. Record failed variants even if discarded.
+- [x] Interrupt before commit, after commit before reply, and after simulated delivery before confirmation. Restart, reconcile receipts and prove uncertain sends require inspection before retry. Race cancellation against completion and check both valid commit orders. [Evidence](#phase-e-evidence)
+- [x] Exercise saturation, expired ownership, interrupted publication and a stale verification digest. A rejected operation must have no effect. After each run, check database integrity, foreign keys, reviewer visibility, final file hashes and absence of leftover processes and workspaces. Record failed variants even if discarded. [Evidence](#phase-e-evidence)
 
 ### 8.9F · Recommend the service boundary
 
@@ -135,6 +135,22 @@ The queue admits 128 waiting commands plus one executing, reserves two places fo
 **Separate telemetry.** In a disposable FULL WAL database, issuing 240 samples took 12.54/12.01/13.42 ms immediate versus 0.32/0.29/0.24 ms producer time with batching. The latter committed at 100, 100 and a 50 ms timer for 40. Simulated shutdown before the next flush lost ten more samples versus zero with immediate recording. This tests volatile loss and producer cost, not durable latency. Never batch board evidence this way.
 
 **Comparison.** Across 162 measured runs, all 13,182 commands reconciled. A/B/C passed 44/45/52 of 54 runs respectively. No host abort, busy error or lease failure. At 25 synchronized Workers, B report p95 lock acquisition took 93/123 ms. C took 0.034/0.012 ms there, with 25/20 ms waiting in the writer queue and 3.9/4.4 ms residual transport p95. These are separate distributions. C peaked at 104 waiting in the matrix. All strategies missed the slow publication budget. All child processes exited and disposable data was removed. `pnpm check` passed 201 tests. The final comparison and independent repeat follow in phase F.
+
+### Phase E evidence
+
+Run `node scripts/concurrency/recovery.mjs`, `node scripts/concurrency/pressure.mjs` and `node scripts/concurrency/control.mjs`. [Fault hooks](../../scripts/concurrency/faults.mjs) kill only a disposable child. [Recovery](../../scripts/concurrency/recovery.mjs) passed on initial and repeated runs, again after tightening IPC cleanup and in the 202-test check. Each fixture checks integrity and foreign keys, reviewer-visible outcomes, any affected files, child exits and removal. The final control also removed the message after removing its delivery. Both omissions failed reconciliation.
+
+| Interruption or conflict | Independent observation and response |
+| --- | --- |
+| Writer killed immediately before report commit | Caller received no success. Fresh writer found identical inspection, no receipt and no message. One retry of request 1 committed receipt 1. |
+| Killed immediately after commit before reply | Fresh writer found receipt 1 and the expected sender. Replaying request 1 returned that receipt. Both cases ended in one review and delivery acknowledgment each. This uses Store idempotence for terminal reports, with no general exactly-once claim. |
+| Cancellation versus completion | Two independent writers synchronized at BEGIN and COMMIT in both orders. The losers waited 41.3 and 39.9 ms in the final standalone run, changed zero rows and did not commit. Cancellation left no report. Completion left one reviewable message. |
+| Simulated assignment sent before confirmation | A separate effect file recorded the authorized recipient exactly once. A killed dispatcher left generation 1 sending. After aging by 61 seconds the restart skipped it. Inspection found the send, claim marked received and another poll skipped. Explicit retry still requires confirmed absence. Reviewer reminders have their own bounded retry policy. |
+| Expired runner | A scripted provider stream returned a stop marker for one reservation. Advancing the fixture clock 20 s allowed a successor. The old token could neither renew, reserve again nor report. The new runner did not reclaim the job. No external call. |
+| Saturation and scope | The repeated [pressure check](#phase-d-evidence) reproduced the counts three times. Zero unaccounted effects. |
+| Stale verification and crash during apply | Superseded verification text and a wrong digest were separately refused with original bytes intact. SIGKILL after publication but before COMMIT left the accepted file hash, zero application events and an unapplied integration. Restart refused to overwrite the changed destination. One scripted owner intervention after confirming exit and hashes restored the known fixture baseline. Fresh verification and application produced one recorded application and the expected final hash. Both workspace directories retired. |
+
+**Limit.** The final case deliberately demonstrates a [recovery gap](../findings.md#interrupted-file-publication). Rewriting the fixture after inspection is a compensating action. There was one interrupted file write and a subsequent authorized publication. No blind retry, duplicate committed application or stale application occurred. An OS crash or partially published multi-file patch still needs separate investigation.
 
 ## Outcome and lessons
 

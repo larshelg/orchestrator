@@ -65,6 +65,8 @@ async function workflow(plain, controls) {
       try {
         s.run("DELETE FROM deliveries WHERE message_id=?", job.receipt);
         assert.throws(() => reconcile(s, [job]), /missing receipt/);
+        s.run("DELETE FROM messages WHERE id=?", job.receipt);
+        assert.throws(() => reconcile(s, [job]), /missing receipt/);
       } finally {
         s.db.exec("ROLLBACK");
       }

@@ -1,23 +1,25 @@
 import assert from "node:assert/strict";
 import { Store } from "../../dist/store.js";
 import { clock, settings } from "./fixture.mjs";
+import { AcpRuns } from "../../dist/acp-runs.js";
+import * as desktop from "../../dist/desktop-delivery.js";
+import * as reminders from "../../dist/dispatcher.js";
+import { publish } from "../../dist/workspace-files.js";
+import { installFault, simulateSend } from "./faults.mjs";
 
 assert(process.send && process.env.COORDINATOR_DB && process.env.OPTIONS);
-const options = JSON.parse(process.env.OPTIONS);
+const { plain, variant, fault } = JSON.parse(process.env.OPTIONS);
+const options = { plain, variant, fault };
 const s = new Store(
   process.env.COORDINATOR_DB,
   Date.now,
   process.env.COORDINATOR_WORKSPACE_ROOT,
   "existing",
 );
-import { AcpRuns } from "../../dist/acp-runs.js";
-import * as desktop from "../../dist/desktop-delivery.js";
-import * as reminders from "../../dist/dispatcher.js";
-import { publish } from "../../dist/workspace-files.js";
 
 const runs = new AcpRuns(s, { project: "fixture", build: "fixture" });
-const runnerHint = ["R", "B", "C"].includes(options.variant);
-const deliveryHint = ["D", "B", "C"].includes(options.variant);
+const runnerHint = ["R", "B", "C"].includes(variant);
+const deliveryHint = ["D", "B", "C"].includes(variant);
 const target = deliveryHint ? desktop.pollDesktop : desktop.deliverDesktop;
 const inbox = deliveryHint ? reminders.pollInbox : reminders.dispatch;
 const forbidden = async () => {
@@ -26,7 +28,7 @@ const forbidden = async () => {
 let sample;
 
 // Observe the native call boundary only on the fixture connection.
-if (!options.plain) {
+if (!plain) {
   const exec = s.db.exec.bind(s.db),
     run = s.run.bind(s);
   let acquired;
@@ -63,6 +65,8 @@ if (!options.plain) {
     }
   };
 }
+// Faults are confined to this fork and its private board.
+installFault(s, options);
 const changes = () => s.one("select total_changes() n").n;
 async function execute({
   op,
@@ -78,6 +82,14 @@ async function execute({
       return s.cancel(reviewer, task).cancelled;
     case "revoke":
       return !runs.setEnabled(reviewer, false).enabled;
+    case "apply":
+      return s.workspaces.apply(reviewer, task, detail).applied;
+    case "deliver":
+      return simulateSend(
+        s,
+        { reviewer, worker, attempt, reply: false },
+        options,
+      );
     case "setup":
       runs.startRunner(reviewer);
       return true;
@@ -118,7 +130,7 @@ async function execute({
     case "progress":
       return s.progress(worker, attempt, detail).updated;
     case "report":
-      return s.finish(worker, attempt, "completed", "done", "checked-" + task)
+      return s.finish(worker, attempt, "completed", "done", `checked-${task}`)
         .messageId;
     case "inspect":
       return s.inspectAttempt(reviewer, attempt).receipt?.messageId;
@@ -151,7 +163,7 @@ async function handle({ seq, command }) {
     return send({});
   }
   const started = clock();
-  const before = options.plain ? 0 : changes();
+  const before = plain ? 0 : changes();
   sample = {
     requests: 0,
     locks: 0,
@@ -168,7 +180,7 @@ async function handle({ seq, command }) {
   } catch (e) {
     error = e.errcode === 5 ? "busy" : e.message;
   }
-  const stats = options.plain ? {} : { ...sample, rows: changes() - before };
+  const stats = plain ? {} : { ...sample, rows: changes() - before };
   sample = undefined;
   send({ value, error, started, elapsed: clock() - started, ...stats });
 }

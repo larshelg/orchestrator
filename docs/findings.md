@@ -5,6 +5,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | Situation | Decision |
 | --- | --- |
 | Estimating SQLite contention from team size | [Count idle write transactions and measure lock waits](#sqlite-writes-during-idle-polling) |
+| An apply process died before returning | [Compare destination bytes and the application receipt](#interrupted-file-publication) |
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
 | Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
@@ -28,6 +29,12 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 Measure idle and active traffic separately before sizing a writer queue. Distinguish lock requests, wait time, time holding the lock and committed changes. Recheck when polling, lease policy or database ownership changes. The [service proposal](future-work/persistent-coordinator-service.md#where-to-measure-first) records the estimates and untested performance questions.
 
 **21 December 2026 · [Measured idle replay](plans/stage-8-9-concurrency.md#phase-c-evidence).** Count implicit updates as well as BEGIN calls. One 25-target sweep across four teams and two runner ticks requested 35 writes. Read-only hints and the retained timer reduced this to two. Bind the target before skipping an incomplete checkout and revalidate every positive hint inside the reservation. Repeat [replacement and stale-claim checks](../test/desktop-delivery.test.mjs) and [lease fencing](../test/runner.test.mjs) after any polling change. Idle savings do not predict burst capacity.
+
+## Interrupted file publication
+
+**21 December 2026 · [8.9 crash rehearsal](plans/stage-8-9-concurrency.md#phase-e-evidence).** A killed writer left the reviewed file on disk while the board showed no application. The restart rejected a second apply. A caught error can run the undo handler, a killed process cannot. Stop and reconcile the writer, application event, current verification, baseline and every destination hash before any retry. Preserve unrelated edits and require an owner decision for discrepancies. The rehearsal restored a known disposable file and verified again. It grants no authority to overwrite a real destination.
+
+Repeat [hard termination](../scripts/concurrency/recovery.mjs) and [caught rollback](../test/workspaces.test.mjs) when changing publication, process ownership or filesystem. A one-file kill cannot establish recovery for a partial multi-file edit or power loss.
 
 ## Board pages and outstanding decisions
 

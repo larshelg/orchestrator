@@ -83,7 +83,7 @@ export function schedule(shape, { jobs, owner, reviewers }) {
       add("inbox", 0, 1 + i, { reviewer });
   } else if (shape === "fixed") {
     for (let i = 0; i < 100; i++)
-      add("progress", i * 10, i, jobs[(i + seed) % jobs.length], "p" + i);
+      add("progress", i * 10, i, jobs[(i + seed) % jobs.length], `p${i}`);
   } else {
     if (shape === "slow") add("publish", 0, 7, { reviewer: owner });
     if (shape === "busy") add("inbox", 550, 7, { reviewer: owner });
@@ -92,7 +92,7 @@ export function schedule(shape, { jobs, owner, reviewers }) {
         shape === "steady"
           ? (((i + seed) % jobs.length) * 240) / jobs.length
           : 0;
-      add("progress", 20 + offset, i, job, "p" + i);
+      add("progress", 20 + offset, i, job, `p${i}`);
       add("report", 320 + offset, i, job);
       add("review", 650 + offset, reviewers.indexOf(job.reviewer), job);
     }
@@ -195,7 +195,7 @@ async function run(shape, variant, model, source) {
         assert((await ask({ op: "setup", lane: 0, reviewer: owner })).value);
       if (shape === "busy") s.hook(owner, "busy", "UserPromptSubmit");
       const wal = () =>
-        statSync(file + "-wal", { throwIfNoEntry: false })?.size ?? 0;
+        statSync(`${file}-wal`, { throwIfNoEntry: false })?.size ?? 0;
       const checkpoint = () => ({ ...s.one("PRAGMA wal_checkpoint(PASSIVE)") });
       s.one("PRAGMA wal_checkpoint(TRUNCATE)");
       if (shape === "reader") {
@@ -219,8 +219,10 @@ async function run(shape, variant, model, source) {
           const due = base + cmd.at;
           while (clock() < due) await sleep(Math.max(1, due - clock()));
           if (cmd.op === "report") await updates.get(cmd.attempt);
-          if (cmd.op === "review")
-            cmd.receipt = (await reports.get(cmd.attempt)).value;
+          if (cmd.op === "review") {
+            const { value } = await reports.get(cmd.attempt);
+            cmd.receipt = value;
+          }
           const sent = clock();
           const result = ask(cmd);
           if (cmd.op === "progress") updates.set(cmd.attempt, result);

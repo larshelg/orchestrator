@@ -87,30 +87,40 @@ export async function fixture(fn, prepare) {
       children.push({ child, exited });
       let id = 0;
       const pending = new Map();
-      child.on("message", ({ seq, ...reply }) => {
-        const entry = pending.get(seq);
-        if (reply.forward && queue && entry && !entry.forwarded) {
-          entry.forwarded = true;
-          // The channel and ID select a driver-bound operation. Never trust
-          // actor names or arguments supplied by a forwarding client.
-          queue.submit(entry.command).then((receipt) => {
-            if (child.connected) child.send({ seq, receipt });
-          }, entry.reject);
-          return;
-        }
-        entry?.resolve(reply);
-        pending.delete(seq);
-      });
+      child.on("message", ({ seq, ...reply }) =>
+        pending.get(seq)?.(null, reply),
+      );
       child.on("exit", () => {
-        for (const p of pending.values())
-          p.reject(Error("Actor exited without a receipt"));
+        for (const finish of pending.values())
+          finish(Error("Actor exited without a receipt"));
       });
       const request = (command) => {
+        if (!child.connected) return Promise.reject(Error("Actor unavailable"));
         const seq = ++id;
-        const p = Promise.withResolvers();
-        pending.set(seq, { ...p, command });
-        child.send({ seq, command });
-        return p.promise;
+        const { promise, resolve, reject } = Promise.withResolvers();
+        let forwarded = false;
+        const fail = (error) => {
+          if (error) {
+            pending.delete(seq);
+            reject(error);
+          }
+        };
+        pending.set(seq, (error, reply) => {
+          if (error) return fail(error);
+          if (reply.forward && queue && !forwarded) {
+            forwarded = true;
+            // Use only the operation bound to this channel and sequence.
+            // The client cannot provide an actor name or change the payload.
+            queue.submit(command).then((receipt) => {
+              if (child.connected) child.send({ seq, receipt }, fail);
+            }, fail);
+            return;
+          }
+          pending.delete(seq);
+          resolve(reply);
+        });
+        child.send({ seq, command }, fail);
+        return promise;
       };
       const ready = await request({ op: "ready" });
       if (queue) assert(ready.ready);
@@ -156,7 +166,7 @@ export function reconcile(s, jobs) {
         attempt,
         worker,
         outcome: "completed",
-        evidence: "checked-" + task,
+        evidence: `checked-${task}`,
         receipt,
         sender: worker,
         recipient: reviewer,
@@ -178,7 +188,16 @@ export function reconcile(s, jobs) {
           attempt,
         )
         .map((x) => x.kind),
-      ["assigned", "claimed", "completed", "accept"],
+      jobs[i].directory
+        ? [
+            "assigned",
+            "workspace",
+            "claimed",
+            "submitted",
+            "completed",
+            "accept",
+          ]
+        : ["assigned", "claimed", "completed", "accept"],
     );
   }
 }

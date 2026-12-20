@@ -4,21 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6G blocked at the live MiniMax leg of 6G.7**
+**20 December 2026 · Stage 6G.7 awaiting MiniMax account verification**
 
-**Goal and scope.** The user approved the full [local Gemini stage](plans/stage-6g-gemini-antigravity.md), including isolated trials, corrections and local commits. Preserve the original acceptance criteria. No paid API, extra purchases, credit fallback, live board changes, production activation, global configuration changes, cloud Workers, push or pull request. General ACP compatibility stays in 6H. Leave 6F deferred.
+**Scope.** The user [amended the plan](plans/stage-6g-gemini-antigravity.md#decision-history) to allow included MiniMax and Google AI Pro quota for the remaining mixed-team trial. No pay-as-you-go, automatic Credit consumption, purchases, credential export, global configuration changes, live boards, activation, cloud Workers or pushes. Leave general harness and billing work to 6H.
 
-**Baseline.** Use the dedicated worktree `.coordinator/stage-6g` on local branch `codex/stage-6g`, based on main 5c601ed. The implementation milestone bca1c5a and verified correction 83dad79 are local. The corrected build c4e71ee9b7e7 uses schema 12. A separate clone will need these commits. [Production 6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) stays pinned at 52b455f31b1b, schema 11. An in-memory pin check passed. The candidate has never opened the live board.
+**Baseline.** Use the dedicated `.coordinator/stage-6g` worktree on local branch `codex/stage-6g` based on main 5c601ed. The subscription amendment at fa51669 builds as b878d55f74f1 on schema 12. It follows the original runner bca1c5a and follow-up correction 83dad79. These commits remain local. Production stays on [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check), pin 52b455f31b1b, schema 11.
 
-**Evidence.** The [candidate checks](plans/stage-6g-gemini-antigravity.md#candidate-checks) include 135 tests, OpenCode rehearsals and a real older binary on a disposable database. A cross-release follow-up failed the new regression before correction. [Two installed teams](plans/stage-6g-gemini-antigravity.md#installed-repeat) verified the same digest with real Codex and Gemini, scripted MiniMax and independent Desktop review through an isolated stdio client. No native candidate catalog claim. Read [session checks](findings.md#antigravity-session-checks) before changing the CLI or profile.
+**Evidence.** [139 tests and two scripted installed rehearsals](plans/stage-6g-gemini-antigravity.md#minimax-subscription-check) passed. The saved OpenCode subscription credential passed the read-only MiniMax quota check. The response omits the switch for automatic Credit usage. Chrome and mmx initially required sign-in. No extra spending is authorized. Earlier [Desktop trials](plans/stage-6g-gemini-antigravity.md#installed-repeat) verified real Codex and Gemini with scripted MiniMax through isolated stdio clients. Native candidate discovery remains untested.
 
-**In flight.** No active test runners, writers or unresolved submissions. Both Desktop test chats remain. Temporary installations and boards were removed. No credential or paid approval carries over.
+**In flight.** No current test jobs or participant assignments. The two prior Desktop test chats remain. No subscription model call occurred during the amendment. No outstanding trial workspace needs retirement.
 
-**Next action.** Keep the plan open. The user explicitly excluded paid API use. Do not run the live MiniMax leg until a compatible route and permission are established. A new acting chat needs direct authority for Desktop chat creation and messaging. Recheck the [release decision](plans/stage-6g-gemini-antigravity.md#release-decision) before repeating 6G.7. Leave the production pin alone.
+**Next action.** After sign-in, verify automatic Credit usage is off in the account that owns the OpenCode key. Leave settings unchanged. A positive quota reading cannot substitute for that check. Follow [the operator procedure](../README.md#minimax-subscription-only) and [6G.7](plans/stage-6g-gemini-antigravity.md#minimax-subscription-check) for the live repeat. The acting chat has explicit permission to communicate with local test participants. A new chat needs direct authority for those messages. Preserve all evidence and keep the plan open until the remaining trial passes.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Locate codex/stage-6g and read its handoff and linked plan. Verify the local candidate and assess the outstanding 6G.7 provider condition against my current permissions. Keep the existing acceptance criteria and production installation unchanged.
+> Use $coordinator-director and the codex/stage-6g worktree. Read the 6G.7 amendment and handoff. Verify the MiniMax account setting before any live delivery. Keep usage within included quota and production unchanged.
 
 ## Verified development baseline
 

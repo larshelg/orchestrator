@@ -9,7 +9,7 @@
 | Order | Plan | Outcome |
 | --- | --- | --- |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
-| Blocked · live MiniMax trial | [6G · Local Gemini Workers](plans/stage-6g-gemini-antigravity.md) | The candidate passed two installed mixed trials with real Gemini and scripted MiniMax. Live MiniMax remains open. |
+| Blocked · MiniMax Credit setting | [6G · Local Gemini Workers](plans/stage-6g-gemini-antigravity.md) | The candidate passed two installed mixed trials with real Gemini and scripted MiniMax. Included MiniMax quota is authorized once automatic Credit usage is verified off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).

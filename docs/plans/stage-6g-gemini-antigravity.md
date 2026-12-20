@@ -1,7 +1,7 @@
 ---
 id: "6G"
 title: Local Gemini Workers through Antigravity ACP
-status: in_progress
+status: blocked
 owner: director
 depends_on: ["6D"]
 current_phase: "6G.7"
@@ -9,7 +9,7 @@ current_phase: "6G.7"
 
 # Stage 6G · Local Gemini Workers through Antigravity ACP
 
-**Amended verification · 20 December 2026.** The [installed repeat](#installed-repeat) used scripted MiniMax. The user has authorized included subscription quota for the live 6G.7 repeat. Verify billing controls before delivery. No deployment.
+**Amended verification · 20 December 2026.** The [installed repeat](#installed-repeat) used scripted MiniMax. The user has authorized included subscription quota for the live 6G.7 repeat. The remaining blocker is the [automatic Credit setting](#minimax-subscription-check). No deployment.
 
 ## Objective and scope
 
@@ -175,3 +175,7 @@ At the original checkpoint the prior status was in_progress. Resume at 6G.7 only
 [The provider agreement](https://platform.minimax.io/protocol/paid-agreement) distinguishes standard API and subscription keys. [OpenCode setup](https://platform.minimax.io/docs/m-plan/opencode) documents the subscription provider and compatible Anthropic endpoint. [Token Plan transition guidance](https://platform.minimax.io/docs/m-plan/token-plan-notice) preserves existing subscriptions. [Usage rules](https://platform.minimax.io/docs/m-plan/usage-rules) describe the five-hour and weekly status fields. The [FAQ](https://platform.minimax.io/docs/m-plan/faq) warns that automatic Credits may fund overages after included quota is exhausted. A successful response cannot establish that automatic consumption is disabled. The usage response contained no Credit toggle. The local mmx CLI was signed out. The account console initially required sign-in.
 
 Candidate `b878d55f74f1` passed pnpm check with 139 tests. OpenCode 1.18.18 passed both packaged acp-installed rehearsals, one with the normal credential path and one with scripted subscription credentials and quota responses. Both retained three reservations, two unconfirmed responses and one accepted report after interruption. The subscription variant checked startup and each model send. Restart used the ordinary source with no outstanding job. The added tests cover ambiguous slots, ordinary keys, source mismatch, exhaustion, malformed replies and cancellation during lookup. The runner relies on a scoped operator confirmation for the console setting. No provider preference was changed.
+
+**Pause after fa51669.** The user authorizes included quota and no extra spending. This supersedes the original assumption that all live MiniMax usage is excluded. The prior status was in_progress. Before a live request, confirm automatic Credit usage is off in the matching account's Settings. The signed-out console and usage API could not establish it. No subscription approval was issued on a real account, no model was prompted during this amendment and no test participant is waiting.
+
+Once verified, use a fresh installation and board with the original three-file synthetic objective, a Desktop reviewer, a Codex Worker, real OpenCode on an included MiniMax model and the restricted Antigravity runner. Use [the subscription-only controls](../../README.md#minimax-subscription-only) and record quota observations separately from actual billing. Review and recheck the combined files, retire the workspaces and complete the stage review only after the remaining item passes.

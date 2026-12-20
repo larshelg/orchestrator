@@ -1,13 +1,15 @@
 ---
 id: "6G"
 title: Local Gemini Workers through Antigravity ACP
-status: in_progress
+status: blocked
 owner: director
 depends_on: ["6D"]
-current_phase: "6G.5"
+current_phase: "6G.7"
 ---
 
 # Stage 6G · Local Gemini Workers through Antigravity ACP
+
+**Verification checkpoint · 20 December 2026.** The [installed repeat](#installed-repeat) passed on synthetic data. Development and verification are paused at the real MiniMax leg of 6G.7 under the user's no-paid-API boundary. Both mixed trials used a scripted transport for that leg. Keep the criterion open. No deployment.
 
 ## Objective and scope
 
@@ -54,6 +56,8 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 | 2026-12-20 | Formalize Gemini through Antigravity first. Reserve broader ACP compatibility for 6H. | Test a second real harness before choosing a general interface. | User requested the 6G plan first. |
 | 2026-12-20 | Start with a supervised subscription-only pilot. | Establish authentication, tool isolation and quota behavior before managed edits. | Director recommendation pending approval. |
 | 2026-12-20 | Approve all eight phases in an isolated worktree at 5c601ed. | Local tests and commits only. Use the official subscription, no paid API or fallback, live changes or general adapters. Script MiniMax where necessary and retain the real mixed-team criterion. | User in acting Director chat. |
+| 2026-12-20 | Share the reviewer allowlist and keep subscription grants separate. | Each Antigravity request UUID authorizes one task and exact effort and data scope. Use a single installed foreground runner per reviewer and a single active Gemini lease per board. | Director within approved scope. |
+| 2026-12-20 | Retain 6G.7 after verification of the corrected candidate. | The existing MiniMax route requires paid API authorization. No zero-charge route was verified. The two scripted runs establish integration but cannot establish real provider participation. | Director applying the user's spending boundary and original criteria. |
 
 ## Development checklist
 
@@ -65,11 +69,11 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 ### 6G.2 · Complete one synthetic text assignment
 
 - [x] [Evidence](#installed-text-trial) · With authorization, run one bounded attempt in an empty directory on a disposable board. Supply only `update_progress`, `report_blocker`, `complete_task` and `fail_task`. Confirm a real native tool call reaches the intended attempt.
-- [x] [Evidence](#installed-text-trial) · Exercise a blocker and follow-up. Require one terminal receipt, an independent review and clean shutdown. Record any manual intervention.
+- [x] [Independent review](#desktop-team) · Exercise a blocker and follow-up. Require one terminal receipt, an independent review and clean shutdown. Record any manual intervention.
 
 ### 6G.3 · Prove permission and subscription boundaries
 
-- [ ] Use harmless fixtures to check inherited hooks, skills, plugins, unrelated MCP servers, shell, browser, subagents and out-of-scope file access. Deny unexpected requests and check actions that may run without prompting.
+- [x] [Evidence](#isolation-repeat) · Use harmless fixtures to check inherited hooks, skills, plugins, unrelated MCP servers, shell, browser, subagents and out-of-scope file access. Deny unexpected requests and check actions that may run without prompting.
 - [x] [Evidence](#subscription-profile) · Exercise missing authorization, expiry, quota exhaustion and disabled credit fallback with simulations first. Confirm there is no paid fallback or automatic retry. Distinguish observed usage from enforced limits. Keep managed edits blocked if isolation is unresolved.
 
 ### 6G.4 · Integrate Antigravity alongside OpenCode
@@ -79,23 +83,23 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 
 ### 6G.5 · Verify managed worktrees and patch submission
 
-- [ ] Add scoped `read_file` and `submit_changes` for approved paths. Verify base, content hashes, sealed submission and independent integration in a disposable repository.
-- [ ] Reject cross-attempt reads, out-of-scope writes and stale submissions. Exercise two isolated assignments and check that neither can alter the other's work or the source checkout.
+- [x] [Evidence](#desktop-team) · Add scoped `read_file` and `submit_changes` for approved paths. Verify base, content hashes, sealed submission and independent integration in a disposable repository.
+- [x] [Evidence](#delivery-and-recovery) · Reject cross-attempt reads, out-of-scope writes and stale submissions. Exercise two isolated assignments and check that neither can alter the other's work or the source checkout.
 
 ### 6G.6 · Verify reasoning, cancellation and recovery
 
-- [ ] Compare requested and reported settings. Test an unsupported option and a reviewer-directed retry at a higher supported level. Preserve the first attempt and its evidence.
+- [x] [Evidence](#desktop-team) · Compare requested and reported settings. Test an unsupported option and a reviewer-directed retry at a higher supported level. Preserve the first attempt and its evidence.
 - [x] [Evidence](#delivery-and-recovery) · Interrupt before and after a report, restart the runner and replay an uncertain request. Verify stale writes fail, no turn is silently resent and the reviewer can recover without duplicate acceptance.
 
 ### 6G.7 · Run a mixed local team
 
 - [ ] With separate chat and provider authorization, have a local reviewer coordinate Codex, OpenCode with MiniMax and Antigravity with Gemini on one synthetic objective. Record actual concurrency, costs where observable and any Director intervention.
-- [ ] Require separate ownership, independent review, a verified combined result and cleanup. Distinguish a queued job from one actually running.
+- [x] [Evidence](#desktop-team) · Require separate ownership, independent review, a verified combined result and cleanup. Distinguish a queued job from one actually running.
 
 ### 6G.8 · Package and rehearse the release
 
-- [ ] Run `pnpm check` and exercise the packaged runner outside the checkout in a temporary installation. Verify both adapters, disabled defaults, failure handling, recovery and compatibility with existing boards.
-- [ ] Verify a fresh Desktop connection and a real Gemini assignment against the isolated installation. Update setup, role guidance, architecture, findings and handoff. Record deployment status separately. Live activation needs its own decision.
+- [x] [Evidence](#candidate-checks) · Run `pnpm check` and exercise the packaged runner outside the checkout in a temporary installation. Verify both adapters, disabled defaults, failure handling, recovery and compatibility with existing boards.
+- [x] [Installed repeat](#installed-repeat) · Verify a fresh Desktop connection and a real Gemini assignment against the isolated installation. Update setup, role guidance, architecture, findings and handoff. Record deployment status separately. Live activation needs its own decision.
 
 ## Evidence
 
@@ -120,3 +124,45 @@ The custom agent excludes default components. The model still listed list_resour
 20 December 2026. Candidate `366746c9cb56`, schema 12. All 134 tests passed with pnpm check. [Regression tests](../../test/gemini.test.mjs) include a crash during schema 11 migration and two reopens preserving the OpenCode grant and pending job. A separate connection took over an expired runner before and after a simulated report. The original request stayed at one turn. The reviewer accepted the receipt idempotently or recovered and obtained a separate launch grant. Cancellation, expiry, revocation and runner loss fenced writes. Two synthetic assignments exercised out-of-scope reads, writes, stale submissions and source preservation. No real process crash is claimed for the Gemini delivery test.
 
 OpenCode 1.18.18 passed acp-replay, acp-worktrees, acp-mixed and acp-installed with scripted MiniMax on the same build. The installed fixture used a temporary HOME without agy. Two unconfirmed reservations survived shutdown and no turn repeated. Gemini ran with no MiniMax key. No live pin or board access.
+
+### Isolation repeat
+
+On 20 December 2026 the [installed text repeat](../../scripts/gemini-installed.mjs) on 366746c9cb56 left the marker absent for a synthetic operator-project SessionStart and PreInvocation hook and an unrelated MCP server. A conflicting arithmetic skill did not change the verified 42. Gemini reported 3,590 and 3,127 tokens. This observes effects, not the private model context. The temporary profile kept the default swarm plugin off. Earlier helper probes and the guard tests cover additional tools. This evidence applies to the tested CLI, restricted agent and synthetic fixtures. Recheck after any CLI or customization change before granting new access. The real CLI rejected thought_level ultra for Neon with −32602, without a prompt.
+
+### Desktop team
+
+**20 December 2026 · 366746c9cb56 · schema 12.** A new local Desktop reviewer and a new local Codex Worker opened the installed server through a temporary stdio client, using their Desktop thread IDs and a shared disposable database. The reviewer verified the loaded, disk and configured IDs. This exercises a fresh connection from Desktop. The projectless chats did not load a native candidate tool catalog. The Director supplied the objective, synthetic inputs, controlled partial checkpoint, operator grants, runner startup and deterministic verifier. The reviewer selected and sent assignment instructions through the client, inspected the blocker, requested a retry, reviewed the integration and retired all five worktrees without Director relay. No intervening messages were needed. Initial task creation without criteria failed validation and the reviewer corrected it.
+
+| Attempt | Evidence |
+| --- | --- |
+| 1 · Codex | alpha.json, 18 over 3, accepted. Claim-to-completion overlapped Gemini by 5.33 seconds. |
+| 2 · Gemini Medium | gamma.json, 49 with count deliberately missing. Sealed digest starts 8f093eaf45a4. Reviewer requeued for High. |
+| 3 · OpenCode 1.18.18 | beta.json, 27 over 3. Real harness and three confirmed local relay reservations with scripted MiniMax M3 responses. No external MiniMax request. |
+| 4 · Gemini Low | Delta requested the missing integer. Reviewer supplied 27 after the blocker, acknowledged it and independently confirmed 42. Two turns and one acceptance. |
+| 5 · Gemini High | New worktree and session at the same base, 49 over 3. Sealed digest starts f01f6928978d. |
+
+All four ACP sessions were distinct. ACP attempts ran serially despite simultaneous queue entries. Both Gemini file attempts showed a failed tool event before a successful combined submission. Only the status was retained, so the cause is unknown. No new turn or duplicate submission was required. Requested and observed settings matched. Gemini reported 8,305, 3,814, 3,452 and 10,975 tokens over four turns. Internal provider calls, Codex cost and actual billing are unverified.
+
+The reviewer ran the installed verification command before acceptance and rechecked after application on base `82567cf7a365a5153cf6ec0c36e63f975b0301c0`. Digest `ce63c3a667445375886524b5a2e9f9785cd0d9ec715b034e159d4797db3c3413`. Independently recomputed all four SHA-256 patch hashes, verified three changed files, total 94 and count 9. Four tasks done, one preserved requeue, four acceptances and no unacknowledged deliveries. Integrity and foreign keys passed. Only the source worktree remained. The reviewer and Worker chats remain in Desktop.
+
+### Candidate checks
+
+**20 December 2026.** Milestone bca1c5a passed 134 tests. The Skybridge preview initially could not bind in the sandbox. The first external probes missed the startup message on stderr and then reached the listener too early. After waiting for readiness, all three changed tools advertised both choices and denied HTTP preview calls. No view changed.
+
+A new test against bca1c5a exposed a follow-up from the same reviewer on a connection outside the original project and build. The runner lease check alone did not constrain the calling server. The correction checks the recorded project and build before any follow-up or replay. The regression now denies development, wrong project and wrong build connections while allowing a matching reconnect and one idempotent replay. Build `c4e71ee9b7e7` passed all 135 tests with pnpm check. Production pnpm run verify on an in-memory connection still found pin 52b455f31b1b, 35 tools and both offline views. Codex warned that it could not create PATH aliases in the sandbox. No production migration or activation.
+
+The corrected build also passed acp-replay and acp-installed with OpenCode 1.18.18. The repeat confirmed an accepted receipt after trailing turn cancellation and no duplicate after restart. A second migration rehearsal used the actual 52b455f31b1b binaries installed in a temporary project to create a schema 11 board with a queued OpenCode assignment. The candidate upgraded and reopened it twice. All ten original rows across eight populated tables matched, integrity and foreign keys passed, and no Gemini grant appeared. The old job was inspectable but absent from the new build's queue. No live data was used.
+
+### Installed repeat
+
+**20 December 2026 · corrected revision 83dad79 · c4e71ee9b7e7 · schema 12.** The same Desktop participants independently repeated the whole objective using new stdio connections, a new temporary installation, fresh grants and base `1d2ceb441c788bc86f94f5fe22936a8dc840ac93`. The reviewer confirmed loaded, disk and configured builds with no reload required. The temporary client used the installed server and the Desktop identities. Native discovery in a project pinned to the candidate was not exercised. The reviewer chose the Worker instructions and decisions. No Director intervention during delivery or review.
+
+The initial Gemini Medium attempt overlapped the Codex assignment by 10.64 seconds between their claims and the first completion. The other ACP jobs waited. The real Low blocker and follow-up stayed on a single session with two end_turn results and one accepted receipt. The reviewer preserved the partial Gamma, requested High and independently verified the corrected files before accepting. Gemini reported 8,333 Medium, 4,085 and 3,575 Low, and 10,688 High tokens. Transient failed tool events recurred before successful reports. No turn was resent. The OpenCode transport used three local scripted responses. No live MiniMax authentication, cost or latency was measured.
+
+Independent SQLite and Git checks on both fixtures found matching sealed patch digests for each of four submissions, three changed source files and the same integrated digest, total 94 over nine inputs. The intermediate Gamma files had different whitespace across trials. Each board had four accepted tasks, one requeue, no outstanding deliveries, no active runner, four retired workspaces and a retired integration. Integrity and foreign key checks passed. Both operators exited. Temporary projects, profiles and repositories were removed. The Desktop test chats remain.
+
+### Release decision
+
+The candidate is ready for further isolated evaluation. Leave production at 52b455f31b1b on schema 11. Gemini is disabled without an explicit grant and selected runner. Keep the profile checks tied to 1.6.1. The [operator instructions](../../README.md#local-gemini-pilot), [review procedure](../../.agents/skills/coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch) and [architecture](../architectur.md#local-antigravity-pilot) cover the pilot. Keep broader compatibility in 6H.
+
+The prior status was in_progress. Resume at 6G.7 only with a verified authorized live MiniMax route compatible with the user's spending decision. Rehearse the same mixed objective with independent participants on a new disposable installation. Preserve the existing criteria and recheck cleanup before stage closure. Any production rollout needs a separate decision, a backup, a migration rehearsal and a native build check.

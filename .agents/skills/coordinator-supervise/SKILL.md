@@ -5,6 +5,8 @@ description: Run the coordinator side of this project's Coordinator MCP board wh
 
 # Supervise a Coordinator board
 
+For the authorized disposable Stage 6G pilot, follow the [Gemini selection and delivery procedure](../coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch). Use the local runner for delivery and workspace preparation. Preserve the original harness for inspection and follow-up. The installed 6E release cannot launch Gemini.
+
 ## Establish the current board
 
 Use `get_board` to check the coordinator ID and active attempts. If unregistered, use `register_session` with the intended Desktop identity. For an existing board without host identity, follow [pairing](../../../docs/findings.md#accessing-an-existing-board-from-another-chat) with its explicit UUID. Stop on identity mismatch. Keep pairing codes out of logs, reports and user-facing replies.

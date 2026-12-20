@@ -4,17 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6G in development**
+**20 December 2026 · Stage 6G blocked at the live MiniMax leg of 6G.7**
 
-**Goal and baseline.** All eight [6G phases](plans/stage-6g-gemini-antigravity.md) approved for isolated development on `codex/stage-6g` under `.coordinator/stage-6g` at main 5c601ed. Candidate 366746c9cb56 uses schema 12. Production stays pinned to [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) 52b455f31b1b, schema 11. Leave live databases, cloud services and the installation alone.
+**Goal and scope.** The user approved the full [local Gemini stage](plans/stage-6g-gemini-antigravity.md), including isolated trials, corrections and local commits. Preserve the original acceptance criteria. No paid API, extra purchases, credit fallback, live board changes, production activation, global configuration changes, cloud Workers, push or pull request. General ACP compatibility stays in 6H. Leave 6F deferred.
 
-**Evidence and limits.** The [live text trial](plans/stage-6g-gemini-antigravity.md#installed-text-trial) passed with a scripted reviewer. See the plan for isolation findings. All 134 tests and four OpenCode scripted rehearsals passed. No paid API, credit fallback or production changes. The MiniMax leg must stay scripted under the current boundary. Preserve the live mixed-team requirement.
+**Baseline.** Use the dedicated worktree `.coordinator/stage-6g` on local branch `codex/stage-6g`, based on main 5c601ed. The implementation milestone bca1c5a and verified correction 83dad79 are local. The corrected build c4e71ee9b7e7 uses schema 12. A separate clone will need these commits. [Production 6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) stays pinned at 52b455f31b1b, schema 11. An in-memory pin check passed. The candidate has never opened the live board.
 
-**Next action.** Verify managed patches, a higher retry and the installed mixed team. No trial writer is active at this checkpoint. Confirm the state of any later tests before retrying. Keep general adapters for 6H and cloud lifecycle work deferred.
+**Evidence.** The [candidate checks](plans/stage-6g-gemini-antigravity.md#candidate-checks) include 135 tests, OpenCode rehearsals and a real older binary on a disposable database. A cross-release follow-up failed the new regression before correction. [Two installed teams](plans/stage-6g-gemini-antigravity.md#installed-repeat) verified the same digest with real Codex and Gemini, scripted MiniMax and independent Desktop review through an isolated stdio client. No native candidate catalog claim. Read [session checks](findings.md#antigravity-session-checks) before changing the CLI or profile.
+
+**In flight.** No active test runners, writers or unresolved submissions. Both Desktop test chats remain. Temporary installations and boards were removed. No credential or paid approval carries over.
+
+**Next action.** Keep the plan open. The user explicitly excluded paid API use. Do not run the live MiniMax leg until a compatible route and permission are established. A new acting chat needs direct authority for Desktop chat creation and messaging. Recheck the [release decision](plans/stage-6g-gemini-antigravity.md#release-decision) before repeating 6G.7. Leave the production pin alone.
 
 ### Prompt for the next Director
 
-> Act as the Director using $coordinator-director. Locate codex/stage-6g and read the handoff and plan. Reconcile active trials before continuing approved work on disposable data only.
+> Act as Director using $coordinator-director. Locate codex/stage-6g and read its handoff and linked plan. Verify the local candidate and assess the outstanding 6G.7 provider condition against my current permissions. Keep the existing acceptance criteria and production installation unchanged.
 
 ## Verified development baseline
 

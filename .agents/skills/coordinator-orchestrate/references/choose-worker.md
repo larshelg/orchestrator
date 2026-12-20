@@ -9,6 +9,12 @@ The Coordinator owns direct assignments. An Orchestrator owns its objective's ch
 | A prerequisite, input, required capability or permission is missing | Keep the task queued. Identify the missing condition to the owner or operator. Continue independent work. Never switch providers silently. |
 | A launch or delivery may already have succeeded | Reconcile the board, `inspect_attempt`, the thread or run, and any receipt. Never try the other path to recover a lost reply. |
 
+## Before an Antigravity launch
+
+Use only an authorized [isolated Gemini pilot](../../../../README.md#local-gemini-pilot) with synthetic material approved for Google. Confirm the schema 12 candidate, matching build IDs, assigned reviewer, runner harness, model, effort, launch UUID, data and expiry with the operator. The operator must verify personal Google AI Pro access and disabled credit fallback. Never handle credentials or enable a grant as reviewer.
+
+Use `harness: "antigravity"` on launch, status and follow-up. Supply the grant's requestId, taskId, exact Gemini model, effort and optional workspace. Let the runner assign and deliver. Inspect observedModel and observedEffort. A null observation cannot confirm a setting. Check subscription.state, remainingTurns, activity, receipt and the inbox. An idle run with no terminal receipt and remaining time and turns can take a follow-up with a fresh request UUID. A blocker still needs explicit handling. Inspect sealed bytes independently. To retry at higher effort, record the specific gap, requeue with nextEffort and obtain a separate launch grant. Never switch providers to resolve a stalled turn.
+
 ## Before an OpenCode launch
 
 1. Confirm the intended stdio connection with `get_server_info`. Require `reloadRequired: false`. On installed builds, match `loadedBuild`, `diskBuild` and `configuredBuild` to the pin. In isolated development, match the loaded build to the intended candidate. Verify that `launch_worker`, `get_worker_status`, `send_worker_message` and `stop_worker` are present. Older builds can expose these names without spending controls. Use Codex on Stage 6B. On Stage 6D, OpenCode starts disabled for every reviewer. Never change the release or open a newer build on a live board to unlock tools.

@@ -5,6 +5,8 @@ description: Choose and manage Codex or OpenCode Workers and integrate results f
 
 # Manage a delegated objective
 
+For the authorized disposable Stage 6G pilot, follow the [Gemini selection and delivery procedure](references/choose-worker.md#before-an-antigravity-launch). Use the local runner for delivery and workspace preparation. Preserve the original harness for inspection and follow-up. The installed 6E release cannot launch Gemini.
+
 ## Establish scope
 
 Wait for the assignment before registering. An early registration can create an unrelated coordinator board. Register under your own assigned Desktop UUID. If host identity is absent, obtain a one-time code for that assigned UUID after delegation with `node scripts/local.mjs pair THREAD_UUID` and pass it privately to `register_session`. Keep pairing codes out of replies, logs and reports.

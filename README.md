@@ -196,6 +196,39 @@ The local verification command must be trusted. It runs as your local user. For 
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
 
+## Local Gemini pilot
+
+[Stage 6G](docs/plans/stage-6g-gemini-antigravity.md) is an isolated development candidate. Use a disposable schema 12 board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
+
+The candidate checks the Google signature on `~/.local/bin/agy` 1.6.1 on Apple Silicon, personal Google AI Pro tier, model and thinking level. Use only the official CLI's existing personal sign-in. It creates a temporary profile with AI credit overages off. Missing sign-in, tier mismatch, changed profile or unavailable settings stop delivery. No key, model proxy or MiniMax credential is required. Task text, tool descriptions, results and assigned contents can reach Google. Only use a trusted local installation. The sandbox, hooks and worktrees provide no security boundary against malicious local software.
+
+For the bounded arithmetic rehearsal, run `pnpm check` and then, with subscription authorization, `node scripts/gemini-installed.mjs --live`. It creates its own installation, board and scripted reviewer, launches a real Worker and checks one blocker, follow-up and acceptance. It removes the temporary project. A turn can trigger multiple internal requests. Reported tokens and remaining local turns do not establish billing.
+
+### Operator controls for a disposable candidate
+
+Use the same explicit absolute `COORDINATOR_DB`, installation and reviewer UUID in every process. Set `COORDINATOR_HARNESS=antigravity` for the Gemini runner and its status check. The default is opencode. One foreground process owns a reviewer queue at a time. Check both `harness` and `runnerHarness`. A queued job may be waiting for the operator to switch processes. Stop an idle runner before changing harnesses.
+
+1. Confirm the isolated pin and the registered reviewer, then use `pnpm run runner enable "$REVIEWER_ID"` for the local ACP allowlist. This grants neither provider access nor spending authority.
+2. After the reviewer creates a task, provide one JSON object on stdin to `pnpm run runner grant-gemini "$REVIEWER_ID"`. Replace the placeholders with real values. Set expiry in Unix milliseconds within the next hour. For file work set data to an object with the full Git base and exact paths matching the launch. Configure the same absolute workspace root for both processes.
+3. Run `pnpm run runner status "$REVIEWER_ID"`, then `pnpm run runner start "$REVIEWER_ID" --once` in the foreground. Use the grant's request UUID for `launch_worker`. Check the [review procedure](.agents/skills/coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch). A new attempt needs a new grant.
+4. Use `pnpm run runner revoke-gemini "$REVIEWER_ID" "$REQUEST_ID"` to revoke a single grant. The shared disable command stops both harnesses and revokes both types of approval. Inspect the committed receipt and any sealed files before recovery.
+
+```json
+{
+  "requestId": "<new UUID>",
+  "taskId": 1,
+  "tier": "g1-pro-tier",
+  "useG1Credits": false,
+  "model": "gemini-4-neon",
+  "effort": "low",
+  "data": "text",
+  "turns": 2,
+  "expiresAt": 0
+}
+```
+
+The example deliberately expires until updated. Choose one to four turns and an available level among low, medium, high and xhigh. An identical replay preserves the existing reservation. A separate grant is required for a retry even at the same level.
+
 ## Local OpenCode Workers
 
 The [Stage 6D release](docs/reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) supports opt-in OpenCode Workers on schema 11. Ordinary Codex assignments need no OpenCode setup. The upgrade leaves OpenCode disabled. Before using the [installed runner](#manage-an-installed-runner), verify the chat's build, confirm the board and reviewer, and obtain separate authorization for provider access and spending.
@@ -232,7 +265,7 @@ The runner reads `~/.local/share/opencode/auth.json` once at startup and uses on
 
 ### Manage an installed runner
 
-Use these controls only in a project pinned to a runner-capable release. Set `COORDINATOR_DB` in both operator terminals to the absolute path of the intended existing schema 11 board. Use a disposable board for tests. Use the registered reviewer's UUID for `REVIEWER_ID`. Check status before changing access and match the board, project, reviewer and build. Submit assignments through the same project's pinned stdio server. Development assignments from `COORDINATOR_CANDIDATE=1` stay in their own queue.
+Use these controls only in a project pinned to a runner-capable release. Set `COORDINATOR_DB` in both operator terminals to the absolute path of the intended existing board matching the installed schema. Use a disposable board for tests. Use the registered reviewer's UUID for `REVIEWER_ID`. Check status before changing access and match the board, project, reviewer and build. Submit assignments through the same project's pinned stdio server. Development assignments from `COORDINATOR_CANDIDATE=1` stay in their own queue.
 
 | Operator command | Effect |
 | --- | --- |
@@ -339,7 +372,7 @@ An interrupted lease cannot establish that a process stopped. Inspect OpenCode, 
 
 ### Run the local rehearsal
 
-From the development checkout, run `pnpm check` and then `node scripts/cloud-installed.mjs`. The [rehearsal](scripts/cloud-installed.mjs) creates its own installation, schema 11 board, test account keys and Git repository. It exercises the packaged Desktop server over stdio, the OAuth endpoint over loopback HTTP, the private endpoint over a Unix socket and a local stand-in for the tunnel client. The test needs local TCP and Unix sockets. It requires no private app, paid chat, actual runtime key or OAuth provider.
+From the development checkout, run `pnpm check` and then `node scripts/cloud-installed.mjs`. The [rehearsal](scripts/cloud-installed.mjs) creates its own installation, temporary board, test account keys and Git repository. It exercises the packaged Desktop server over stdio, the OAuth endpoint over loopback HTTP, the private endpoint over a Unix socket and a local stand-in for the tunnel client. The test needs local TCP and Unix sockets. It requires no private app, paid chat, actual runtime key or OAuth provider.
 
 ### Choose a release and verify the catalog
 

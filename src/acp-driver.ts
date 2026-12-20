@@ -24,9 +24,10 @@ export async function runOne(
   reviewer: string,
   create: Factory,
   signal: AbortSignal,
+  subscription = false,
 ) {
   if (signal.aborted) return false;
-  const job = runs.take(reviewer);
+  const job = runs.take(reviewer, subscription);
   if (!job) return false;
   const { runId } = job;
   let agent: Agent | undefined;

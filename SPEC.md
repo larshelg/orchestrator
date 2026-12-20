@@ -123,3 +123,7 @@ In this trusted project, `.codex/config.toml` selects a tested, versioned instal
 ## Stage 6G · Local Antigravity pilot
 
 A reviewer explicitly selects Antigravity and a Gemini session model. Preserve OpenCode defaults for existing calls. Bind one expiring, subscription-only grant to a reviewer, task, launch, effort, data scope and turn limit. Require an isolated profile with credit fallback off and a verified personal tier before delivery. Deny unrelated capabilities and fence stale Workers. Keep edits disabled until the isolation trial passes. Keep unknown observations distinct from verified settings. A turn reservation survives disconnection. Review a receipt independently of transport status. No live activation.
+
+### Stage 6G.7 · Included MiniMax usage
+
+For subscription-only trials the operator must verify automatic Credit usage is disabled for the saved plan and record the result on a scoped MiniMax approval. Require the explicit subscription source. Check the official quota endpoint before pickup and each send. Deny missing, ambiguous, exhausted or mismatched authority without fallback. Keep existing MiniMax credentials and accounting compatible. A successful quota check alone cannot establish the Credit setting.

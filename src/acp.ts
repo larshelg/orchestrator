@@ -11,7 +11,11 @@ import { antigravity, probeAntigravity } from "./antigravity.js";
 import { harnesses } from "./gemini-grants.js";
 import { checkRelease } from "./release.js";
 import { runtimeInfo } from "./runtime.js";
-import { miniMaxCredential } from "./minimax-credentials.js";
+import {
+  miniMaxCredential,
+  checkSubscription,
+  subscriptionSource,
+} from "./minimax-credentials.js";
 
 const [action, actor, option, ...extra] = process.argv.slice(2);
 const bundled = import.meta.url.endsWith(".mjs");
@@ -113,6 +117,20 @@ async function main() {
         `${gemini ? "Antigravity" : "OpenCode"} prerequisite failed: ${probe.state}.`,
       );
     const key = gemini ? "" : miniMaxCredential(environmentKey);
+    const subscription =
+      !gemini &&
+      process.env.COORDINATOR_MINIMAX_CREDENTIAL_SOURCE === subscriptionSource;
+    if (subscription) {
+      const grant = runs.providerStatus(reviewer);
+      if (
+        grant?.state !== "active" ||
+        grant.rules.subscription?.automaticCredits !== "verified-off"
+      )
+        throw Error(
+          "MiniMax subscription requires an active approval with automatic Credit usage verified off.",
+        );
+      await checkSubscription(key);
+    }
     const controller = new AbortController();
     const abort = () => controller.abort();
     const active = () => {
@@ -143,9 +161,15 @@ async function main() {
               canSend();
             return gemini
               ? antigravity(job, activity, permitted)
-              : openCode(job, activity, { key, reserve, canSend: permitted });
+              : openCode(job, activity, {
+                  key,
+                  reserve,
+                  canSend: permitted,
+                  subscription,
+                });
           },
           controller.signal,
+          subscription,
         );
         if (option) break;
         if (!found) await delay(500);

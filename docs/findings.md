@@ -39,6 +39,8 @@ In the [6D.5 installed trial](reports/stage-6d-opencode-release.md#independent-i
 
 ## Provider request accounting
 
+**Distinguish subscription eligibility from automatic Credit use.** OpenCode can store a subscription credential in an entry labeled api. Check the explicit source and the official quota response. Separately verify the account's automatic Credit setting. The [6G.7 read-only probe](plans/stage-6g-gemini-antigravity.md#minimax-subscription-check) saw two active windows with no Credit switch. Keep operator evidence distinct from automated checks. Revisit this procedure if MiniMax publishes a setting readback or changes its quota schema.
+
 **Check approval and runner availability separately.** Before a first launch, use the [installed runner status](../README.md#manage-an-installed-runner) on the intended board or obtain that status from the operator. In the [6D.4 rehearsal](reports/stage-6d-opencode-release.md#reviewer-selection-guidance), OpenCode was available and the provider approval was active while the runner was stopped. A queued task can remain undelivered. Recheck the runner plan and allowance before an installed trial.
 
 **Reserve once for each outbound request.** A turn can include multiple tool exchanges, and the relay checks eligibility before and after reading the body. Counting turns misses calls. Charging each eligibility check counts a single request twice. Commit a reservation after validation, immediately before transport, and retain it across uncertain delivery.

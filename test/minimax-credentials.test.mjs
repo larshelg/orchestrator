@@ -10,7 +10,10 @@ import {
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { miniMaxCredential } from "../dist/minimax-credentials.js";
+import {
+  miniMaxCredential,
+  checkSubscription,
+} from "../dist/minimax-credentials.js";
 
 function fixture(t) {
   const home = mkdtempSync(join(tmpdir(), "coord-credential-"));
@@ -84,4 +87,71 @@ test("OpenCode fails closed without exposing the credential file or falling back
   rmSync(file);
   symlinkSync(other, file);
   rejected();
+});
+
+test("explicit subscription mode accepts a single OpenCode plan key and never substitutes a balance key", (t) => {
+  const path = fixture(t);
+  const saved = { type: "api", key: "sk-cp-synthetic" };
+  const regular = { type: "api", key: "sk-api-synthetic" };
+  const read = () =>
+    miniMaxCredential("sk-cp-environment", "opencode-subscription");
+  const set = (values) =>
+    writeFileSync(path, JSON.stringify(values), { mode: 0o600 });
+  for (const entries of [
+    {},
+    { minimax: regular },
+    { "minimax-coding-plan": regular },
+    { minimax: { ...saved, type: "oauth" } },
+    { minimax: saved, "minimax-coding-plan": saved },
+  ]) {
+    set(entries);
+    assert.throws(
+      read,
+      (e) =>
+        e.message.includes("subscription entry") &&
+        !/synthetic|environment/.test(e.stack),
+    );
+  }
+  set({ minimax: saved });
+  assert.equal(read(), saved.key);
+  set({ minimax: regular, "minimax-coding-plan": saved });
+  assert.equal(read(), saved.key);
+  assert.equal(miniMaxCredential(undefined, "opencode"), regular.key);
+});
+
+test("subscription preflight rejects exhaustion, errors, unknown status and ambiguous quota pools", async () => {
+  const good = {
+    model_name: "general",
+    current_interval_status: 1,
+    current_weekly_status: 1,
+  };
+  const quota =
+    (rows, code = 0) =>
+    async () =>
+      Response.json({ base_resp: { status_code: code }, model_remains: rows });
+  const check = (transport) => checkSubscription("sk-cp-synthetic", transport);
+  await check(quota([good, { model_name: "other" }]));
+  await check(quota([{ ...good, current_interval_status: 3 }]));
+  for (const transport of [
+    quota([]),
+    quota([good, good]),
+    quota([good], 1016),
+    quota([{ ...good, current_interval_status: 2 }]),
+    quota([{ ...good, current_weekly_status: 2 }]),
+    quota([{ ...good, current_interval_status: 0 }]),
+    async () => new Response("denied", { status: 401 }),
+    async () => {
+      throw Error("sensitive");
+    },
+  ]) {
+    await assert.rejects(
+      check(transport),
+      (e) =>
+        e.message.includes("quota") && !/synthetic|sensitive/.test(e.stack),
+    );
+  }
+  await assert.rejects(
+    checkSubscription("sk-api-regular", quota([good])),
+    /quota/,
+  );
 });

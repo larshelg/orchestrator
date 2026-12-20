@@ -1,7 +1,7 @@
 ---
 id: "6G"
 title: Local Gemini Workers through Antigravity ACP
-status: blocked
+status: in_progress
 owner: director
 depends_on: ["6D"]
 current_phase: "6G.7"
@@ -9,7 +9,7 @@ current_phase: "6G.7"
 
 # Stage 6G · Local Gemini Workers through Antigravity ACP
 
-**Verification checkpoint · 20 December 2026.** The [installed repeat](#installed-repeat) passed on synthetic data. Development and verification are paused at the real MiniMax leg of 6G.7 under the user's no-paid-API boundary. Both mixed trials used a scripted transport for that leg. Keep the criterion open. No deployment.
+**Amended verification · 20 December 2026.** The [installed repeat](#installed-repeat) used scripted MiniMax. The user has authorized included subscription quota for the live 6G.7 repeat. Verify billing controls before delivery. No deployment.
 
 ## Objective and scope
 
@@ -24,7 +24,7 @@ Use a single operator's Antigravity subscription. Keep SQLite, worktrees, review
 - A local reviewer can select Gemini, launch and monitor an authorized attempt, handle a follow-up and review its evidence without the Director relaying Worker prompts. A repeated request cannot launch a second Worker.
 - The selected model and any requested thinking level are verified against the actual session. Unsupported settings stop delivery. The board distinguishes unavailable observations from a confirmed setting.
 - A Worker can use only its assigned tools and files. Cancellation, expiry, replacement or loss of the runner prevents stale writes. A committed receipt survives an interrupted ACP turn.
-- Subscription use stays within the approved scope. No API key, paid credit fallback, credential export or silent provider switch is allowed. If the billing path cannot be verified, keep live execution disabled.
+- Antigravity must use personal subscription sign-in with no API key or credit fallback. For 6G.7 MiniMax may use the existing OpenCode subscription key with included quota only. Verify the subscription route and that automatic Credit usage is disabled before live execution. Stop on uncertainty or quota exhaustion. No pay-as-you-go, purchased credits, additional purchases, credential export or silent switch.
 - A reviewer verifies a mixed team's combined result from the installed candidate on disposable data. Existing Codex and OpenCode workflows, grants and MiniMax accounting still pass. Installing the candidate leaves Gemini disabled by default.
 
 ## Research and proposed design
@@ -58,6 +58,7 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 | 2026-12-20 | Approve all eight phases in an isolated worktree at 5c601ed. | Local tests and commits only. Use the official subscription, no paid API or fallback, live changes or general adapters. Script MiniMax where necessary and retain the real mixed-team criterion. | User in acting Director chat. |
 | 2026-12-20 | Share the reviewer allowlist and keep subscription grants separate. | Each Antigravity request UUID authorizes one task and exact effort and data scope. Use a single installed foreground runner per reviewer and a single active Gemini lease per board. | Director within approved scope. |
 | 2026-12-20 | Retain 6G.7 after verification of the corrected candidate. | The existing MiniMax route requires paid API authorization. No zero-charge route was verified. The two scripted runs establish integration but cannot establish real provider participation. | Director applying the user's spending boundary and original criteria. |
+| 2026-12-20 | Amend 6G.7 to allow included MiniMax subscription quota alongside Google AI Pro. | The earlier restriction prevents extra spending. Only the saved OpenCode subscription key is approved for MiniMax, subject to independent billing and fallback verification. Keep the live mixed trial and all other boundaries. | User amendment in the acting Director chat. |
 
 ## Development checklist
 
@@ -165,4 +166,12 @@ Independent SQLite and Git checks on both fixtures found matching sealed patch d
 
 The candidate is ready for further isolated evaluation. Leave production at 52b455f31b1b on schema 11. Gemini is disabled without an explicit grant and selected runner. Keep the profile checks tied to 1.6.1. The [operator instructions](../../README.md#local-gemini-pilot), [review procedure](../../.agents/skills/coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch) and [architecture](../architectur.md#local-antigravity-pilot) cover the pilot. Keep broader compatibility in 6H.
 
-The prior status was in_progress. Resume at 6G.7 only with a verified authorized live MiniMax route compatible with the user's spending decision. Rehearse the same mixed objective with independent participants on a new disposable installation. Preserve the existing criteria and recheck cleanup before stage closure. Any production rollout needs a separate decision, a backup, a migration rehearsal and a native build check.
+At the original checkpoint the prior status was in_progress. Resume at 6G.7 only with a verified authorized live MiniMax route compatible with the user's spending decision. Rehearse the same mixed objective with independent participants on a new disposable installation. Preserve the existing criteria and recheck cleanup before stage closure. Any production rollout needs a separate decision, a backup, a migration rehearsal and a native build check.
+
+### MiniMax subscription check
+
+**20 December 2026 · amended 6G.7.** The original assumption that the OpenCode API entry necessarily meant pay-as-you-go was too broad. The private saved MiniMax entry uses type api and the subscription key format. The new selector loaded it in memory and MiniMax's official read-only endpoint accepted it. Both general windows were active and showed 0% used at the observation. A separate pool was also returned. No secret or raw response was recorded. The sandbox initially blocked DNS. A permitted read-only repeat succeeded.
+
+[The provider agreement](https://platform.minimax.io/protocol/paid-agreement) distinguishes standard API and subscription keys. [OpenCode setup](https://platform.minimax.io/docs/m-plan/opencode) documents the subscription provider and compatible Anthropic endpoint. [Token Plan transition guidance](https://platform.minimax.io/docs/m-plan/token-plan-notice) preserves existing subscriptions. [Usage rules](https://platform.minimax.io/docs/m-plan/usage-rules) describe the five-hour and weekly status fields. The [FAQ](https://platform.minimax.io/docs/m-plan/faq) warns that automatic Credits may fund overages after included quota is exhausted. A successful response cannot establish that automatic consumption is disabled. The usage response contained no Credit toggle. The local mmx CLI was signed out. The account console initially required sign-in.
+
+Candidate `b878d55f74f1` passed pnpm check with 139 tests. OpenCode 1.18.18 passed both packaged acp-installed rehearsals, one with the normal credential path and one with scripted subscription credentials and quota responses. Both retained three reservations, two unconfirmed responses and one accepted report after interruption. The subscription variant checked startup and each model send. Restart used the ordinary source with no outstanding job. The added tests cover ambiguous slots, ordinary keys, source mismatch, exhaustion, malformed replies and cancellation during lookup. The runner relies on a scoped operator confirmation for the console setting. No provider preference was changed.

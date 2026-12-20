@@ -261,7 +261,21 @@ COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode pnpm run runner start "$REVIEWER_
 
 The same prefix works with `node dist/acp.js run "$CODEX_THREAD_ID" --once` in development. You can save the non-secret selector in a dedicated runner shell with `export COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode`. Use `unset COORDINATOR_MINIMAX_CREDENTIAL_SOURCE` to restore the default.
 
-The runner reads `~/.local/share/opencode/auth.json` once at startup and uses only `minimax.key` with `type` set to `api`. Keep the file private, owned by your account, and free of write access for other users. The runner rejects symlinks, missing or invalid entries and unknown sources. It never falls back to another source. Restart after rotating the key. Selecting a source grants no permission to send requests. The separate `--live` trial scripts still require their own environment key.
+The `opencode` source reads `~/.local/share/opencode/auth.json` once at startup and uses only `minimax.key` with `type` set to `api`. Keep the file private, owned by your account, and free of write access for other users. The runner rejects symlinks, missing or invalid entries and unknown sources. It never falls back to another source. Restart after rotating the key. Selecting a source grants no permission to send requests. The separate `--live` trial scripts still require their own environment key.
+
+### MiniMax subscription only
+
+When access is limited to included quota, use the candidate's `opencode-subscription` source. It requires exactly one private API entry with the subscription prefix in OpenCode's `minimax` or `minimax-coding-plan` slot. The usual `env` and `opencode` modes retain their existing behavior. Neither enforces subscription-only use.
+
+1. Check the [MiniMax console](https://platform.minimax.io/console/usage) for the account behind the saved key. Verify the plan includes the selected model and automatic Credit usage is **off** in Settings. If unavailable or unclear, stop. The [quota API](https://platform.minimax.io/docs/m-plan/usage-rules) exposes usage windows. It cannot verify that switch. [MiniMax's FAQ](https://platform.minimax.io/docs/m-plan/faq) explains overages.
+2. Only after that check, include `"subscription":{"automaticCredits":"verified-off"}` in a new, short-lived [MiniMax approval](#approve-minimax-requests). This records the operator's verification and changes no account settings. Keep the original model, data, turn and request limits in force.
+3. Use the following command for the approved disposable job. Keep the same explicit board and reviewer as for approval.
+
+```sh
+COORDINATOR_MINIMAX_CREDENTIAL_SOURCE=opencode-subscription pnpm run runner start "$REVIEWER_ID" --once
+```
+
+An incompatible source cannot take the job. The runner checks the general quota pool at startup and before each outbound model request. A missing, exhausted or unknown window stops delivery. Inspect the receipt and remaining reservations before recovery. No quota percentage guarantees the next call will fit. The provider's disabled Credit setting is essential. For a rehearsal without service calls, use `node scripts/acp-installed.mjs --subscription` after `pnpm check`.
 
 ### Manage an installed runner
 

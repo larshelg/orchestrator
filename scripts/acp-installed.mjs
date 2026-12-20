@@ -31,7 +31,8 @@ const board = join(project, "board.sqlite");
 const reviewer = randomUUID();
 const clients = [];
 const originalPin = pinned();
-const syntheticKey = randomUUID();
+const subscription = process.argv[2] === "--subscription";
+const syntheticKey = subscription ? `sk-cp-${randomUUID()}` : randomUUID();
 let logs = "";
 let child, exited;
 try {
@@ -80,7 +81,9 @@ try {
   );
   const env = {
     HOME: home,
-    COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: "opencode",
+    COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: subscription
+      ? "opencode-subscription"
+      : "opencode",
     PATH: "/opt/homebrew/bin:/usr/bin:/bin",
     NODE_ENV: "production",
     COORDINATOR_BUILD: build,
@@ -134,6 +137,11 @@ try {
  syncBuiltinESMExports();
  const response=${response.toString()};
  globalThis.fetch=async(url,options)=>{
+   if(${subscription} && url==="https://api.minimax.io/backend/account/token_plan/remains_percent"){
+     if(options.headers.Authorization!=="Bearer "+secret||options.body||options.redirect!=="error")throw Error("Invalid quota check");
+     appendFileSync("quota-checks","x");
+     return Response.json({base_resp:{status_code:0},model_remains:[{model_name:"general",current_interval_status:1,current_weekly_status:1}]});
+   }
    if(url!=="https://api.minimax.io/anthropic/v1/messages")throw Error("Unexpected request");
    if(options.body.includes(secret)||options.headers.Authorization!=="Bearer "+secret)throw Error("Unexpected credential placement");
    const {model}=JSON.parse(options.body);
@@ -243,6 +251,9 @@ try {
       model: "minimax/MiniMax-M3.1-Flash",
       efforts: ["medium"],
       requests: 3,
+      ...(subscription
+        ? { subscription: { automaticCredits: "verified-off" } }
+        : {}),
     }),
   );
   const first = await launch(tasks[0]);
@@ -263,7 +274,10 @@ try {
     },
   );
   assert.equal(missing.status, 1);
-  assert.match(missing.stderr, /Cannot load the MiniMax API key/);
+  assert.match(
+    missing.stderr,
+    subscription ? /subscription entry/ : /Cannot load the MiniMax API key/,
+  );
   assert(
     !missing.stderr.includes(syntheticKey) &&
       !missing.stdout.includes(syntheticKey),
@@ -321,6 +335,13 @@ try {
   assert.equal(stopped.receipt, null);
   assert.equal(control("status").state, "stopped");
   const after = count();
+  if (subscription) {
+    assert.equal(
+      readFileSync(join(project, "quota-checks"), "utf8").length,
+      1 + after,
+    );
+    console.log("Subscription startup and every send checked quota.");
+  }
   start(true);
   await until(() => child.exitCode !== null);
   assert.equal(await exited, 0);

@@ -570,7 +570,7 @@ export class AcpRuns {
   }
 
   // Only a queued run can be acquired. An expired owner may already have sent work.
-  take(actor: string): Job | undefined {
+  take(actor: string, subscription = false): Job | undefined {
     return this.db.transaction(() => {
       this.requireEnabled(actor);
       const now = this.db.now();
@@ -601,6 +601,11 @@ export class AcpRuns {
         this.deny(actor, r.id, grant?.state ?? "missing");
         return;
       }
+      if (
+        r.harness === "opencode" &&
+        subscription !== ("rules" in grant && !!grant.rules.subscription)
+      )
+        throw Error("MiniMax credential mode does not match the approval.");
       if (!r.current || r.outcome || r.taskState !== "assigned")
         throw Error("Inactive ACP assignment.");
       if (
@@ -842,6 +847,8 @@ export class AcpRuns {
       const grant = this.approvals.get(r.reviewer, r.approval);
       let reason: string | undefined;
       if (grant?.state !== "active") reason = grant?.state ?? "missing";
+      else if (!!grant.rules.subscription !== !!charge.subscription)
+        reason = "credential_mismatch";
       else if (
         r.observed_model !== r.model ||
         charge.effort !== r.observed_effort ||

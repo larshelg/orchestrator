@@ -338,3 +338,112 @@ test("approval scope cannot widen on launch, follow-up, replacement or disable",
   runs.setEnabled(owner, true);
   assert.equal(runs.providerStatus(owner), null);
 });
+
+test("subscription approval and saved key mode must match before pickup and reservation", (t) => {
+  const { runs, owner, policy, launch } = setup(t);
+  for (const subscription of [
+    {},
+    { automaticCredits: true },
+    { automaticCredits: "unknown" },
+  ]) {
+    assert.throws(
+      () => runs.approve(owner, { ...policy, subscription }),
+      /Invalid MiniMax/,
+    );
+  }
+  runs.approve(owner, {
+    ...policy,
+    subscription: { automaticCredits: "verified-off" },
+  });
+  runs.launch(owner, launch);
+  assert.throws(() => runs.take(owner), /credential mode/);
+  assert.equal(runs.launch(owner, launch).state, "queued");
+  const job = runs.take(owner, true);
+  runs.db.claim(runs.identity(job, true), job.attemptId);
+  runs.ready(job, randomUUID(), job.model, "medium");
+  const turn = runs.next(job);
+  assert.throws(
+    () =>
+      runs.reserve(job, turn.request, {
+        effort: "medium",
+        inputBytes: 40,
+        outputTokens: 100,
+      }),
+    /denied/,
+  );
+  assert.equal(
+    runs.launch(owner, launch).providerDenial,
+    "credential_mismatch",
+  );
+  assert.equal(runs.providerStatus(owner).remaining.requests, 2);
+});
+
+test("MiniMax subscription quota precedes each reservation, delivery is rechecked after lookup", async (t) => {
+  const { runs, owner, policy, launch } = setup(t);
+  runs.approve(owner, {
+    ...policy,
+    subscription: { automaticCredits: "verified-off" },
+  });
+  runs.launch(owner, launch);
+  const job = runs.take(owner, true);
+  runs.db.claim(runs.identity(job, true), job.attemptId);
+  runs.ready(job, randomUUID(), job.model, "medium");
+  const turn = runs.next(job);
+  let quota = 1,
+    checks = 0,
+    sent = 0,
+    active = true;
+  const key = "sk-cp-synthetic";
+  const send = () =>
+    sendRequest(
+      job,
+      {
+        key,
+        subscription: true,
+        canSend: () => active && turn.request,
+        reserve: (...args) => runs.reserve(job, ...args),
+        transport: async (url, opts) => {
+          assert.equal(opts.headers.Authorization, `Bearer ${key}`);
+          assert.equal(opts.redirect, "error");
+          if (
+            url ===
+            "https://api.minimax.io/backend/account/token_plan/remains_percent"
+          ) {
+            checks++;
+            assert.equal(opts.body, undefined);
+            if (checks === 3) active = false;
+            return Response.json({
+              base_resp: { status_code: 0 },
+              model_remains: [
+                {
+                  model_name: "general",
+                  current_interval_status: quota,
+                  current_weekly_status: 1,
+                },
+              ],
+            });
+          }
+          assert.equal(url, "https://api.minimax.io/anthropic/v1/messages");
+          sent++;
+          return new Response("ok");
+        },
+      },
+      "relay-token",
+      turn.request,
+      JSON.stringify({
+        model: models[1].split("/")[1],
+        stream: true,
+        max_tokens: 100,
+        output_config: { effort: "medium" },
+        tools: [{ name: "coordinator_complete_task" }],
+      }),
+    );
+  (await send()).complete();
+  quota = 2;
+  await assert.rejects(send(), /quota/);
+  quota = 1;
+  await assert.rejects(send(), /Inactive/);
+  assert.equal(checks, 3);
+  assert.equal(sent, 1);
+  assert.equal(runs.providerStatus(owner).remaining.requests, 1);
+});

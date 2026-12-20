@@ -12,6 +12,7 @@ import {
 import { createServer } from "node:http";
 import { tmpdir, homedir } from "node:os";
 import { join } from "node:path";
+import { checkSubscription } from "./minimax-credentials.js";
 import { stdioAgent } from "./acp-stdio.js";
 
 import { z } from "zod";
@@ -75,6 +76,7 @@ function permissions(job: Job) {
 }
 const endpoint = "https://api.minimax.io/anthropic/v1/messages";
 type Provider = {
+  subscription?: boolean;
   key: string;
   canSend: () => string | false;
   reserve: (turn: string, charge: Charge) => () => void;
@@ -123,7 +125,13 @@ export async function sendRequest(
     throw Error("Invalid local request.");
   const effort =
     input.output_config?.effort ?? (job.model === models[0] ? "none" : "");
+  if (provider.subscription) {
+    await checkSubscription(provider.key, provider.transport, signal);
+    if (signal.aborted || provider.canSend() !== turn)
+      throw Error("Inactive subscription turn.");
+  }
   const complete = provider.reserve(turn, {
+    ...(provider.subscription ? { subscription: true } : {}),
     effort,
     inputBytes: Buffer.byteLength(payload),
     outputTokens: input.max_tokens,
@@ -178,6 +186,9 @@ async function relay(job: Job, provider: Provider) {
       complete();
       res.end();
     } catch {
+      // A failed or uncertain subscription exchange must not cause an
+      // automatic second dispatch within the same job.
+      if (provider.subscription) abort.abort();
       if (!res.headersSent) res.writeHead(400);
       res.end("{}");
     }

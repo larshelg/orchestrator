@@ -26,6 +26,9 @@ export function requireProfile(model: string, effort?: Effort | null) {
 const positive = z.int().positive();
 const policy = z.strictObject({
   provider: z.literal("minimax"),
+  subscription: z
+    .strictObject({ automaticCredits: z.literal("verified-off") })
+    .optional(),
   model: z.enum(models),
   efforts: z.array(z.enum(efforts)).nonempty(),
   taskIds: z.array(positive).nonempty().max(256),
@@ -54,6 +57,7 @@ type Balance = {
 };
 
 export type Charge = {
+  subscription?: boolean;
   effort: string;
   inputBytes: number;
   outputTokens: number;

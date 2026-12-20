@@ -153,6 +153,20 @@ Use the same pilot database for the Coordinator, Orchestrator and tunnel child. 
 
 Repeat steps 3–5 with separate cloud threads, sharing the same stdio adapter. The Orchestrator approves each challenge with its own reviewer UUID. Match the challenge to the actual registration in each thread before approval. Only a chat with direct user authorization may deliver prompts. For the [timing exercise](docs/reports/stage-5b.md#assignment-and-results), hold the second dataset’s end times until the Orchestrator receives the blocker. Verify both child reports and the integrated objective before cleanup.
 
+### Prepare a repository Worker
+
+Use a private development environment with this repository, Node 24, pnpm 11.25.0 and npm registry access for setup. Leave VPN and secrets unset. In the trusted setup checkout, run:
+
+```sh
+node scripts/cloud-worker.mjs prepare
+node scripts/cloud-worker.mjs verify
+git status --short
+```
+
+Preparation runs a frozen install and the full check before recording the toolchain and dependency inputs under `node_modules`. Publish the prepared environment for future chats after checking the results and clean status. Rebuild it after changing the toolchain, manifest, lockfile or workspace settings. A Worker that fails verification should stop before assignment.
+
+From a clean local checkout at the published commit, run `node scripts/cloud-worker.mjs prompt test/example.test.mjs` with the approved new test path. Review the text and include it with the private pilot app reference in the **initial** authorized launch message. Use the repository environment in step 3 above. Check each fresh Worker's actual commit, tree, status, readiness and tool list before assigning. Follow steps 4–6 and [review the returned edits](docs/architectur.md#isolate-edits-and-integrate-the-result). This template covers one new test per Worker. A prompt cannot enforce filesystem isolation or override platform approval rules.
+
 ## Local development
 
 - `pnpm run dev` opens Skybridge DevTools on the printed local port. HTTP uses a separate in-memory preview database. Desktop sessions share the database under `~/.local/share/coordinator/<project-hash>/board.sqlite`. The project pin keeps this location consistent across installs. The pair, dispatch, status and call scripts follow the pin. Direct development processes can use an absolute `COORDINATOR_DB` for isolated tests.

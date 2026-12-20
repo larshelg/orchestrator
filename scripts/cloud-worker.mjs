@@ -1,0 +1,89 @@
+import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  accessSync,
+  constants,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+
+const stamp = "node_modules/.coordinator-cloud-ready";
+const run = (command, ...args) =>
+  execFileSync(command, args, { encoding: "utf8" }).trim();
+const git = (...args) => run("git", ...args);
+const pnpm = (...args) => execFileSync("pnpm", args, { stdio: "inherit" });
+
+export function fingerprint() {
+  const hash = createHash("sha256");
+  for (const path of [
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+  ]) {
+    hash.update(readFileSync(path)).update("\0");
+  }
+  return hash.digest("hex");
+}
+
+export function prompt(path, commit, tree) {
+  if (
+    !/^test\/[a-z][a-z0-9-]*\.test\.mjs$/.test(path) ||
+    lstatSync("test").isSymbolicLink() ||
+    lstatSync(path, { throwIfNoEntry: false })
+  ) {
+    throw Error("Expected one new test/<name>.test.mjs file");
+  }
+  return `You are a Coordinator cloud Worker in an isolated checkout. Only this first turn is read-only. After assignment, reviewer approval and a successful claim, you are explicitly authorized in subsequent turns to create and edit only ${path}, format that file using the local Biome binary, run pnpm check (including normal ignored build outputs) and report through the designated pilot app. Do not install packages, fetch, change dependencies, access secrets, use other apps, create chats, commit, push or open a PR. Use only disposable test data. Never disclose your session proof.
+
+First turn only: discover the six native pilot actions without calling them. Verify pwd, git status --short including untracked files, git rev-parse HEAD and git rev-parse HEAD^{tree}. Require clean commit ${commit} and tree ${tree}. Only on an exact match run node scripts/cloud-worker.mjs verify. Report actual values, tool names and readiness, then wait for assignment. Stop and report any mismatch or failure without repairing it.`;
+}
+
+function ready(mode) {
+  if (process.versions.node.split(".")[0] !== "24")
+    throw Error("Cloud requires Node 24");
+  const version = run("pnpm", "--version");
+  const { packageManager } = JSON.parse(readFileSync("package.json", "utf8"));
+  if (packageManager !== `pnpm@${version}`)
+    throw Error(`Expected ${packageManager}`);
+  const evidence = JSON.stringify({
+    node: process.version,
+    pnpm: version,
+    platform: process.platform,
+    arch: process.arch,
+    inputs: fingerprint(),
+  });
+  if (mode === "prepare") {
+    rmSync(stamp, { force: true });
+    pnpm("install", "--frozen-lockfile");
+    pnpm("check");
+    writeFileSync(stamp, evidence);
+  }
+  if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== evidence) {
+    throw Error(
+      "Missing or stale dependencies. Prepare and republish the environment.",
+    );
+  }
+  for (const bin of ["biome", "tsc", "skybridge"]) {
+    accessSync(`node_modules/.bin/${bin}`, constants.X_OK);
+  }
+  console.log(run("node_modules/.bin/biome", "--version"));
+  console.log(evidence);
+}
+
+if (import.meta.main) {
+  const [mode, path, ...extra] = process.argv.slice(2);
+  if (mode === "prompt" && path && !extra.length) {
+    if (git("status", "--porcelain"))
+      throw Error("Launch from a clean checkout");
+    console.log(
+      prompt(path, git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")),
+    );
+  } else if (["prepare", "verify"].includes(mode) && !path) {
+    ready(mode);
+  } else {
+    throw Error("Use prepare, verify, or prompt test/<name>.test.mjs");
+  }
+}

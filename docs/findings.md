@@ -4,6 +4,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| Estimating SQLite contention from team size | [Count idle write transactions and measure lock waits](#sqlite-writes-during-idle-polling) |
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
 | Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
@@ -19,6 +20,12 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A local cloud catalog matches the build | [Check remote discovery separately](#cloud-tool-discovery-after-an-upgrade) |
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
+
+## SQLite writes during idle polling
+
+**21 December 2026 · Code inspection at `241fff3`.** The installed-mode [ACP loop](../src/acp.ts) can renew a lease from the timer, loop condition and [job acquisition](../src/acp-runs.ts), even with no queued job. [Team dispatch](../src/desktop-delivery.ts) requests a write transaction for each target before it knows whether a send is due. An empty reservation can take a lock without changing rows.
+
+Measure idle and active traffic separately before sizing a writer queue. Distinguish lock requests, wait time, time holding the lock and committed changes. Recheck when polling, lease policy or database ownership changes. The [service proposal](future-work/persistent-coordinator-service.md#where-to-measure-first) records the estimates and untested performance questions.
 
 ## Board pages and outstanding decisions
 

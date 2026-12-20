@@ -67,6 +67,8 @@ The Coordinator would need to associate each objective with its originating area
 
 ## Two versions, three environments
 
+The [persistent service proposal](persistent-coordinator-service.md#multiple-directors-and-releases) shows how two Directors could share development management while keeping production and candidate execution separate. It also considers which responsibilities survive a chat restart.
+
 The **stable version** manages work. The **candidate version** is what the team is changing. The Director proposes using the same stable release for ordinary projects and development management, with separate data and identities. Only the candidate environment needs to be rebuilt for each trial.
 
 ```mermaid

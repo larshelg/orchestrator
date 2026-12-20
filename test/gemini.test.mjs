@@ -425,3 +425,22 @@ test("missing, duplicated or changed thought level or model cannot confirm the r
   ])
     assert.throws(() => verify(...options));
 });
+
+test("a follow-up requires the original Gemini project and build, including across reconnects", (t) => {
+  const { runs, scope, db, owner, request, grant, start } = fixture(t, true);
+  grant(request, 2);
+  const { job, turn } = start();
+  runs.end(job, turn.request, "end_turn", null);
+  const args = [owner, request.requestId, randomUUID(), "continue", harness];
+  for (const other of [
+    undefined,
+    { ...scope, build: "222222222222" },
+    { ...scope, project: "/different" },
+  ]) {
+    assert.throws(() => new AcpRuns(db, other).message(...args), /denied/);
+  }
+  const delivered = new AcpRuns(db, scope).message(...args);
+  assert.equal(delivered.turns.length, 2);
+  assert.deepEqual(runs.message(...args), delivered);
+  assert.throws(() => new AcpRuns(db).message(...args), /denied/);
+});

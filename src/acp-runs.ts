@@ -31,6 +31,8 @@ type Launch = {
   workspace?: Scope;
 };
 type Run = {
+  project: string | null;
+  build: string | null;
   harness: Harness;
   id: string;
   reviewer: string;
@@ -494,6 +496,14 @@ export class AcpRuns {
       const r = this.owned(actor, id);
       this.requireEnabled(actor);
       if (r.harness !== harness) throw Error("Wrong harness.");
+      if (
+        r.harness === "antigravity" &&
+        (r.project !== (this.scope?.project ?? null) ||
+          r.build !== (this.scope?.build ?? null))
+      )
+        throw Error(
+          "Gemini follow-up denied outside the original project and build.",
+        );
       const fingerprint = digest(["message", actor, id, body]);
       const existing = this.replay(actor, id, request, fingerprint);
       if (existing) return existing;

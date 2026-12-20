@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
-const [name, args = "{}"] = process.argv.slice(2);
+const workerOnly = process.argv[2] === "--worker";
+const [name, args = "{}"] = process.argv.slice(workerOnly ? 3 : 2);
 const { CODEX_THREAD_ID, COORDINATOR_DB } = process.env;
 if (!name || !CODEX_THREAD_ID)
   throw new Error(
@@ -26,6 +27,7 @@ try {
           ? fileURLToPath(new URL("../dist/desktop.mjs", import.meta.url))
           : launch.server,
         "--stdio",
+        ...(workerOnly ? ["--worker"] : []),
       ],
       env: {
         ...(candidate ? {} : launch.env),
@@ -42,9 +44,22 @@ try {
       },
     }),
   );
-  const result = await client.callTool({ name, arguments: JSON.parse(args) });
-  if (result.isError) process.exitCode = 1;
-  console.log(JSON.stringify(result.structuredContent ?? result.content));
+  if (name === "list-tools" || workerOnly) {
+    const catalog = (await client.listTools()).tools
+      .map((tool) => tool.name)
+      .sort();
+    if (
+      workerOnly &&
+      (catalog.includes("get_board") || !catalog.includes("claim_task"))
+    )
+      throw Error("Expected a dedicated Worker catalog.");
+    if (name === "list-tools") console.log(JSON.stringify(catalog));
+  }
+  if (name !== "list-tools") {
+    const result = await client.callTool({ name, arguments: JSON.parse(args) });
+    if (result.isError) process.exitCode = 1;
+    console.log(JSON.stringify(result.structuredContent ?? result.content));
+  }
 } finally {
   await client.close();
 }

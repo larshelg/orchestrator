@@ -220,7 +220,12 @@ export class Store extends Database {
       );
     });
   }
-  register(id: string | undefined, code: string | undefined, label: string) {
+  register(
+    id: string | undefined,
+    code: string | undefined,
+    label: string,
+    workerOnly = false,
+  ) {
     return this.transaction(() => {
       if (code) {
         const match = this.one<{ id: string }>(
@@ -235,6 +240,8 @@ export class Store extends Database {
         throw new Error(
           "No verified desktop identity. Supply a one-time pairing code from the local operator.",
         );
+      if (workerOnly && this.session(id)?.role !== "worker")
+        throw Error("Expected an assigned Desktop Worker identity.");
       if (this.isLocalWorker(id))
         throw Error("Local Worker identity is reserved.");
       if (!this.session(id)) this.enroll(id, id, label, "coordinator", null);
@@ -808,6 +815,11 @@ export class Store extends Database {
       if (task.state !== "assigned")
         throw new Error("Attempt is no longer available to claim.");
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
+      this.run(
+        "UPDATE desktop_sends SET state='received',updated_at=? WHERE attempt_id=? AND purpose='assignment'",
+        this.now(),
+        id,
+      );
       this.transition(task, "running", "claimed", session.label);
       return {
         ...this.workspaces.claim(
@@ -881,7 +893,23 @@ export class Store extends Database {
         throw new Error(
           "Messages must stay between a session and its direct supervisor.",
         );
-      const message = this.post(sender, recipient, "message", body, null);
+      // A reply can wake only the currently blocked Worker on this assignment.
+      const blocked =
+        to.role === "worker"
+          ? this.one<{ id: number }>(
+              `SELECT a.id FROM attempts a JOIN tasks t ON t.attempt_id=a.id
+        WHERE t.reviewer=? AND a.worker=? AND t.state='blocked' AND a.ended_at IS NULL`,
+              sender,
+              recipient,
+            )
+          : undefined;
+      const message = this.post(
+        sender,
+        recipient,
+        "message",
+        body,
+        blocked?.id ?? null,
+      );
       this.event(
         from.owner,
         null,
@@ -1194,6 +1222,12 @@ export class Store extends Database {
         this.event(session.owner, null, msg.attempt_id, "ack", String(id));
       }
       this.recordDecision(id, decision, note);
+      if (msg.kind === "message" && msg.attempt_id !== null)
+        this.run(
+          "UPDATE desktop_sends SET state='received',updated_at=? WHERE message_id=? AND purpose='reply'",
+          this.now(),
+          id,
+        );
       return { messageId: id, decision, ...(nextEffort ? { nextEffort } : {}) };
     });
   }

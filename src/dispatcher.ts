@@ -9,12 +9,15 @@ const leaseMs = 30_000;
 const retryMs = [120_000, 300_000, 900_000];
 
 export async function queueReminder(owner: string) {
+  await queueDesktop(owner, reminder);
+}
+export async function queueDesktop(owner: string, prompt: string) {
   // An argument vector, a preselected UUID and constant text keep worker data out of prompts.
   if (!/^[0-9a-f-]{36}$/i.test(owner))
     throw new Error("Expected a thread UUID.");
   const { stderr } = await execute(
     "codex",
-    ["queue", "--thread", owner, "--message", reminder],
+    ["queue", "--thread", owner, "--message", prompt],
     {
       timeout: 15_000,
       maxBuffer: 65536,

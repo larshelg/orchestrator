@@ -126,10 +126,7 @@ test("stdio workers share SQLite, survive reconnects and serve an offline board"
     resources.find((r) => r.uri === uri)._meta["openai/ui"],
     modes,
   );
-  assert.equal(
-    tools.find((t) => t.name === "show_greeting")._meta["openai/ui"],
-    undefined,
-  );
+  assert(!tools.some((tool) => tool.name === "show_greeting"));
   const {
     contents: [view],
   } = await lead.client.readResource({ uri });

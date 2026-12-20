@@ -279,7 +279,15 @@ sequenceDiagram
 
 A new worker waits for assignment before registering so the server can associate its thread with the correct coordinator. The server uses the Desktop thread identity when available. Otherwise, the connection can pair with a one-time code. Only the assigned worker should receive its code. SQLite stores the hash and clears it on registration.
 
-The MCP tool `send_message` saves a message in the recipient's inbox. Workers read that inbox with `get_inbox`. To prompt an idle worker to act now, the coordinator uses Desktop's `send_message_to_thread`.
+The MCP tool `send_message` saves a message in the recipient's inbox. Workers read that inbox with `get_inbox`. For manual delivery, the operator uses Desktop's `send_message_to_thread` with direct permission.
+
+### Managed Desktop delivery
+
+The development [foreground dispatcher](../src/desktop-delivery.ts) receives an explicit reviewer and Worker list from the authorized operator. It binds each target to one attempt, checks the reviewer, assignment state, local root and prepared checkout, and reserves the send in SQLite. It uses the [existing queue transport](../src/dispatcher.ts) outside the transaction. Only fixed wording and a numeric reference cross into Desktop. A reviewer reply is associated with the current blocked attempt and can wake the selected Worker once. [Operator instructions](../README.md#managed-desktop-delivery) describe manual paths, limits and recovery.
+
+Schema 14 adds `desktop_sends`. The attempt and purpose identify a send. Each confirmed retry advances its generation. An interrupted sender leaves a durable reservation. Claiming the work or acknowledging the reply records receipt in the same transaction. The sender cannot overwrite that evidence even if its response arrives late. The board remains authoritative about work state. A queue receipt cannot claim an attempt, resolve a blocker or accept a report. Existing reviewer reminders keep their own retry budget.
+
+[Role-specific discovery](../src/desktop-catalog.ts) uses the current identity at list time and signals a tool list change on registration. A dedicated Worker connection also limits calls and registration. Store permissions still apply on each request. A host may retain the older list. The dedicated connection does not revoke another connection or limit shell access. The legacy greeting survives only as an [offline fixture](../test/fixtures/show-greeting.html). Earlier release digests still include it.
 
 ### What the board tracks
 

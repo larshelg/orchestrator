@@ -47,6 +47,10 @@ test("release verification covers the runner and still accepts the legacy five-f
   // Construct the pre-runner format independently of today's digest function.
   writeFileSync(join(dir, "cli.mjs"), "// legacy CLI");
   const sha = (b) => createHash("sha256").update(b).digest("hex");
+  writeFileSync(
+    join(dir, "assets/show-greeting.html"),
+    readFileSync("test/fixtures/show-greeting.html"),
+  );
   const files = [
     "desktop.mjs",
     "cli.mjs",
@@ -242,7 +246,7 @@ test("schema 9 queues survive migration without silently assigning them to an in
   old.db.close();
   const db = new Store(path);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 13);
+  assert.equal(db.one("PRAGMA user_version").user_version, 14);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const managed = new AcpRuns(db, { project, build: "111111111111" });
   managed.startRunner(owner);

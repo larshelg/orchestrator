@@ -4,7 +4,7 @@ title: System review and real-project delivery
 status: in_progress
 owner: director
 depends_on: []
-current_phase: "8.5"
+current_phase: "8.6"
 ---
 
 # Stage 8 · System review and real-project delivery
@@ -15,7 +15,7 @@ Can a user give Coordinator one real objective in another repository and receive
 
 Start from the [installed 6H release](../reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery). Use local Codex, a temporary board and an isolated copy of a separately approved project. Preserve the [review hierarchy](../architectur.md#who-makes-each-decision), explicit limits on chat creation and messaging, and the owner's final say over application. Keep new harnesses, live migrations, rollout, publishing and Stages 6F and 7 outside this proposal.
 
-**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification through 8.3 and approved the 8.4 baseline on a disposable copy of `ms` 2.1.3 with three local Desktop chats and follow-ups. Later work, activation and untrusted execution remain proposed.
+**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification through 8.3 and approved the 8.4 baseline on a disposable copy of `ms` 2.1.3 with three local Desktop chats and follow-ups. The user authorized 8.5 including one temporary local three-chat trial, assignments, a blocker reply, reviewer reminders and follow-ups. Later work, activation and untrusted execution remain proposed.
 
 ## Acceptance criteria
 
@@ -59,6 +59,7 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 | 2026-12-20 | Implement 8.3 with a read-only reviewer preflight and allocation checks. | Exercise Git and directory copies, literal paths, privacy, limits, competing plans and cleanup on disposable fixtures. Keep production and external projects untouched. | User approved 8.3 |
 | 2026-12-20 | Begin the 8.4 supervised baseline on development build `a5e3cdef88b0`. | Measure delivery with the existing product. Obtain separate project and Desktop permissions before running the trial. Keep automation changes for 8.5. | User requested 8.4 |
 | 2026-12-20 | Use the cached `ms` 2.1.3 distribution for week input aliases with three local Desktop chats and follow-ups. | One Coordinator, separate implementation and test Workers, fresh board and disposable Git copy. Application to the copy only. | User approved project, checks and chats |
+| 2026-12-20 | Implement 8.5 on disposable boards, including a temporary foreground dispatcher and three local chats. | Exercise a real blocker with synthetic data. Separate assignment sends from reminder retries. Keep the installed release and board untouched. | User approved 8.5 and its trial |
 
 ## Development checklist
 
@@ -115,9 +116,9 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 
 ### 8.5 · Remove manual relays and narrow the tool catalog
 
-- [ ] Reuse the existing assignment, [reminder](../../src/dispatcher.ts) and inbox paths. Deliver an authorized assignment only after workspace preparation. Reconcile uncertain delivery before retrying. Test loss of a response, duplicate reminders, an unavailable chat and a real blocker. Leave consent and reviewer decisions explicit.
-- [ ] Prototype role-specific discovery on fresh and reconnected Desktop sessions. Check host caching and pre-registration behavior. If a shared catalog persists, test a dedicated Worker connection. Keep role checks at each action and preserve existing scoped ACP and cloud contracts.
-- [ ] Move the greeting to a fixture. Update server registration, allowlists, view bundling, installation checks, skills and tests together. Verify the Worker catalog excludes reviewer actions and a direct unauthorized request still fails.
+- [x] Reuse the existing assignment, [reminder](../../src/dispatcher.ts) and inbox paths. Deliver an authorized assignment only after workspace preparation. Reconcile uncertain delivery before retrying. Test loss of a response, duplicate reminders, an unavailable chat and a real blocker. Leave consent and reviewer decisions explicit.
+- [x] Prototype role-specific discovery on fresh and reconnected Desktop sessions. Check host caching and pre-registration behavior. If a shared catalog persists, test a dedicated Worker connection. Keep role checks at each action and preserve existing scoped ACP and cloud contracts.
+- [x] Move the greeting to a fixture. Update server registration, allowlists, view bundling, installation checks, skills and tests together. Verify the Worker catalog excludes reviewer actions and a direct unauthorized request still fails.
 
 ### 8.6 · Bound board reads and test the panel
 
@@ -301,6 +302,27 @@ Times in milliseconds. Preparation includes fetching the three packages into an 
 
 **First blocker and next experiment.** The [assignment delivery test](../../test/preflight.test.mjs) reproduces the gap with a fake reminder sender. A prepared assignment remains unclaimed after a reviewer dispatch. After explicit delivery, claim and report, the same dispatcher can reach the reviewer. [Separate assignment delivery from review reminders](../findings.md#assignment-delivery-and-review-reminders). In 8.5 test authorized delivery after workspace publication, reconcile an uncertain send before retrying, and measure the reviewer wake-up separately. Do not infer delivery from a ready worktree. Keep the same acceptance matrix for 8.8. `pnpm check` passed all 172 tests. Biome retained the existing warning about a dangling symlink in the ignored pnpm store.
 
+### Desktop delivery and catalog results
+
+**20 December 2026 · 8.5 complete in development.** Build `8d60f7c24544`, schema 14. [Managed delivery](../../README.md#managed-desktop-delivery) is opt-in. The [foreground dispatcher](../../src/desktop-delivery.ts) accepts an authorized reviewer and named local Workers. It reuses the existing assignment, queue transport and reviewer reminders. SQLite records each send separately from a claim, reply acknowledgment or review. [Discovery](../../src/desktop-catalog.ts) filters the 35-tool union for each role. The old greeting is a [test fixture](../../test/fixtures/show-greeting.html). Legacy installation digests still cover their original views.
+
+**Live trial.** Three real local Codex Desktop chats used one temporary SQLite board and disposable synthetic Git project under the same account in Trusted mode. One approval covered three initial chats, queued assignments, a reply prompt, reminders and follow-ups. The Director specified the work split, initialized the two waiting Workers and reviewer, selected the candidate client and started the dispatcher. After setup, neither the user nor the Director relayed any assignment, report, decision or reminder through application. No Worker replacement or repeated assignment. The Director sent one cleanup-only follow-up after verifying stopped writers. This was a synthetic trial. Repeat the [external baseline](#external-objective-baseline) in 8.8 before claiming unattended delivery on a real project.
+
+| From first chat launch | Evidence |
+| --- | --- |
+| 67–68 s | Two managed assignments published separate worktrees. Two fixed prompts queued. Claims followed at 80 and 86 s. Both assignment receipts reached `received` on generation one. |
+| 98–130 s | The implementation Worker paused for the missing rounding rule. A fixed reminder woke the Coordinator, who sent the approved half-up decision through the board and separately acknowledged the blocker. The one authorized reply prompt woke the Worker. It acknowledged the reply and resumed the same attempt. |
+| 115–236 s | The test Worker reported three passes and six expected failures against the original cart. The reviewer left the report pending. Both reports were ready at 153 s. The existing reminder window delayed the next wake-up by 82.5 seconds. Three reviewer prompts covered the blocker, first report and combined review. Both reports received exactly one decision. |
+| 253–300 s | The reviewer inspected the joint candidate. Host `node --test cart.test.mjs` passed all nine cases in a 278 ms verification with confirmed cleanup. Both reports were accepted and the verified digest applied to the disposable source at 276 s. After the dispatcher stopped and the Director confirmed stopped writers, the reviewer retired both worktrees and the candidate by 300 s. |
+
+The Director compared both sealed inputs with the verification receipt, checked the applied files against the verified digest, reran nine tests and independently checked 101,101 subtotal and percentage pairs. The inbox was empty. Integrity, foreign keys and removal of all three directories passed. No live board, production activation, cloud Worker, provider traffic outside the authorized Codex chats, launch agent or push.
+
+**Discovery and installation.** [Desktop tests](../../test/desktop-catalog.test.mjs) exercised fresh, paired, subscribed and reconnected clients, including a cached two-tool list refreshed on registration. The Coordinator saw 29 tools, an Orchestrator 32 and a Worker 12. Direct reviewer calls failed for a Worker. The dedicated Worker server also rejected reviewer registration. Both actual Workers saw the old native catalog still offering `get_board`. They used the candidate's dedicated stdio client throughout. In a separate temporary Codex 0.177.4 App Server home, unscoped discovery went from two tools to 29 for a synthetic reviewer or 12 for a synthetic Worker, and stayed there across configuration reload. Dedicated discovery stayed at 12. The new build was never installed into the user's active Desktop session. Its native thread-specific cache behavior remains unverified.
+
+**Faults and compatibility.** [Delivery tests](../../test/desktop-delivery.test.mjs) exercised simultaneous dispatchers, a missing checkout, wrong identity, explicit effort, unavailable chat, lost response, interrupted reservation, delayed claim, stale retry generation, replacement and duplicate reminders. No retry of an uncertain send occurs without the operator confirming absence. A disposable schema 13 upgrade preserved assignments and created no sends. Removing the greeting exposed a damaged CLI header being mistaken for a legacy package. The release check now reports invalid contents and the old-format fixtures remain covered. The HTTP preview showed 29 tools, served the board, denied the greeting and had no source root. Temporary installation and gateway rehearsals preserved scoped ACP and both seven-tool cloud catalogs. `pnpm check` passed 179 tests with the existing ignored pnpm-store symlink warning. `pnpm run verify` checked the unchanged schema 13 pin against an in-memory board.
+
+**Limits.** Default-effort local managed work only. The [operator procedure](../../README.md#managed-desktop-delivery) covers a single attempt per named Worker for up to 15 minutes and one optional blocked reply for one selected Worker. Explicit effort stays on the existing manual path. A shared account still needs human verification before reliance. The [reminder delay](../findings.md#assignment-delivery-and-review-reminders) is part of this result.
+
 ## Outcome and lessons
 
-The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates on the host or in a fresh offline VM for the supported profile. The 8.3 checks catch incompatible sources and ownership conflicts before managed allocation. The [8.4 supervised baseline](#external-objective-baseline) delivered the first external change with two assignment relays and one review prompt. Production remains Trusted. Shared-account acceptance still needs independent verification. Worker isolation remains open. [8.5](#85--remove-manual-relays-and-narrow-the-tool-catalog) is proposed.
+The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates on the host or in a fresh offline VM for the supported profile. The 8.3 checks catch incompatible sources and ownership conflicts before managed allocation. The [8.4 supervised baseline](#external-objective-baseline) required two assignment relays and one review prompt. The 8.5 synthetic trial reached application with no relays after setup. Production remains Trusted on schema 13. [8.6](#86--bound-board-reads-and-test-the-panel) is proposed.

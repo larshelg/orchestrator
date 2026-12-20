@@ -1,3 +1,5 @@
+import { verifyDesktopWorker } from "./verify-desktop-worker.mjs";
+import { visibleTo } from "../src/desktop-catalog.ts";
 // Real installed bundles and OpenCode, scripted model transport. The preload
 // replaces fetch only in this trial's runner. No provider credentials or chats.
 import assert from "node:assert/strict";
@@ -52,11 +54,24 @@ try {
   for (const id of [info.loadedBuild, info.diskBuild, info.configuredBuild])
     assert.equal(id, build);
   const { tools } = await clients[0].listTools();
+  const allowed = z
+    .array(z.string())
+    .parse(
+      JSON.parse(
+        readFileSync(new URL("./tools.json", import.meta.url), "utf8"),
+      ),
+    );
   assert.deepEqual(
     tools.map((tool) => tool.name).sort(),
-    JSON.parse(readFileSync(new URL("./tools.json", import.meta.url), "utf8")),
+    allowed.filter((name) => visibleTo("coordinator", name)),
   );
-  for (const name of ["show_board", "show_greeting"]) {
+  const workerCount = await verifyDesktopWorker(
+    process.execPath,
+    release.server,
+    allowed,
+  );
+  console.log("Verified", workerCount, "dedicated Desktop Worker tools.");
+  for (const name of ["show_board"]) {
     const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
     const { contents } = await clients[0].readResource({ uri });
     assert.match(contents[0].text, /<script type="module">/);
@@ -68,7 +83,7 @@ try {
   console.log(
     "Verified isolated pin,",
     tools.length,
-    "tools and both offline views.",
+    "reviewer tools and offline board.",
   );
   const home = join(project, "home");
   const cache = join(home, ".cache/opencode");

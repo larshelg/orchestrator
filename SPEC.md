@@ -1,6 +1,6 @@
 # Coordinator
 
-Coordinator supervises independent local Codex Desktop threads. The [production architecture](docs/architectur.md) defines three roles. The Coordinator owns the user's objective, the Orchestrator manages execution and integration, and Workers submit evidence for individual assignments. Direct delegation remains available. The greeting remains a connection check.
+Coordinator supervises independent local Codex Desktop threads. The [production architecture](docs/architectur.md) defines three roles. The Coordinator owns the user's objective, the Orchestrator manages execution and integration, and Workers submit evidence for individual assignments. Direct delegation remains available. Use `get_server_info` for a connection check.
 
 ## Delegated objectives
 
@@ -46,7 +46,13 @@ Invalidate the previous receipt before a retry and prevent a superseded run from
 
 “Show board” opens **Coordinator Board** within the current Coordinator or Orchestrator’s review scope. It requests a fullscreen content tab beside the conversation and supports both thread and global entrypoints. The host controls placement. Inline presentations offer an Expand button. A visible fullscreen board reads `get_board` every 30 seconds without a model turn. Opening or refreshing preserves the viewer identity and task and delivery state.
 
-When the user asks to show the Coordinator greeting, the assistant calls one read-only tool with no arguments. The host displays a single inline view containing “Hello world”. The tool also returns the same greeting as text for clients without a view.
+### Desktop delivery and discovery
+
+In development a foreground operator can authorize one reviewer and named local Codex Workers for managed delivery. Only deliver a current assignment after the local workspace exists. Use a fixed prompt with a numeric attempt reference. Never queue task text, paths, codes or message bodies. Preserve explicit effort selection through the manual path. A matching reviewer reply to a blocked attempt can wake its Worker once. Keep reviewer inbox reminders and decisions separate.
+
+Reserve sends durably before contacting Desktop. A successful queue operation is not a claim. Reconcile against claim, reply acknowledgment and current attempt before retrying. Ambiguous sends require independent inspection and an explicit operator decision. No automatic retry of an uncertain assignment, provider launches or implicit permission from a board action.
+
+Before identity is known, offer only registration and build information. Discover tools for the bound role on each list and after reconnect. Support a dedicated Worker connection for hosts with cached discovery. Enforce permissions on calls even for stale catalogs. Keep Cloud and ACP contracts separate. Ship only the offline board view. Keep the old greeting in a test fixture.
 
 ## Scope
 
@@ -126,7 +132,7 @@ For delegated objectives the Orchestrator approves each child grant, resolves bl
 
 ## MCP view
 
-`show_greeting` takes `{}` and returns `{ "message": "Hello world" }` as structured content along with the plain text greeting. The view renders the message from that result.
+The shipped board uses its structured result and refreshes with `get_board`. Legacy releases retain their original resources and digest format.
 
 Codex launches the built server over stdio. The built MCP resource contains the React bundle and CSS so the sandbox can initialize without network access. Skybridge DevTools uses the development HTTP server with live reload.
 

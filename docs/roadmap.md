@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
-| In progress · 8.5 proposed | [8 · System review and real-project delivery](plans/stage-8-system-review.md) | The [first external change](plans/stage-8-system-review.md#external-objective-baseline) passed with two assignment relays and one review prompt. Next proposed work is [delivery automation and narrower tool discovery](plans/stage-8-system-review.md#85--remove-manual-relays-and-narrow-the-tool-catalog). |
+| In progress · 8.6 proposed | [8 · System review and real-project delivery](plans/stage-8-system-review.md) | [Desktop delivery and role discovery](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results) passed in development. Next proposed work is [bounded board reads and panel testing](plans/stage-8-system-review.md#86--bound-board-reads-and-test-the-panel). |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 

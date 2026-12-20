@@ -34,11 +34,11 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm test`                  | Builds the working copy and runs integration tests. Leaves the project pin unchanged.                                                                                                                   |
 | `pnpm check`                 | Checks lint, formatting and types, then runs `pnpm test`. Leaves source files and the project pin unchanged.                                                                                            |
-| `pnpm run connect`           | Runs `pnpm check` and stages an installation. Verifies the tool list and both views, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration.           |
+| `pnpm run connect`           | Runs `pnpm check` and stages an installation. Verifies the tool catalog and offline resources, updates the managed block in `.codex/config.toml` atomically and checks Codex's effective configuration.           |
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
-Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E release](#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the offline board and the reviewed [tool allowlist](scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E release](#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
 **Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
 
@@ -122,7 +122,34 @@ See the [recovery flow](docs/architectur.md#recovery-and-competing-updates) and 
 
 ### Delivery
 
-Reminders are off by default. Set `COORDINATOR_ID` to the original Coordinator's local thread UUID. For delegated work use the Orchestrator's own UUID for its inbox. Confirm the user authorized automated messages to each target in the acting chat. A [paired viewer](docs/findings.md#what-pairing-changes) shares review authority and leaves the original destination in place. Workers check their own inboxes manually.
+Reminders are off by default. Set `COORDINATOR_ID` to the original Coordinator's local thread UUID. For delegated work use the Orchestrator's own UUID for its inbox. Confirm the user authorized automated messages to each target in the acting chat. A [paired viewer](docs/findings.md#what-pairing-changes) shares review authority and leaves the original destination in place. Workers check their own inboxes manually unless an authorized [team dispatcher](#managed-desktop-delivery) wakes them.
+
+#### Managed Desktop delivery
+
+**Development build, schema 14.** Use a disposable board and a trusted project as in [managed workspaces](#managed-workspaces). The installed schema 13 build cannot reopen a board upgraded by this candidate. Do not point development clients at live data. Use the same explicit absolute `COORDINATOR_DB` and `COORDINATOR_WORKSPACE_ROOT` in every process. Set `COORDINATOR_CANDIDATE=1` for the portable client. Keep each chat's own Desktop identity.
+
+1. Obtain direct permission in the operating chat for the specific Desktop chats, automated assignment prompts, reviewer reminders and any Worker reply prompt. Create the waiting Worker chats with edit and check permissions in the initial instructions. Make clear which board client to use even after a generic reminder. Wait for the reviewer to register.
+2. Set `COORDINATOR_ID` to the assigned reviewer UUID and `WORKER_A` and `WORKER_B` to the authorized local Worker UUIDs. Start the following foreground command. Omit `--reply-to "$WORKER_A"` unless one reply wake-up for A is authorized.
+3. Preflight and assign each local Worker with an approved workspace. Omit effort for this path. A queued turn uses the thread default. For an explicit effort, a text-only task or a remote checkout, use the existing delivery path separately. Never manually send an attempt already handled by the team dispatcher.
+4. Stop with Ctrl+C when finished. The process polls every two seconds for up to 15 minutes. It follows one attempt per named Worker per invocation and also runs the existing reviewer reminder loop. Check receipts before starting another run. No login job is created.
+
+```sh
+node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" --reply-to "$WORKER_A"
+```
+
+The dispatcher queues fixed text and a numeric attempt reference after local preparation. The Worker registers, verifies the reviewer and claims the attempt. For a blocker, the reviewer uses `send_message` to answer the blocked Worker and acknowledges the blocker separately. Only one reply wake-up is supported for the selected Worker. Check the current attempt and read and acknowledge the corresponding inbox message before resuming. Acknowledging the blocker alone cannot resume work. A pending reviewer reminder may delay a later report until the next retry.
+
+**Uncertain delivery.** Run `node dist/cli.mjs desktop-receipts "$COORDINATOR_ID"` for the last 50 sends. A receipt becomes `received` on assignment claim or reply acknowledgment. Inspect `sending`, `uncertain` and `queued` against the actual Desktop turn, queue and `inspect_attempt`. An idle chat alone proves nothing. If the queue state is unknown, stop. After confirming the previous sender stopped, the message was absent, the same attempt is still eligible and retry is authorized, use the exact recorded generation below. Replace `assignment` with `reply` only for that missing reply. An interrupted send has a 60-second guard.
+
+```sh
+node dist/cli.mjs retry-desktop "$COORDINATOR_ID" "$WORKER_A" "$ATTEMPT" assignment "$GENERATION" --confirmed-absent
+```
+
+#### Desktop tool discovery
+
+The development stdio server advertises only `get_server_info` and `register_session` until it knows the role. An already assigned identity can discover its tools immediately. Refresh after registration or reconnect. Inspect the same board with `node scripts/call.mjs list-tools`. An assigned local Worker can use `node scripts/call.mjs --worker list-tools` and `node scripts/call.mjs --worker TOOL 'JSON'` for a dedicated 12-tool connection. It rejects reviewer identities. Never register a waiting Worker on the ordinary connection before assignment.
+
+The [allowlist](scripts/tools.json) is the union of role catalogs. An earlier release or a host cache can show a different list. Check the loaded build before acting. Role filtering and worktrees provide no OS sandbox. The separate ACP and cloud Worker transports retain their own tools.
 
 #### Background reminders on macOS
 

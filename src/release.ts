@@ -15,6 +15,17 @@ export function releaseFiles(dir: string) {
   // silently select the legacy digest.
   const cli = readFileSync(join(dir, "cli.mjs"), "utf8");
   const header = cli.match(/^\/\/ Coordinator schema (\d+)\n/);
+  if (header && Number(header[1]) >= 14)
+    return [
+      "desktop.mjs",
+      "cli.mjs",
+      "assets/show-board.html",
+      "tools.json",
+      "acp.mjs",
+      "cloud.mjs",
+      "cloud-tools.json",
+      "cloud-private-tools.json",
+    ];
   if (/^\/\/ Coordinator schema \d+\n\/\/ Coordinator cloud v2\n/.test(cli))
     return [
       ...legacy,
@@ -38,9 +49,17 @@ export function digest(dir: string) {
   return hash.digest("hex").slice(0, 12);
 }
 export function checkRelease(dir: string, id: string) {
-  if (
-    readFileSync(join(dir, "build-id.txt"), "utf8").trim() !== id ||
-    digest(dir) !== id
-  )
-    throw Error(`Release contents do not match build ${id}`);
+  try {
+    if (
+      readFileSync(join(dir, "build-id.txt"), "utf8").trim() === id &&
+      digest(dir) === id
+    )
+      return;
+  } catch (cause) {
+    throw Error(
+      `Cannot verify release contents for ${id}: ${cause instanceof Error ? cause.message : "missing file"}`,
+      { cause },
+    );
+  }
+  throw Error(`Release contents do not match build ${id}`);
 }

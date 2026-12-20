@@ -4,6 +4,7 @@ import { z } from "zod";
 import { vmWatchdog } from "./verification-process.js";
 import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
+import { desktopCommand } from "./desktop-delivery.js";
 import { dispatch } from "./dispatcher.js";
 import { Store } from "./store.js";
 
@@ -11,6 +12,8 @@ const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (["dispatch-team", "desktop-receipts", "retry-desktop"].includes(command))
+    return desktopCommand(command, process.argv.slice(3));
   if (command === "verification-guest") {
     await guestController();
     return;

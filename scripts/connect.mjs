@@ -1,3 +1,6 @@
+import { verifyDesktopWorker } from "./verify-desktop-worker.mjs";
+import { randomUUID } from "node:crypto";
+import { visibleTo } from "../src/desktop-catalog.ts";
 import { verifyCloud } from "./cloud-catalog.mjs";
 import { execFileSync } from "node:child_process";
 import { realpathSync, existsSync, readFileSync } from "node:fs";
@@ -107,6 +110,7 @@ for (const mode of ["oauth", "private"]) {
   );
 }
 const effective = verify ? verifyConfig() : undefined;
+const legacyCatalog = allowed.includes("show_greeting");
 const client = new Client({ name: "coordinator-install", version: "1" });
 try {
   await client.connect(
@@ -119,13 +123,27 @@ try {
         SKYBRIDGE_TELEMETRY_DISABLED: "1",
         ...effective?.env,
         COORDINATOR_DB: ":memory:",
+        CODEX_THREAD_ID: randomUUID(),
       },
     }),
   );
+  if (!legacyCatalog) {
+    assert.deepEqual(
+      (await client.listTools()).tools.map((t) => t.name).sort(),
+      ["get_server_info", "register_session"],
+    );
+    const registered = await client.callTool({
+      name: "register_session",
+      arguments: {},
+    });
+    assert.equal(registered.structuredContent?.session.role, "coordinator");
+  }
   const { tools } = await client.listTools();
   assert.deepEqual(
     tools.map((t) => t.name).sort(),
-    allowed,
+    legacyCatalog
+      ? allowed
+      : allowed.filter((name) => visibleTo("coordinator", name)),
     "Review scripts/tools.json when changing the MCP tool set.",
   );
   const info = await client.callTool({
@@ -135,14 +153,24 @@ try {
   assert.equal(info.structuredContent?.loadedBuild, id);
   assert.equal(info.structuredContent.reloadRequired, false);
   if (verify) assert.equal(info.structuredContent.configuredBuild, id);
-  for (const name of ["show_board", "show_greeting"]) {
+  for (const name of legacyCatalog
+    ? ["show_board", "show_greeting"]
+    : ["show_board"]) {
     const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
     const { contents } = await client.readResource({ uri });
     assert.match(contents[0].text, /<script type="module">/);
   }
-  console.log("Verified", tools.length, "tools and both offline views.");
+  console.log("Verified", tools.length, "tools and offline resources.");
 } finally {
   await client.close();
+}
+if (!legacyCatalog) {
+  const count = await verifyDesktopWorker(
+    effective?.command ?? command,
+    args[0],
+    allowed,
+  );
+  console.log("Verified", count, "dedicated Desktop Worker tools.");
 }
 if (!verify) {
   activate(

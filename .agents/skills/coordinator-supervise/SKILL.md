@@ -7,6 +7,12 @@ description: Run the coordinator side of this project's Coordinator MCP board wh
 
 For the authorized disposable Gemini pilot, follow the [Gemini selection and delivery procedure](../coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch). Use the local runner for delivery and workspace preparation. Preserve the original harness for inspection and follow-up. Verify the intended build before launch. Installing 6H grants no provider access. Keep Gemini off the live board.
 
+## Desktop discovery and delivery
+
+On builds with [role-specific discovery](../../../README.md#desktop-tool-discovery), check the intended client, identity and build. Refresh the catalog after registration. An old catalog grants no permissions. Keep the same board and client on follow-ups and reminders.
+
+A directly authorized operator may use [managed Desktop delivery](../../../README.md#managed-desktop-delivery) for named waiting local Workers using default effort. Confirm that path before assignment. Pass the approved workspace in `assign_task`. Leave delivery to that dispatcher and skip manual prompts. Inspect the send receipt, actual thread and claim before any retry. For an eligible blocked Worker, send the decision through `send_message` while blocked, then acknowledge the blocker. The operator must authorize the reply wake-up separately. Continue to review all results explicitly. A reminder may cover several reports.
+
 ## Establish the current board
 
 Check the [required trust mode](../../../SPEC.md#stage-81--trust-and-acceptance) before assigning work. Shared local Desktop is Trusted. Stop if the required protection is unavailable. A worktree, a stronger model or a narrower tool list cannot establish isolation. Record the actual mode, reviewer, evidence and outstanding human checks in the review note. Require independent human verification before relying on final same-account changes. Never run untrusted candidate code on the host.

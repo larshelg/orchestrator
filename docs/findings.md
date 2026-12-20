@@ -21,9 +21,11 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 ## Assignment delivery and review reminders
 
-A prepared checkout proves allocation. Check the attempt's claim and the authorized Desktop send before retrying. The [reminder dispatcher](../src/dispatcher.ts) reads reviewer inbox deliveries. Starting it cannot deliver an initial Worker assignment.
+A prepared checkout proves allocation. Check the attempt's claim and the authorized Desktop send before retrying. The [reminder dispatcher](../src/dispatcher.ts) reads reviewer inbox deliveries. The ordinary reminder command cannot deliver an initial Worker assignment. Use [team dispatch](../README.md#managed-desktop-delivery) only for explicitly approved targets.
 
 **20 December 2026.** In the [8.4 supervised trial](plans/stage-8-system-review.md#external-objective-baseline), two waiting Workers needed two Director messages after successful allocation. One later message resumed review and confirmed stopped writers. The [regression test](../test/preflight.test.mjs) distinguishes the unclaimed state from a report that can trigger a reminder. When adding delivery automation, repeat both cases with a lost response and check for duplicate delivery before counting relays.
+
+**20 December 2026 · [8.5 live result](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results).** A Worker claim and a reply acknowledgment each settled a distinct durable send. A later completion waited 82.5 seconds because the reviewer left the first report pending for joint verification. Check pending deliveries and the current retry deadline before interrupting an idle reviewer. Measure this delay separately from assignment delivery. If reminder grouping changes, repeat the staggered two-report case and check for duplicate decisions, including after a lost response.
 
 ## Literal paths in Git and Node
 

@@ -4,13 +4,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · [Stage 8.4](plans/stage-8-system-review.md#external-objective-baseline) complete as a supervised baseline**
+**20 December 2026 · [Stage 8.5](plans/stage-8-system-review.md#desktop-delivery-and-catalog-results) complete in development**
 
-The Coordinator and two real local Desktop Workers delivered week aliases on a disposable copy of `ms` 2.1.3. All 16 tests and 168 independent checks passed on the applied copy and a clean replay. Two assignment relays and one reviewer prompt were required. Read [assignment delivery and review reminders](findings.md#assignment-delivery-and-review-reminders) before automating either. The trial permissions covered those three chats only. No active assignment remains.
+Build `8d60f7c24544`, schema 14, passed 179 tests and isolated installation checks. A real local Coordinator and two Workers resolved a rounding blocker, verified and applied a synthetic change with zero Director relays from setup to application. One follow-up confirmed stopped writers for cleanup. All workspaces were retired. The [reminder window](findings.md#assignment-delivery-and-review-reminders) added 82.5 seconds. The temporary dispatcher stopped. Permission covered only this trial.
 
-Development build `a5e3cdef88b0` passed 172 tests including the new delivery case. The 8.3 and 8.4 checkpoint follows `2291d94` on `main`. [Preflight](../README.md#repository-preflight) and [literal path handling](findings.md#literal-paths-in-git-and-node) remain development features. The offline VM is opt-in for trusted checks. Worker isolation and untrusted execution remain unavailable. No activation, schema change or live board trial.
+The [candidate Worker connection](../README.md#desktop-tool-discovery) advertised 12 tools. The native Desktop catalog remained on an older release. [Managed delivery](../README.md#managed-desktop-delivery) is foreground, local, opt-in and limited to default effort. The 8.5 checkpoint follows `4594f48` on local `main`. Keep schema 14 off live data until a separately authorized backup, rehearsal and upgrade. No rollout or push.
 
-Next proposed work is [8.5](plans/stage-8-system-review.md#85--remove-manual-relays-and-narrow-the-tool-catalog). Start with authorization and duplicate-safe delivery after workspace preparation. Keep the 8.4 acceptance checks for the 8.8 comparison. The separate CI proposal remains open.
+Next proposed work is [8.6](plans/stage-8-system-review.md#86--bound-board-reads-and-test-the-panel). Start with scoped read budgets. Retain the [8.4 external acceptance checks](plans/stage-8-system-review.md#external-objective-baseline) for 8.8. Worker isolation and untrusted execution remain unavailable.
 
 ### Installed baseline
 

@@ -11,7 +11,7 @@ The [trial coordinator](codex://threads/01a29048-618d-7352-8ced-6b1d6b091fab) co
 | #3 Test the built greeting    | #3      | [Greeting](codex://threads/01a2904a-4d0d-7823-8692-ba9c05611e89) reported one passing test       | Accepted, `done`                | Message #4 acknowledged on first try |
 | #4 Check trial board approval | #4      | [Approval](codex://threads/01a2904a-5239-7ef0-9ab4-a642f5d3adf7) identified the missing decision | Blocker acknowledged, `blocked` | Message #3 acknowledged on first try |
 
-The greeting worker and coordinator each ran `node --test test/greeting.test.mjs` against the built project. Both runs exited 0 with one pass, zero failures and zero skips. The [test](../../test/greeting.test.mjs) checks the exact “Hello world” response and the bundled offline view over stdio. The approval attempt remains open. The coordinator reported zero unread messages.
+The greeting worker and coordinator each ran `node --test test/greeting.test.mjs` against the built project. Both runs exited 0 with one pass, zero failures and zero skips. The [test](https://github.com/larshelg/orchestrator/blob/2291d940d81fc29f73b0690ea6568eb6ebff6e32/test/greeting.test.mjs) checks the exact “Hello world” response and the bundled offline view over stdio. The approval attempt remains open. The coordinator reported zero unread messages.
 
 ## What happened
 

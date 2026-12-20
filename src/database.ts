@@ -18,7 +18,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 13;
+export const schemaVersion = 14;
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -552,7 +552,19 @@ export class Database {
         if (user_version < 10) this.db.exec(managedRunners);
         if (user_version < 11) this.db.exec(providerBudgets);
         if (user_version < 12) this.db.exec(gemini);
-        this.db.exec(adapters);
+        if (user_version < 13) this.db.exec(adapters);
+        // A send can outlive the process that initiated it. A missing queue
+        // response must not reopen it when the dispatcher restarts.
+        this.db.exec(`CREATE TABLE IF NOT EXISTS desktop_sends (
+          attempt_id INTEGER NOT NULL REFERENCES attempts(id),
+          purpose TEXT NOT NULL CHECK(purpose IN ('assignment','reply')),
+          message_id INTEGER REFERENCES messages(id),
+          state TEXT NOT NULL CHECK(state IN ('sending','queued','uncertain','received')),
+          generation INTEGER NOT NULL CHECK(generation>0),
+          updated_at INTEGER NOT NULL,
+          CHECK((purpose='reply')=(message_id IS NOT NULL)),
+          PRIMARY KEY(attempt_id,purpose)
+        )`);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);

@@ -214,6 +214,10 @@ test("a cloud release detects drift and verifies a real six-file predecessor wit
     "// Coordinator schema 11\n// old release",
   );
   const sha = (data) => createHash("sha256").update(data).digest("hex");
+  writeFileSync(
+    join(dir, "assets/show-greeting.html"),
+    readFileSync("test/fixtures/show-greeting.html"),
+  );
   const files = [
     "desktop.mjs",
     "cli.mjs",

@@ -32,7 +32,6 @@
   "send_worker_message",
   "set_task_dependencies",
   "show_board",
-  "show_greeting",
   "stop_worker",
   "update_progress"
 ]

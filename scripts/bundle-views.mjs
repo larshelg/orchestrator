@@ -18,6 +18,12 @@ const manifest = z
   .parse(
     JSON.parse(await readFile(new URL(".vite/manifest.json", assets), "utf8")),
   );
+assert.deepEqual(
+  Object.values(manifest)
+    .filter((e) => e.isEntry)
+    .map((e) => e.name),
+  ["show-board"],
+);
 const css = await readFile(new URL(manifest["style.css"].file, assets), "utf8");
 await Promise.all(
   Object.values(manifest)

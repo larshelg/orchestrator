@@ -11,7 +11,7 @@ Four local Desktop chats used the same explicit temporary `COORDINATOR_DB`. The 
 1. The Director started the [session job](../../scripts/reminders.mjs) with an empty inbox and sent SIGTERM to that job. macOS relaunched the dispatcher with a different PID. The Director then unloaded it to accumulate both reports.
 2. The two Workers reported while the dispatcher was offline. A separate viewer chat paired through a fresh stdio connection, ran `show_board` and read both messages. The one-time code was consumed. Tasks, attempts, events and deliveries matched the snapshot before viewing. The recipient remained the original Coordinator.
 3. After confirming the Coordinator was idle and both deliveries were pending, the Director started the job again. The pinned CLI queued one fixed reminder. Both deliveries entered `awaiting_ack` with one try each. The Director unloaded the job after the queue receipt.
-4. The original Coordinator began a new turn, checked its inbox, reran [the greeting test](../../test/greeting.test.mjs), accepted the successful report and acknowledged the blocker. Both deliveries closed. The second attempt stayed open. SQLite integrity and foreign key checks passed.
+4. The original Coordinator began a new turn, checked its inbox, reran [the greeting test](https://github.com/larshelg/orchestrator/blob/2291d940d81fc29f73b0690ea6568eb6ebff6e32/test/greeting.test.mjs), accepted the successful report and acknowledged the blocker. Both deliveries closed. The second attempt stayed open. SQLite integrity and foreign key checks passed.
 
 | UTC | Observation |
 | --- | --- |

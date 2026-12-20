@@ -1,3 +1,4 @@
+import { visibleTo } from "../src/desktop-catalog.ts";
 // A real installed gateway, temporary account keys and a local tunnel stand-in.
 // The reviewer and both Workers are scripted. No account or external traffic.
 import assert from "node:assert/strict";
@@ -161,7 +162,14 @@ assert.equal(Number(readFileSync("a.txt")) + Number(readFileSync("b.txt")),42);
   const desktop = await clients[0].listTools();
   assert.deepEqual(
     desktop.tools.map((tool) => tool.name).sort(),
-    JSON.parse(readFileSync(new URL("./tools.json", import.meta.url), "utf8")),
+    z
+      .array(z.string())
+      .parse(
+        JSON.parse(
+          readFileSync(new URL("./tools.json", import.meta.url), "utf8"),
+        ),
+      )
+      .filter((name) => visibleTo("coordinator", name)),
   );
   console.log(
     "Desktop stdio verified",

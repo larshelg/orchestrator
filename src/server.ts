@@ -2,6 +2,7 @@ import { realpathSync } from "node:fs";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
+import { visibleTo } from "./desktop-catalog.js";
 import { Store } from "./store.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
@@ -50,6 +51,7 @@ function setup() {
   const stdio = process.argv.includes("--stdio");
   // DevTools is served over HTTP. Never give it a connection to the desktop database.
   const store = stdio ? new Store() : new Store(":memory:", Date.now, "");
+  const workerOnly = stdio && process.argv.includes("--worker");
   let paired: string | undefined;
   if (!stdio) {
     paired = "00000000-0000-4000-8000-000000000001";
@@ -71,6 +73,8 @@ function setup() {
     const who = identity(extra);
     if (!who || !store.session(who))
       throw new Error("Call register_session first.");
+    if (workerOnly && store.session(who)?.role !== "worker")
+      throw Error("Expected an assigned Desktop Worker identity.");
     if (store.isLocalWorker(who)) throw Error("Use the scoped ACP connection.");
     return who;
   }
@@ -79,7 +83,7 @@ function setup() {
     code: string | undefined,
     name: string,
   ) {
-    const session = store.register(identity(extra), code, name);
+    const session = store.register(identity(extra), code, name, workerOnly);
     paired = session.id;
     return { session, inbox: store.inbox(session.id) };
   }
@@ -97,17 +101,49 @@ function setup() {
       throw Error("Reconnect to the pinned Coordinator release.");
     return new AcpRuns(store, { project: realpathSync(project), build });
   }
-  return { store, actor, register, snapshot, localRuns };
+  function role(extra: Parameters<typeof identity>[0]) {
+    if (workerOnly) return "worker" as const;
+    const id = identity(extra);
+    return id ? store.session(id)?.role : undefined;
+  }
+  return { store, actor, register, snapshot, localRuns, role, workerOnly };
 }
 
 export const app = new Skybridge({
   name: "coordinator",
   version,
   setup: async () => setup(),
-  handler: (server, { store, actor, register, snapshot, localRuns }) => {
+  handler: (
+    server,
+    { store, actor, register, snapshot, localRuns, role, workerOnly },
+  ) => {
     server.mcpMiddleware("resources/read", inlineView);
-    server.mcpMiddleware("tools/call", async (_request, _extra, next) => {
+    server.mcpMiddleware("tools/list", async (_request, extra, next) => {
+      const current = role(extra);
       const result = await next();
+      return {
+        ...result,
+        tools: result.tools.filter((tool) => visibleTo(current, tool.name)),
+      };
+    });
+    server.mcpMiddleware("tools/call", async (request, _extra, next) => {
+      if (workerOnly && !visibleTo("worker", request.params.name))
+        return {
+          isError: true,
+          content: [
+            { type: "text", text: "Unavailable on Worker connection." },
+          ],
+        };
+      const registration = request.params.name === "register_session";
+
+      const result = await next();
+      if (
+        registration &&
+        !result.isError &&
+        !workerOnly &&
+        process.argv.includes("--stdio")
+      )
+        server.sendToolListChanged();
       // These views are stateless. Skip localStorage in sandboxed frames.
       delete result._meta?.viewUUID;
       return result;
@@ -342,25 +378,9 @@ export const app = new Skybridge({
       )
       .registerTool(
         {
-          name: "show_greeting",
-          description: "Show the Coordinator greeting.",
-          inputSchema: {},
-          annotations: read,
-          view: {
-            component: "show-greeting",
-            description: "Displays the Coordinator greeting inline.",
-          },
-        },
-        async () => ({
-          structuredContent: { message: "Hello world" },
-          content: "Hello world",
-        }),
-      )
-      .registerTool(
-        {
           name: "register_session",
           description:
-            "Join the current local thread and read pending mail. Workers use the one-time pairingCode from assign_task. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
+            "Join the current local thread and read pending mail. Workers wait for assignment before registration. Use a one-time pairingCode only if needed. Refresh discovery after registration. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
           inputSchema: {
             label: label.optional(),
             pairingCode: z.string().min(24).max(64).optional(),

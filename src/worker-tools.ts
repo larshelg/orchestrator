@@ -59,7 +59,7 @@ export function registerWorkerTools(
           report: z.object({ summary: text, evidence: text }).optional(),
           files: z
             .array(
-              z.object({
+              z.strictObject({
                 path,
                 content: z
                   .string()

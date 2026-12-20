@@ -50,6 +50,14 @@ The connection carries authority. Its private grant expires after at most 15 min
 
 **Isolated · unavailable.** This pilot protects the MCP interface within a shared account. It cannot confine arbitrary shell code. The target design separates Worker execution, reviewer control and verification. Keep SQLite, reviewer credentials, the source destination and approval authority outside both execution guests. Start verification from a separate, reviewed copy with a fresh environment. Reject an unavailable protection level. See the [Microsandbox evaluation](plans/stage-8-system-review.md#microsandbox-evaluation).
 
+### Repository preflight
+
+In development, [preflight](../src/workspace-preflight.ts) separates eligibility to copy a source from permission to edit named files. Only a registered reviewer can inspect a proposed allocation. Git uses the committed tree and looks up selected blobs by object ID. Plain directories are checked before snapshotting. Reject private names and unsupported entries even outside the edit list. Return bounded diagnostics, limits and available snapshot identifiers. The preview creates no reservation. [Review the source separately](../README.md#repository-preflight) for secrets outside the name policy.
+
+For a managed Codex assignment, [workspaces](../src/workspaces.ts) rechecks and provisions privately before publishing the attempt and workspace in one SQLite transaction. Recheck competing reservations under the write lock and discard a new checkout on rollback. [ACP launches](../src/acp-runs.ts) also reserve paths while queued and recheck at preparation. The reservation scope is one board and source root. Separate boards do not coordinate writers. Delayed preparation remains available for checkpoint recovery and older clients.
+
+Use literal paths in [Git and Node](findings.md#literal-paths-in-git-and-node). An intentional same-file overlap requires separate non-ACP checkouts under the same reviewer at the same base. It confers no automatic merge decision. Apply the existing reviewed resolution rule except for explicitly requested combination of compatible new tests. Preflight grants no shell isolation.
+
 ### Bounded integration verification
 
 The [development CLI](../src/cli.ts) accepts the [reviewed profiles](../README.md#bounded-verification) on the reviewer or owner's behalf. The [workspace service](../src/workspaces.ts) clears the previous pass and records a start event in a short transaction. Its event ID identifies this run. A newer run supersedes the older one even if the newer check fails. SQLite remains available while the [runner](../src/verification.ts) works.

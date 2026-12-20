@@ -4,11 +4,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · [Stage 8.2B](plans/stage-8-system-review.md#bounded-runner-results) complete in development**
+**20 December 2026 · [Stage 8.4](plans/stage-8-system-review.md#external-objective-baseline) complete as a supervised baseline**
 
-Build `5a99fb8c784e` passed 160 tests and the scripted mixed-team, local gateway and real offline VM replays. The [verification profiles](../README.md#bounded-verification) support trusted host checks and an explicit fresh guest for dependency-free Node tests. The VM pair is pinned separately. [Supervisor recovery](findings.md#microsandbox-timeouts) passed. Worker isolation and untrusted execution remain unavailable. Reverify legacy unapplied evidence with matching builds.
+The Coordinator and two real local Desktop Workers delivered week aliases on a disposable copy of `ms` 2.1.3. All 16 tests and 168 independent checks passed on the applied copy and a clean replay. Two assignment relays and one reviewer prompt were required. Read [assignment delivery and review reminders](findings.md#assignment-delivery-and-review-reminders) before automating either. The trial permissions covered those three chats only. No active assignment remains.
 
-The Stage 8 checkpoint on `main` includes the 8.1 pilot, 8.2 rehearsals, runner and documentation. No rollout, schema change or live trial. Next proposed work is [8.3 repository preflight](plans/stage-8-system-review.md#83--preflight-ordinary-repositories). Start with disposable Git and plain-directory fixtures covering the mismatch between snapshot scanning and owned-path validation. The separate CI proposal remains open.
+Development build `a5e3cdef88b0` passed 172 tests including the new delivery case. The 8.3 and 8.4 checkpoint follows `2291d94` on `main`. [Preflight](../README.md#repository-preflight) and [literal path handling](findings.md#literal-paths-in-git-and-node) remain development features. The offline VM is opt-in for trusted checks. Worker isolation and untrusted execution remain unavailable. No activation, schema change or live board trial.
+
+Next proposed work is [8.5](plans/stage-8-system-review.md#85--remove-manual-relays-and-narrow-the-tool-catalog). Start with authorization and duplicate-safe delivery after workspace preparation. Keep the 8.4 acceptance checks for the 8.8 comparison. The separate CI proposal remains open.
 
 ### Installed baseline
 

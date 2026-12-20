@@ -32,7 +32,8 @@ for(const name of ["COORDINATOR_DB","CODEX_THREAD_ID","OPENAI_API_KEY","SSH_AUTH
  assert.equal(process.env[name],undefined);
 console.log("private-check-stdout");
 console.error("private-check-stderr");`,
-    vm: `import assert from "node:assert/strict";
+    "@demo vm a": 'throw Error("glob selected the wrong test");',
+    "@demo vm [ab]": `import assert from "node:assert/strict";
 import {existsSync,writeFileSync} from "node:fs";
 assert.equal(process.platform,"linux");
 assert(!existsSync(${JSON.stringify(canary)}));

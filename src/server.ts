@@ -27,6 +27,19 @@ const prerequisiteIds = z
 const text = z.string().trim().min(1).max(4000);
 const label = text.max(80);
 const effort = z.enum(efforts);
+const workspace = {
+  kind: z.enum(["local_worktree", "isolated_directory", "cloud_sandbox"]),
+  paths: z.array(z.string().min(1).max(400)).min(1).max(64),
+  base: z.string().optional(),
+  sharedPaths: z
+    .array(z.string().min(1).max(400))
+    .min(1)
+    .max(64)
+    .optional()
+    .describe(
+      "Explicitly allow these exact files to overlap another active isolated checkout under your review at this same base. Resolve conflicts at integration. Never share ACP reservations.",
+    ),
+};
 const report = { attemptId: id, summary: text, evidence: text };
 const reply = <T extends object>(data: T) => ({
   structuredContent: data,
@@ -104,7 +117,7 @@ export const app = new Skybridge({
         {
           name: "launch_worker",
           description:
-            "Requires operator enablement and unexpired provider approval for this task, data, model and effort. Choose opencode (default, MiniMax) or antigravity (Google Gemini, explicit one-launch subscription grant and effort required). For code work supply workspace with the full Git base and owned paths. Assigned contents may reach the selected provider. Reuse the same requestId on retry. Do not also assign_task.",
+            "Requires operator enablement and unexpired provider approval for this task, data, model and effort. Choose opencode (default, MiniMax) or antigravity (Google Gemini, explicit one-launch subscription grant and effort required). For code work call preflight_workspace first and supply workspace with the full Git base and owned paths. Assigned contents may reach the selected provider. Reuse the same requestId on retry. Do not also assign_task.",
           inputSchema: {
             taskId: id,
             requestId: z.uuid(),
@@ -182,18 +195,26 @@ export const app = new Skybridge({
       )
       .registerTool(
         {
+          name: "preflight_workspace",
+          description:
+            "Reviewer only. Before assigning or launching a code Worker, check the configured source, proposed exact files, ownership conflicts and limits. Returns the base, blockers and remedies without reserving a Worker or creating a checkout. Use the returned base in the managed assignment.",
+          inputSchema: {
+            ...workspace,
+            paths: z.array(z.string().max(1024)).max(128),
+          },
+          annotations: read,
+        },
+        async (input, extra) =>
+          reply(store.workspaces.preflight(actor(extra), input)),
+      )
+      .registerTool(
+        {
           name: "prepare_workspace",
           description:
-            "Reviewer only, before claim. Provision a detached worktree, isolated non-Git copy or cloud assignment with exact owned files. Optional restoreFrom seeds a fresh local checkout from an abandoned checkpoint.",
+            "Reviewer only, before claim. Recheck and provision a separate workspace for an existing assignment. For new code assignments prefer assign_task with workspace. Optional restoreFrom seeds a fresh local checkout from an abandoned checkpoint.",
           inputSchema: {
+            ...workspace,
             attemptId: id,
-            kind: z.enum([
-              "local_worktree",
-              "isolated_directory",
-              "cloud_sandbox",
-            ]),
-            paths: z.array(z.string()).min(1).max(64),
-            base: z.string().optional(),
             restoreFrom: id.optional(),
           },
           annotations: write,
@@ -419,17 +440,27 @@ export const app = new Skybridge({
         {
           name: "assign_task",
           description:
-            "Assign a ready task to an available thread. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
+            "Assign a ready task to an available thread. For code, first call preflight_workspace and include workspace here for atomic assignment and preparation. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
           inputSchema: {
             taskId: id,
             workerId: z.uuid(),
             label,
             effort: effort.optional(),
+            workspace: z.strictObject(workspace).optional(),
           },
           annotations: write,
         },
-        async ({ taskId, workerId, label, effort }, extra) =>
-          reply(store.assign(actor(extra), taskId, workerId, label, effort)),
+        async ({ taskId, workerId, label, effort, workspace }, extra) =>
+          reply(
+            store.assign(
+              actor(extra),
+              taskId,
+              workerId,
+              label,
+              effort,
+              workspace,
+            ),
+          ),
       )
       .registerTool(
         {

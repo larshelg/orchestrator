@@ -79,7 +79,7 @@ function check(file) {
       "--",
       "node",
       "--test",
-      "vm.test.mjs",
+      "@demo vm [ab].test.mjs",
     ],
     {
       env: {

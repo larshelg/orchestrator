@@ -112,7 +112,7 @@ export function workerServer(
         final: z.boolean(),
         files: z
           .array(
-            z.object({
+            z.strictObject({
               path: z.string(),
               content: z.string().nullable(),
               sha256: z.string().nullable(),

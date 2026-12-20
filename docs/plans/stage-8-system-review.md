@@ -4,7 +4,7 @@ title: System review and real-project delivery
 status: in_progress
 owner: director
 depends_on: []
-current_phase: "8.3"
+current_phase: "8.5"
 ---
 
 # Stage 8 · System review and real-project delivery
@@ -15,7 +15,7 @@ Can a user give Coordinator one real objective in another repository and receive
 
 Start from the [installed 6H release](../reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery). Use local Codex, a temporary board and an isolated copy of a separately approved project. Preserve the [review hierarchy](../architectur.md#who-makes-each-decision), explicit limits on chat creation and messaging, and the owner's final say over application. Keep new harnesses, live migrations, rollout, publishing and Stages 6F and 7 outside this proposal.
 
-**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification of 8.2B. Later work, activation and untrusted execution remain proposed.
+**Authorized scope.** The user approved the hybrid trust model, the 8.1 development pilot and the 8.2A Microsandbox rehearsal with official Alpine in a temporary cache. The user then approved the 8.2A.1 SDK and offline Node.js rehearsal in a temporary environment. The user authorized implementation and disposable verification through 8.3 and approved the 8.4 baseline on a disposable copy of `ms` 2.1.3 with three local Desktop chats and follow-ups. Later work, activation and untrusted execution remain proposed.
 
 ## Acceptance criteria
 
@@ -56,6 +56,9 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 | 2026-12-20 | Insert 8.2A.1 before 8.2B. | Check native SDK compatibility and offline Node.js verification before selecting the runner backend. Preserve the CLI rehearsal as the comparison. | User approved adding the phase |
 | 2026-12-20 | Recommend the pinned 0.8.7 SDK, native runtime and independent CLI cleanup for the 8.2B prototype. | The installed 0.5.10 failed the SDK compatibility check. Validate elapsed time again before accepting a result. | [8.2A.1 evidence](#offline-nodejs-rehearsal) |
 | 2026-12-20 | Implement 8.2B with trusted local profiles and explicit offline guest selection. | Exercise real CLI and SQLite behavior on disposable data. Simulate failure paths, then repeat verification and interruption with the matched pair. Never use the live board or change the installed release. | User approved 8.2B |
+| 2026-12-20 | Implement 8.3 with a read-only reviewer preflight and allocation checks. | Exercise Git and directory copies, literal paths, privacy, limits, competing plans and cleanup on disposable fixtures. Keep production and external projects untouched. | User approved 8.3 |
+| 2026-12-20 | Begin the 8.4 supervised baseline on development build `a5e3cdef88b0`. | Measure delivery with the existing product. Obtain separate project and Desktop permissions before running the trial. Keep automation changes for 8.5. | User requested 8.4 |
+| 2026-12-20 | Use the cached `ms` 2.1.3 distribution for week input aliases with three local Desktop chats and follow-ups. | One Coordinator, separate implementation and test Workers, fresh board and disposable Git copy. Application to the copy only. | User approved project, checks and chats |
 
 ## Development checklist
 
@@ -99,16 +102,16 @@ The supplied review describes 139 tests against an existing build. The [6H recor
 
 ### 8.3 · Preflight ordinary repositories
 
-- [ ] Report incompatible entries, ownership conflicts and size limits before allocating a Worker. Give a specific safe remedy. Test both Git and plain directories.
-- [ ] Support literal brackets, scoped package names and spaces from assignment through collection, verification, application to a copy and cleanup. Preserve traversal, case collision, overlapping paths, symlink and private-file checks.
-- [ ] Test an explicitly reviewed template policy or sanitized source export. Never assume a tracked template or `.npmrc` is safe. Keep unsupported entries out of Worker access. Require explicit conflict resolution outside the narrow `combineTests` case.
-- [ ] Keep existing size limits and reject unsupported modes and rename semantics clearly. Record any real need to expand them before adding more patch formats.
+- [x] Report incompatible entries, ownership conflicts and size limits before allocating a Worker. Give a specific safe remedy. Test both Git and plain directories.
+- [x] Support literal brackets, scoped package names and spaces from assignment through collection, verification, application to a copy and cleanup. Preserve traversal, case collision, overlapping paths, symlink and private-file checks.
+- [x] Test an explicitly reviewed template policy or sanitized source export. Never assume a tracked template or `.npmrc` is safe. Keep unsupported entries out of Worker access. Require explicit conflict resolution outside the narrow `combineTests` case.
+- [x] Keep existing size limits and reject unsupported modes and rename semantics clearly. Record any real need to expand them before adding more patch formats.
 
 ### 8.4 · Measure the first external objective
 
-- [ ] With separate authorization, use a disposable copy at a fixed revision, a fresh board, a Coordinator and two local Workers. Add an Orchestrator only if the objective needs one. Record pre-existing failures, expected behavior and acceptance checks first.
-- [ ] Trace assignment, workspace preparation, delivery, receipt, review, verification and application to the copy. Count human and Director relays, setup steps, approval requests, retries, elapsed time and first intervention. Exclude identifiers, credentials and private prompts from the report.
-- [ ] Record the first blocked step even if the trial fails. Turn it into a reproducible test and revisit the sequence before building more automation. A supervised baseline can inform design even when it fails final acceptance.
+- [x] With separate authorization, use a disposable copy at a fixed revision, a fresh board, a Coordinator and two local Workers. Add an Orchestrator only if the objective needs one. Record pre-existing failures, expected behavior and acceptance checks first.
+- [x] Trace assignment, workspace preparation, delivery, receipt, review, verification and application to the copy. Count human and Director relays, setup steps, approval requests, retries, elapsed time and first intervention. Exclude identifiers, credentials and private prompts from the report.
+- [x] Record the first blocked step even if the trial fails. Turn it into a reproducible test and revisit the sequence before building more automation. A supervised baseline can inform design even when it fails final acceptance.
 
 ### 8.5 · Remove manual relays and narrow the tool catalog
 
@@ -259,6 +262,45 @@ Times in milliseconds. Preparation includes fetching the three packages into an 
 
 **Limits.** VM verification is opt-in on Apple Silicon for trusted, dependency-free Node tests. The [offline pnpm experiment](#offline-nodejs-rehearsal) remains a separate fixture. The production-facing CLI profile for `pnpm check` is host-only. Host process groups cover ordinary descendants. A malicious process escaping that group, indirect file access, host suspension and hostile guest behavior are outside this evidence. A stalled host can delay cleanup. A later VM invocation reconciles recorded leftovers. Shared-account review still requires independent human verification.
 
+### Repository preflight results
+
+**20 December 2026 · 8.3 complete in development.** Build `a5e3cdef88b0`, schema 13. The [reviewer procedure](../../README.md#repository-preflight) uses [preflight](../../src/workspace-preflight.ts) before allocating a Worker. A preview reserves nothing. A managed Codex assignment rechecks the source and publishes the workspace and attempt together. ACP reserves its planned files before provisioning. The [architecture](../architectur.md#repository-preflight) describes the scope.
+
+| Check | Observed result |
+| --- | --- |
+| [Source and ownership](../../test/preflight.test.mjs) | Git and plain-directory fixtures rejected unsafe paths, aliases, private templates, nested `.npmrc`, links, binary targets, stale bases and size violations. A separate export of reviewed files with placeholder settings passed. No automatic template exception. A competing allocation or failed transaction left no second assignment or checkout. [Queued ACP reservations](../../test/acp.test.mjs) also blocked overlap. The committed Coordinator tree at `2291d94` passed a read-only preview for two files. |
+| Literal selection | Assignment through capture, verification, application to disposable sources and cleanup passed with scoped names, spaces and brackets. Preserved unrelated staged edits. A [failing neighbor](../findings.md#literal-paths-in-git-and-node) exposed pattern matching in the Node test runner. Git now uses literal pathspecs and Node receives escaped brackets. The host ran Node 26.7.0. |
+| [Patch and conflict boundaries](../../test/workspaces.test.mjs) | Explicit sharing allowed two independent submissions of one file. Ordinary conflicts required reviewed resolutions. The new-test helper rejected incompatible content. Mode and rename metadata remain unsupported. No evidence justified expanding 64 paths, 400 characters per path or 256 KiB per serialized patch. Preview checks existing files individually. Final combined size depends on submitted bytes. |
+| MCP and regression | `pnpm check` passed 171 tests. Biome reported the existing dangling symlink in the ignored pnpm store. Desktop stdio denied Worker preflight and rechecked source drift before enrollment. The local HTTP preview advertised a read-only tool and gave a remedy for an unset root. The [scripted gateway](../../scripts/cloud-installed.mjs) confirmed 36 Desktop tools, seven Worker tools, revocation and a verified sum of 42 on a temporary installation. |
+| Replays | [Concurrent OpenCode](../../scripts/acp-worktrees.mjs) returned two verified patches and retired both worktrees. One harness required shutdown after report grace. The [mixed replay](../../scripts/acp-mixed.mjs) passed requeue, verification and retirement. [Offline Node 24 guests](../../scripts/verification-replay.mjs) selected the intended test twice in 1,313 and 993 ms. Failure, excess output, mutation, timeout, cancellation, uncertain cleanup and lost supervisor checks passed. Only fresh evidence permitted application. |
+
+**Limits and interventions.** Local preview, VM and socket rehearsals used host permissions and disposable data. Provider and tunnel responses were scripted. No live board, Desktop chats, hosted Workers, external project, production activation or schema changes. Preflight checks supported names and file types. Reviewers still need to inspect the selected source for secrets and authorize execution. The previous installed build lacks the preview and atomic assignment.
+
+### External objective baseline
+
+**Scope before launch.** Use the four published package files from `vercel/ms` 2.1.3 at synthetic Git tree `62ca6f16a59edd918b154f3c83fea23b4640bc86`. Node 26.7.0 syntax passed. Node discovered zero tests. The distribution omits the upstream Mocha suite. All 126 proposed aliases returned undefined. The 42 compatibility checks passed against the unchanged package.
+
+**Acceptance before launch.** Parse `wk` and `wks` like `w`, including case, spaces, negative and fractional inputs. Expect `2 wks` to yield 1,209,600,000 ms and one week to still format as `7d` or `7 days`. Worker tests must expose the gap on the base and pass on integration. Independently compare seven numeric inputs × three spacings × six spellings, plus 42 checks of existing units, malformed strings, short and long formatting and invalid arguments. Allow changes only to `index.js` and `weeks.test.cjs`. Recheck original hashes and reproduce from a clean copy.
+
+**Measurement protocol.** Establish a fixed source, record known failures and define an independent acceptance check before starting the team. Count each initial chat and board setup separately from delivery. After setup, count every human or Director message needed to deliver work, answer a question or resume review. Distinguish messages containing assignment details from generic wake-ups. Measure time from the first chat launch through application and through retirement. Check the board receipts, copy and original independently of chat summaries. Keep private identifiers and prompts out of the record.
+
+**20 December 2026 · 8.4 complete as a supervised baseline.** The change passed. The zero-relay target remains open. The three real local Codex Desktop chats used Trusted mode on one Mac account, build `a5e3cdef88b0` and schema 13. Each used the [candidate stdio client](../../scripts/call.mjs) through one temporary wrapper that selected the same fresh SQLite board and disposable Git root. The Coordinator owned two direct tasks. No Orchestrator, cloud, production release change, provider extensions, VM or new reminder service. Worktrees separated edits. The host retained access to local files.
+
+| Time from first chat launch | Observed step |
+| --- | --- |
+| 0–23 s | Two Workers waited without registering. The Coordinator received one objective, both Worker identities, the proposed split and scope. |
+| 56–61 s | The Coordinator created two tasks after preflight. Both assignments and workspaces appeared at the approved base. Neither assignment generated a Worker prompt. |
+| 63–87 s | First intervention. The Coordinator lacked direct chat permission. The Director verified ownership and sent each Worker its attempt number and reviewer. Each claimed the expected worktree. |
+| 103–130 s | Both Workers sealed their own files and submitted completion evidence. The test Worker correctly reported six expected failures on the original parser. Two reports awaited review. |
+| 139–163 s | The Director prompted the idle Coordinator once and confirmed stopped writers. The Coordinator inspected both submissions, reproduced the negative control and built one candidate. Host verification ran `node --test weeks.test.cjs` in 255 ms with exit 0 and confirmed cleanup. The receipt matched both sealed inputs. |
+| 172–184 s | The Coordinator accepted both reports and applied the reviewed digest at 178 s. Both worktrees and the integration directory were retired by 184 s. Both receipts were acknowledged. The reviewer returned at 189 s. |
+
+**Interventions.** One approval request covered two decisions, project and chat scope. Five setup actions grouped by purpose were the source snapshot, baseline checks, shared client and board setup, two waiting Workers launched as one setup step, and Coordinator launch. Three initial chat turns followed by three Director messages. Two messages relayed assignments and one resumed review with stop confirmation. Zero user relays, pairing codes relayed, result summaries relayed, retries of assigned work, corrections or extra permissions during the run. The work split and standby chats were supplied during setup. This measures supervised execution. Automatic team selection and unattended completion remain untested.
+
+**Independent verification.** The Director reproduced six alias failures and ten passing compatibility tests on the original package. All 16 passed on the applied copy and on a second clean copy after applying the exported diff. Both passed the separate 126 alias and 42 compatibility checks. `2 wks` returned `1209600000`. Only the two approved paths changed. The original four hashes matched, database integrity and foreign keys passed, and all three retired directories were absent. The exported patch SHA-256 is `9c9672c2adddcac3844cd456b036e570358671effbe73eedc75210f9d92d64c6`. The separate replay bundle includes original checksums, patch, instructions, license and an independent check. Corrected a relative path in that check after packaging, then extracted and ran the instructions from scratch. This small published distribution exercises a real dependency. It provides no evidence about a full upstream checkout or its missing Mocha suite. Independent human review remains required before real use.
+
+**First blocker and next experiment.** The [assignment delivery test](../../test/preflight.test.mjs) reproduces the gap with a fake reminder sender. A prepared assignment remains unclaimed after a reviewer dispatch. After explicit delivery, claim and report, the same dispatcher can reach the reviewer. [Separate assignment delivery from review reminders](../findings.md#assignment-delivery-and-review-reminders). In 8.5 test authorized delivery after workspace publication, reconcile an uncertain send before retrying, and measure the reviewer wake-up separately. Do not infer delivery from a ready worktree. Keep the same acceptance matrix for 8.8. `pnpm check` passed all 172 tests. Biome retained the existing warning about a dangling symlink in the ignored pnpm store.
+
 ## Outcome and lessons
 
-The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates with a bounded host check or a fresh offline VM for the supported profile. Production remains Trusted. Shared-account acceptance still needs independent verification. Next proposed work is 8.3 repository preflight. Worker isolation and the external project trial remain open.
+The 8.1 pilot demonstrates Restricted MCP operations on disposable data. The 8.2 runner verifies trusted candidates on the host or in a fresh offline VM for the supported profile. The 8.3 checks catch incompatible sources and ownership conflicts before managed allocation. The [8.4 supervised baseline](#external-objective-baseline) delivered the first external change with two assignment relays and one review prompt. Production remains Trusted. Shared-account acceptance still needs independent verification. Worker isolation remains open. [8.5](#85--remove-manual-relays-and-narrow-the-tool-catalog) is proposed.

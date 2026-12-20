@@ -25,7 +25,7 @@ export type Location = { location: string; identity: string };
 export type Change = { path: string; content: string | null };
 export const digest = (s: string) =>
   createHash("sha256").update(s).digest("hex");
-const generated = new Set([
+export const generated = new Set([
   "node_modules",
   "dist",
   ".pnpm-store",
@@ -33,45 +33,84 @@ const generated = new Set([
   ".vercel",
   "tsconfig.tsbuildinfo",
 ]);
-const privateName = (name: string) =>
+export const privateName = (name: string) =>
   /^\.(git|codex|coordinator|ssh|aws|npmrc|env(?:\..*)?)$/i.test(name);
-const git = (dir: string, ...args: string[]) =>
-  execFileSync("git", ["-C", dir, "-c", "core.hooksPath=/dev/null", ...args], {
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+export const gitBytes = (dir: string, ...args: string[]) =>
+  execFileSync(
+    "git",
+    [
+      "--literal-pathspecs",
+      "-C",
+      dir,
+      "-c",
+      "core.hooksPath=/dev/null",
+      ...args,
+    ],
+    {
+      maxBuffer: 16 * 1024 * 1024,
+      stdio: ["ignore", "pipe", "pipe"],
+    },
+  );
 
+export const git = (dir: string, ...args: string[]) =>
+  gitBytes(dir, ...args).toString("utf8");
+
+export const limits = { paths: 64, pathChars: 400, patchBytes: 256 * 1024 };
+export function aliases(a: string, b: string) {
+  const left = a.split("/"),
+    right = b.split("/");
+  for (let i = 0; i < Math.min(left.length, right.length); i++) {
+    if (left[i].toLowerCase() !== right[i].toLowerCase()) return false;
+    if (left[i] !== right[i]) return true;
+  }
+  return true;
+}
 export function validatePaths(paths: string[]) {
   if (
     !paths.length ||
-    paths.length > 64 ||
+    paths.length > limits.paths ||
     new Set(paths.map((p) => p.toLowerCase())).size !== paths.length
   )
-    throw Error("Expected distinct owned paths.");
+    throw Error(
+      "Expected 1 to 64 distinct owned files. Split larger assignments.",
+    );
   for (const p of paths) {
     if (
-      p.length > 400 ||
+      p.length > limits.pathChars ||
       p
         .split("/")
         .some(
           (n) =>
-            !/^[-a-zA-Z0-9_.]+$/.test(n) ||
+            !/^[-a-zA-Z0-9_.@ [\]]+$/.test(n) ||
+            n.trim() !== n ||
+            Buffer.byteLength(n) > 255 ||
             n.endsWith(".") ||
             privateName(n) ||
-            generated.has(n),
+            generated.has(n.toLowerCase()),
         ) ||
-      paths.some((other) =>
-        other.toLowerCase().startsWith(`${p.toLowerCase()}/`),
-      )
+      paths.some((other) => other !== p && aliases(other, p))
     )
-      throw Error("Unsafe or overlapping workspace path.");
+      throw Error(
+        "Unsafe or overlapping workspace path. Use exact, distinct relative file names with consistent case.",
+      );
   }
 }
 export function validatePatch(files: Change[], paths: string[]) {
+  if (
+    files.some((f) =>
+      Object.keys(f).some(
+        (key) => !["path", "content", "sha256"].includes(key),
+      ),
+    )
+  )
+    throw Error(
+      "Unsupported patch metadata. Use full text or null on owned paths, without rename or mode fields.",
+    );
   validatePaths(files.map((f) => f.path));
-  if (Buffer.byteLength(JSON.stringify(files)) > 256 * 1024)
-    throw Error("Patch exceeds 256 KiB.");
+  if (Buffer.byteLength(JSON.stringify(files)) > limits.patchBytes)
+    throw Error(
+      "Patch exceeds 256 KiB. Split the change into smaller reviewed submissions.",
+    );
   for (const { path, content } of files) {
     if (!paths.includes(path))
       throw Error(`Change outside owned paths: ${path}`);
@@ -193,7 +232,9 @@ export function checkLocation(b: Base, where: Location) {
       git(dir, "diff", "--cached", "--name-only").trim() ||
       git(dir, "branch", "--show-current").trim()
     )
-      throw Error("Expected detached, unstaged checkout at recorded base.");
+      throw Error(
+        "Expected detached, unstaged checkout at recorded base. Staged edits and renames are unsupported.",
+      );
   }
   return dir;
 }
@@ -261,7 +302,8 @@ export function readOwned(dir: string, path: string, owned: string[]) {
     if (!info) return null;
     if (!readdirSync(parent).includes(part))
       throw Error("Workspace path alias.");
-    if (info.isFile() && info.size > 256 * 1024) throw Error("File too large.");
+    if (info.isFile() && info.size > limits.patchBytes)
+      throw Error("File too large.");
     parent = next;
   }
   return read(dir, path);
@@ -285,7 +327,9 @@ export function collect(
     if (!paths.includes(path))
       throw Error(`Change outside owned paths: ${path}`);
     if (z && z.slice(0, 6) !== (a?.slice(0, 6) ?? "100644"))
-      throw Error("Mode change not supported.");
+      throw Error(
+        "Mode change not supported. Preserve existing executable bits and add regular non-executable files.",
+      );
     patch.push({ path, content: read(dir, path) });
   }
   if (patch.length) validatePatch(patch, paths);

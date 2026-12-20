@@ -28,6 +28,14 @@ For managed work, require a sealed, scoped set of changes before successful comp
 
 Only the board owner may apply a verified result after child acceptance. Preserve unrelated edits, refuse changed targets, and prevent a stale attempt from changing a replacement. Retain evidence through cleanup. Require confirmed stopped writers and reject cleanup of unexpected changes. Keep cloud runtime destruction with its provider.
 
+### Repository preflight
+
+Give registered reviewers a read-only check of the configured source and proposed file ownership before allocating a Worker. Return the pinned base and tree when available, applicable limits and actionable blockers without exposing contents or other reviewers’ assignments. Inspect committed Git entries or a plain-directory snapshot. Keep unsupported types, private files and unreviewed templates out of Worker access. Use a separately reviewed, sanitized export when necessary.
+
+Support literal brackets, scoped package names and internal spaces throughout the managed lifecycle. Preserve traversal, alias, overlap, case, mode and patch limits. Require explicit ownership of each text addition or deletion. Rename and mode metadata are unsupported. Only intentional sharing of exactly the same file by isolated checkouts under the same reviewer can opt into conflict resolution. Preserve explicit resolutions outside the narrow new-test combination rule.
+
+Recheck managed assignment and ACP launch before committing allocation. Keep text-only assignment and delayed preparation compatible. Preflight reserves nothing. Recheck ownership under the assignment lock and revalidate the source when provisioning. A blocked managed assignment must leave no new Worker session, task attempt, pairing code, provider reservation or checkout.
+
 ### Bounded verification
 
 Accept only [approved check profiles](README.md#bounded-verification) on reviewed, trusted inputs. Give each process an explicit tool path, a temporary home and a minimal environment. Bound output, time and process cleanup. Every requested VM check requires a fresh offline guest. Reject missing policy, expired results, cancellation, changed snapshots, stale submissions and uncertain cleanup. Recover recorded guests on restart. Keep untrusted execution disabled.

@@ -188,7 +188,7 @@ Use `node scripts/call.mjs TOOL 'JSON'` from the Coordinator development checkou
 
 | Who | Action |
 | --- | --- |
-| Reviewer | After assignment and before claim, call `prepare_workspace` with `attemptId`, `kind`, `paths` and the verified `base`. Git uses a full commit hash. For a non-Git directory omit the base on first preparation and reuse the returned snapshot digest. |
+| Reviewer | On builds with [repository preflight](#repository-preflight), check the source before allocating a Worker and pass the approved workspace to `assign_task`. For earlier builds or checkpoint restoration, assign first and call `prepare_workspace` before claim with `attemptId`, `kind`, `paths` and the verified `base`. On earlier builds omit the base for the first non-Git preparation and reuse the returned snapshot digest. |
 | Worker | Check the workspace returned by `claim_task`. Use only the owned paths. Local Workers call `collect_changes` with `attemptId` and `final`. Cloud Workers send `submit_changes` through the app with `proof`, `attemptId`, `base`, `tree`, `final` and `files` containing path, UTF-8 content and lowercase SHA-256. Use null content and hash for a deletion. |
 | Reviewer | Inspect the latest submission using `inspect_workspace` with `includeContents: true`. For an interrupted attempt, save a checkpoint with `final: false` before recovery. After confirmed recovery, pass `restoreFrom` to the new local workspace on that same task, base and paths. |
 | Reviewer | Call `prepare_integration` with `attemptIds` for the current successful reports. If paths conflict, inspect each submission and retry with `resolutions` containing one path and reviewed content per conflict. For new test files sharing an identical import block, `combineTests: true` retains the imports once and appends both test bodies in attempt order. |
@@ -199,6 +199,18 @@ Use `node scripts/call.mjs TOOL 'JSON'` from the Coordinator development checkou
 The local verification command must be trusted. It runs as your local user. For a populated read-only pnpm cache, the 5E trial used `pnpm install --offline --frozen-lockfile --frozen-store --store-dir "$HOME/Library/pnpm/store"` in each Mac checkout.
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
+
+### Repository preflight
+
+**Development build only.** Check the connected server for `preflight_workspace`. A registered reviewer can preview a proposed assignment without reserving files, registering a Worker or creating a checkout.
+
+1. Call `preflight_workspace` with the intended kind and exact files. For example, use `{"kind":"local_worktree","paths":["@demo/pages/[id]/answer test.mjs"]}`. Git checks the committed tree at HEAD. Use `cloud_sandbox` for a separately verified remote checkout of the same commit or `isolated_directory` for a plain directory. Include the expected `base` if known.
+2. Stop on `ready: false`. Review each issue and remedy. The report shows up to 12 issues and the total count. For a blocked source, prepare a **separate, reviewed export** containing only approved files. Replace necessary configuration with safe placeholders under ordinary names. Point the disposable server at the export, repeat preflight and approve its new base. Never copy credentials or assume tracked `.env.example` or `.npmrc` files are safe.
+3. Confirm the returned `base` against the approved Git commit or directory snapshot. For Codex, include `workspace` with that base, kind and paths in `assign_task`. Deliver only after preparation succeeds. For ACP, preflight a local Git worktree and pass only `base` and `paths` in `launch_worker.workspace`. The runner provisions the checkout.
+
+Use disjoint paths by default. A reviewer intentionally assigning the same file to separate Codex checkouts at the same base can include that exact owned file in `sharedPaths` on the overlapping preview and assignment. Review the conflict during integration. This exception cannot override case or parent-path collisions or ACP reservations.
+
+An owned path can contain `@`, literal brackets and internal spaces, up to 400 characters total. The preview checks individual existing files. The complete submitted change set must still fit 256 KiB after JSON serialization. Split larger changes. Rename and mode fields are unsupported. For a reviewed move, own both paths and submit a deletion and a full text addition.
 
 ### Bounded verification
 

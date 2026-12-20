@@ -5,13 +5,18 @@ import {
   type VerificationBinding,
 } from "./verification.js";
 import { VerificationError, budget } from "./verification-process.js";
+import {
+  type WorkspaceRequest,
+  preflight,
+  requireReady,
+  conflicts,
+} from "./workspace-preflight.js";
 import type { Store } from "./store.js";
 import {
   type Base,
   type Change,
   type Location,
   baseline,
-  source,
   validatePaths,
   validatePatch,
   digest,
@@ -28,12 +33,9 @@ import {
   retire,
 } from "./workspace-files.js";
 
-export type Plan = {
+export type Plan = WorkspaceRequest & {
   attemptId: number;
-  kind: "local_worktree" | "isolated_directory" | "cloud_sandbox";
-  paths: string[];
   restoreFrom?: number;
-  base?: string;
 };
 type Context = {
   owner: string;
@@ -154,6 +156,79 @@ export class Workspaces {
       ...(includeContents && s ? { changes: decode(s.patch) } : {}),
     };
   }
+  preflight(actor: string, plan: WorkspaceRequest) {
+    return preflight(this.db, actor, this.root, plan).report;
+  }
+  // Provision privately outside the board lock. Publish the assignment and
+  // workspace together, rechecking competing reservations under that lock.
+  allocate<T extends { attemptId: number }>(
+    actor: string,
+    plan: WorkspaceRequest,
+    assign: () => T,
+  ) {
+    const b = requireReady(preflight(this.db, actor, this.root, plan));
+    const where = plan.kind === "cloud_sandbox" ? null : provision(b);
+    try {
+      return this.db.transaction(() => {
+        const assigned = assign();
+        this.attach(
+          actor,
+          { ...plan, attemptId: assigned.attemptId },
+          b,
+          where,
+        );
+        return {
+          ...assigned,
+          workspace: this.inspect(actor, assigned.attemptId),
+        };
+      });
+    } catch (error) {
+      if (where) discardNew(b, where.location);
+      throw error;
+    }
+  }
+  private attach(
+    actor: string,
+    plan: Plan,
+    b: Base,
+    where: Location | null,
+    seed?: Submission,
+  ) {
+    const { attemptId: id, kind, restoreFrom } = plan;
+    const c = this.context(id);
+    if (
+      c.reviewer !== actor ||
+      c.state !== "assigned" ||
+      c.attempt_id !== id ||
+      c.outcome !== null
+    )
+      throw Error("Expected current assigned reviewer.");
+    if (conflicts(this.db, actor, b, plan, id).size)
+      throw Error("Ownership changed. Repeat workspace preflight.");
+    this.db.run(
+      "INSERT INTO workspaces(attempt_id,kind,root,base,tree,manifest,paths,location,identity,restored_from) VALUES(?,?,?,?,?,?,?,?,?,?)",
+      id,
+      kind,
+      b.root,
+      b.base,
+      b.tree,
+      b.manifest ?? null,
+      JSON.stringify([...plan.paths].sort()),
+      where?.location ?? null,
+      where?.identity ?? null,
+      restoreFrom ?? null,
+    );
+    if (seed)
+      this.db.run(
+        "INSERT INTO submissions VALUES(?,?,?,?,?)",
+        id,
+        seed.digest,
+        seed.patch,
+        0,
+        this.db.now(),
+      );
+    this.db.event(c.owner, c.task_id, id, "workspace", `${kind} ${b.base}`);
+  }
   prepare(actor: string, plan: Plan) {
     const { attemptId: id, kind, restoreFrom } = plan;
     validatePaths(plan.paths);
@@ -184,9 +259,13 @@ export class Workspaces {
     }
     if (this.db.cloudAttempt(id))
       throw Error("Prepare the workspace before granting cloud access.");
-    const b = source(this.root, kind === "isolated_directory");
-    if (plan.base && b.base !== plan.base)
-      throw Error("Requested base mismatch.");
+    const acp = this.db.one<{ plan: string | null }>(
+      "SELECT plan FROM acp_runs WHERE attempt=?",
+      id,
+    );
+    if (acp && (!acp.plan || plan.sharedPaths?.length))
+      throw Error("Workspace outside ACP launch scope.");
+    const b = requireReady(preflight(this.db, actor, this.root, plan, id));
     let seed: Submission | undefined;
     if (restoreFrom !== undefined) {
       const old = this.context(restoreFrom),
@@ -214,29 +293,7 @@ export class Workspaces {
         check();
         if (this.db.cloudAttempt(id))
           throw Error("Cloud access changed during preparation.");
-        this.db.run(
-          "INSERT INTO workspaces(attempt_id,kind,root,base,tree,manifest,paths,location,identity,restored_from) VALUES(?,?,?,?,?,?,?,?,?,?)",
-          id,
-          kind,
-          b.root,
-          b.base,
-          b.tree,
-          b.manifest ?? null,
-          JSON.stringify(owned),
-          where?.location ?? null,
-          where?.identity ?? null,
-          restoreFrom ?? null,
-        );
-        if (seed)
-          this.db.run(
-            "INSERT INTO submissions VALUES(?,?,?,?,?)",
-            id,
-            seed.digest,
-            seed.patch,
-            0,
-            this.db.now(),
-          );
-        this.db.event(c.owner, c.task_id, id, "workspace", `${kind} ${b.base}`);
+        this.attach(actor, plan, b, where, seed);
       });
     } catch (error) {
       if (where) discardNew(b, where.location);

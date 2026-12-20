@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Database } from "./database.js";
+import type { WorkspaceRequest } from "./workspace-preflight.js";
 import { Workspaces } from "./workspaces.js";
 import {
   checkEffort,
@@ -383,10 +384,15 @@ export class Store extends Database {
     workerId: string,
     label: string,
     effort?: Effort,
+    workspace?: WorkspaceRequest,
   ) {
-    return this.transaction(() =>
-      this.assignInTransaction(actorId, taskId, workerId, label, effort),
-    );
+    const assign = () =>
+      this.assignInTransaction(actorId, taskId, workerId, label, effort);
+    if (!workspace) return this.transaction(assign);
+    const task = this.managedTask(actorId, taskId);
+    if (task.orchestrator || task.state !== "queued")
+      throw Error("Choose a queued Worker task for managed assignment.");
+    return this.workspaces.allocate(actorId, workspace, assign);
   }
 
   // ACP reserves the assignment and its delivery request under the same lock.

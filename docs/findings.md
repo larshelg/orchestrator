@@ -4,6 +4,8 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
+| Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
 | Preparing an offline pnpm check | [Include registry metadata and test a clean guest](#offline-pnpm-checks) |
 | A scripted replay prints success | [Require the final state before reporting success](#replay-completion) |
 | A VM command timed out | [Enforce the deadline on the host and retire the guest](#microsandbox-timeouts) |
@@ -16,6 +18,18 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A local cloud catalog matches the build | [Check remote discovery separately](#cloud-tool-discovery-after-an-upgrade) |
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
+
+## Assignment delivery and review reminders
+
+A prepared checkout proves allocation. Check the attempt's claim and the authorized Desktop send before retrying. The [reminder dispatcher](../src/dispatcher.ts) reads reviewer inbox deliveries. Starting it cannot deliver an initial Worker assignment.
+
+**20 December 2026.** In the [8.4 supervised trial](plans/stage-8-system-review.md#external-objective-baseline), two waiting Workers needed two Director messages after successful allocation. One later message resumed review and confirmed stopped writers. The [regression test](../test/preflight.test.mjs) distinguishes the unclaimed state from a report that can trigger a reminder. When adding delivery automation, repeat both cases with a lost response and check for duplicate delivery before counting relays.
+
+## Literal paths in Git and Node
+
+Passing a path as one argument still allows the receiving tool to interpret a pattern. During [8.3](plans/stage-8-system-review.md#repository-preflight-results), Node 26 selected `pages/i/answer a.test.mjs` when asked for `pages/[id]/answer [ab].test.mjs`. A passing neighbor could have produced misleading evidence.
+
+Keep the reviewed path literal in the receipt. Use Git's `--literal-pathspecs` and escape bracket characters for the Node test runner at execution. When upgrading either runtime, repeat the [workspace cases](../test/preflight.test.mjs) and the [offline guest replay](../scripts/verification-replay.mjs) with a failing neighboring file that would match the pattern.
 
 ## Replay completion
 

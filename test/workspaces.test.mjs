@@ -64,10 +64,11 @@ function fixture(
     worker = "worker",
     paths = ["a"],
     kind = plain ? "isolated_directory" : "local_worktree",
+    sharedPaths,
   ) {
     const task = db.create("owner", worker, "test").taskId;
     const id = db.assign("owner", task, worker, worker).attemptId;
-    const plan = { attemptId: id, kind, paths };
+    const plan = { attemptId: id, kind, paths, sharedPaths };
     const out = ws.prepare("owner", plan);
     assert.deepEqual(ws.prepare("owner", plan), out);
     return { task, id, worker, plan, ...out };
@@ -181,7 +182,7 @@ test("isolated directory checkpoint survives abandonment and refuses stale write
 test("cloud and local overlap requires a decision, rejects wrong base and stale grants", async (t) => {
   const { db, ws, assign } = fixture(t);
   const a = assign("alice"),
-    b = assign("bob", ["a"], "cloud_sandbox");
+    b = assign("bob", ["a"], "cloud_sandbox", ["a"]);
   db.claim("alice", a.id);
   const cloud = () => "bob";
   assert.throws(() => db.claim("bob", b.id), /transport/);
@@ -197,6 +198,10 @@ test("cloud and local overlap requires a decision, rejects wrong base and stale 
   for (const w of [a, b]) db.finish(w.worker, w.id, "completed", "ok", "test");
   assert.throws(() => upload("a"), /current/);
   assert.deepEqual(ws.integrate("owner", [a.id, b.id]), { conflicts: ["a"] });
+  assert.throws(
+    () => ws.integrate("owner", [a.id, b.id], [], true),
+    /Incompatible test files/,
+  );
   assert.throws(
     () => ws.integrate("owner", [a.id, b.id], [{ path: "x", content: "oops" }]),
     /conflicting/,

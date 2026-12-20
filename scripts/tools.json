@@ -18,6 +18,7 @@
   "inspect_integration",
   "inspect_workspace",
   "launch_worker",
+  "preflight_workspace",
   "prepare_integration",
   "prepare_workspace",
   "record_worker_settings",

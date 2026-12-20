@@ -1,3 +1,4 @@
+import { preflight, requireReady, conflicts } from "./workspace-preflight.js";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -462,25 +463,43 @@ export class AcpRuns {
     return this.snapshot(this.owned(actor, id));
   }
   launch(actor: string, input: Launch) {
+    this.requireEnabled(actor);
+    const { requestId: id, taskId, model, effort } = input;
+    const harness = input.harness ?? defaultHarness;
+    const selected = adapter(harness);
+    const plan = workspacePlan(this.db, input.workspace);
+    const fingerprint = digest([
+      "launch",
+      ...(harness !== defaultHarness ? [harness] : []),
+      actor,
+      taskId,
+      model,
+      effort,
+      plan,
+      ...(input.instructions === undefined ? [] : [input.instructions]),
+      ...(this.scope ? [this.scope.project, this.scope.build] : []),
+    ]);
+    const existing = this.replay(actor, id, id, fingerprint);
+    if (existing) return existing;
+    const workspace = input.workspace
+      ? {
+          kind: "local_worktree" as const,
+          base: input.workspace.base,
+          paths: input.workspace.paths,
+        }
+      : undefined;
+    const inspected = workspace
+      ? preflight(this.db, actor, this.db.workspaces.root, workspace)
+      : undefined;
     return this.db.transaction(() => {
       this.requireEnabled(actor);
-      const { requestId: id, taskId, model, effort } = input;
-      const harness = input.harness ?? defaultHarness;
-      const selected = adapter(harness);
-      const plan = workspacePlan(this.db, input.workspace);
-      const fingerprint = digest([
-        "launch",
-        ...(harness !== defaultHarness ? [harness] : []),
-        actor,
-        taskId,
-        model,
-        effort,
-        plan,
-        ...(input.instructions === undefined ? [] : [input.instructions]),
-        ...(this.scope ? [this.scope.project, this.scope.build] : []),
-      ]);
-      const existing = this.replay(actor, id, id, fingerprint);
-      if (existing) return existing;
+      const concurrent = this.replay(actor, id, id, fingerprint);
+      if (concurrent) return concurrent;
+      if (workspace && inspected) {
+        const base = requireReady(inspected);
+        if (conflicts(this.db, actor, base, workspace).size)
+          throw Error("Ownership changed. Repeat workspace preflight.");
+      }
       const worker = randomUUID();
       const assignment = this.db.assignInTransaction(
         actor,

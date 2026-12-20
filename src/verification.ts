@@ -90,6 +90,9 @@ export async function runVerification(
 ) {
   time.check();
   const selected = profile(cwd, request);
+  // Node expands positional test arguments as globs even without a shell.
+  // Escape after validation, keeping the receipt bound to the literal names.
+  const tests = selected.tests.map((path) => path.replace(/[[\]]/g, "[$&]"));
   const home = mkdtempSync(join(realpathSync(tmpdir()), "coord-v-"));
   let bytes = 0;
   const tools: Record<string, string> = { node: process.versions.node };
@@ -106,20 +109,14 @@ export async function runVerification(
       tools.microsandbox = sdkVersion;
       tools.image = image;
       try {
-        bytes = await guest(home, exportFiles(), selected.tests, time);
+        bytes = await guest(home, exportFiles(), tests, time);
       } catch (error) {
         if (error instanceof VerificationError) throw error;
         throw new VerificationError("policy");
       }
     } else if (selected.name === "node-test") {
       bytes = (
-        await bounded(
-          process.execPath,
-          ["--test", ...selected.tests],
-          cwd,
-          env,
-          time,
-        )
+        await bounded(process.execPath, ["--test", ...tests], cwd, env, time)
       ).bytes;
     } else {
       const pnpm = pnpmPath(cwd);

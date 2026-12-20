@@ -554,7 +554,7 @@ test("ACP pins the source, base and file set before claim and rejects a text-onl
   ])
     assert.throws(
       () => runs.launch(owner, { ...launch, workspace }),
-      /Workspace outside MiniMax/,
+      workspace.base === base ? /Workspace outside MiniMax/ : /base mismatch/,
     );
   assert.equal(db.board(owner).attempts.length, 0);
   const workspace = { base, paths: ["a"] };
@@ -805,4 +805,27 @@ test("disabled boards keep Codex delivery and refuse OpenCode before assignment 
   );
   db.acknowledge(owner, messageId, "accept", "checked");
   assert.equal(db.board(owner).tasks[0].state, "done");
+});
+
+test("queued ACP scope reserves exact files before pickup and blocks duplicate launches", (t) => {
+  const { db, owner, launch, runs, second, base } = worktreeTrial(t);
+  const input = { ...launch, workspace: { base, paths: ["a"] } };
+  const first = runs.launch(owner, input);
+  const plan = {
+    ...input.workspace,
+    kind: "local_worktree",
+    sharedPaths: ["a"],
+  };
+  assert.equal(db.workspaces.preflight(owner, plan).issues[0].code, "overlap");
+  assert.throws(
+    () =>
+      runs.launch(owner, { ...input, requestId: randomUUID(), taskId: second }),
+    /overlap/,
+  );
+  assert.equal(db.board(owner).attempts.length, 1);
+  assert.equal(runs.launch(owner, input).attemptId, first.attemptId);
+  assert(
+    db.workspaces.preflight(owner, { kind: "local_worktree", paths: ["b"] })
+      .ready,
+  );
 });

@@ -2,6 +2,7 @@ import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { Store } from "./store.js";
+import { AcpRuns, models } from "./acp-runs.js";
 import { efforts } from "./reasoning.js";
 import { runtimeInfo, version } from "./runtime.js";
 
@@ -55,6 +56,7 @@ function setup() {
     const who = identity(extra);
     if (!who || !store.session(who))
       throw new Error("Call register_session first.");
+    if (store.isLocalWorker(who)) throw Error("Use the scoped ACP connection.");
     return who;
   }
   function register(
@@ -86,6 +88,72 @@ export const app = new Skybridge({
       return result;
     });
     return server
+      .registerTool(
+        {
+          name: "launch_worker",
+          description:
+            "Disposable local ACP pilot only. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
+          inputSchema: {
+            taskId: id,
+            requestId: z.uuid(),
+            model: z.enum(models),
+            effort: effort.optional(),
+            instructions: text
+              .optional()
+              .describe(
+                "Extra guidance for this attempt only. Sent to MiniMax alongside the task criteria. Review notes stay on the board.",
+              ),
+            workspace: z
+              .object({
+                base: z.string().regex(/^[a-f0-9]{40}$/),
+                paths: z.array(z.string().min(1).max(400)).min(1).max(64),
+              })
+              .optional(),
+          },
+          annotations: { ...write, openWorldHint: true, idempotentHint: true },
+        },
+        async (input, extra) =>
+          reply(new AcpRuns(store).launch(actor(extra), input)),
+      )
+      .registerTool(
+        {
+          name: "get_worker_status",
+          description:
+            "Assigned reviewer only. Inspect an ACP run, turns and committed receipt. Interrupted means the lease expired. Verify shutdown and effects separately before recovery.",
+          inputSchema: { runId: z.uuid() },
+          annotations: read,
+        },
+        async ({ runId }, extra) =>
+          reply(new AcpRuns(store).status(actor(extra), runId)),
+      )
+      .registerTool(
+        {
+          name: "send_worker_message",
+          description:
+            "Queue one authorized MiniMax follow-up on an idle local ACP run without a terminal report. Use a new requestId per message and reuse it on retry.",
+          inputSchema: { runId: z.uuid(), requestId: z.uuid(), message: text },
+          annotations: { ...write, openWorldHint: true, idempotentHint: true },
+        },
+        async ({ runId, requestId, message }, extra) =>
+          reply(
+            new AcpRuns(store).message(actor(extra), runId, requestId, message),
+          ),
+      )
+      .registerTool(
+        {
+          name: "stop_worker",
+          description:
+            "Request shutdown of a local ACP Worker and revoke reporting access. Inspect run status and any committed report before deciding whether to cancel or recover the task.",
+          inputSchema: { runId: z.uuid() },
+          annotations: {
+            ...write,
+            destructiveHint: true,
+            idempotentHint: true,
+          },
+        },
+        async ({ runId }, extra) =>
+          reply(new AcpRuns(store).stop(actor(extra), runId)),
+      )
       .registerTool(
         {
           name: "prepare_workspace",

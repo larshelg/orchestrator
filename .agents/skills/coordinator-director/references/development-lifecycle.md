@@ -10,6 +10,20 @@ Use the parts that answer the current request. A design discussion can end with 
 4. **Evaluate and design.** Compare viable options against the same constraints. Explain what existing mechanisms can be reused, what the evidence ruled out and why the recommendation fits. Keep unresolved trade-offs visible.
 5. **Document and plan.** When proposing a stage, use the [stage template](stage-template.md) to turn the recommendation into numbered phases. Start with the smallest end-to-end result. Give each phase an observable pass condition, relevant failure cases and a clear boundary. Keep speculative ideas in future work until selected.
 
+## Reuse and maintain engineering findings
+
+**Retrieve before deciding.** Search the [findings index](../../../../docs/findings.md) by symptom, component and decision. Follow the evidence link and check the environment, version and assumptions. If a finding applies, link it from the relevant plan decision or test and explain what it changes. For a different harness, treat the lesson as a hypothesis to check. Findings grant no permissions.
+
+**Extract after verification.** During implementation and at phase close, ask what a future Director would do differently because of this result. Keep the detailed sequence and one-off observations in the stage record. Put untested opportunities in [future work](#preserve-and-revisit-future-work). Capture a supported lesson when it changes a recurring decision, even if the underlying cause is still unknown.
+
+**Maintain one entry per decision.** Update a matching entry in `docs/findings.md` or add a searchable heading and index link. Keep it short enough to use without reconstructing the trial.
+
+- **When and what to do.** Name the situation, the action to take and the mistake it prevents.
+- **Evidence and limits.** Link the dated observation and any regression check. Separate live observations, simulations and remaining uncertainty. Distinguish the transferable principle from local settings.
+- **Recheck.** Identify a change that could invalidate the advice. If later evidence conflicts, record the exception or mark the old guidance superseded, link the replacement and preserve the original evidence and anchor.
+
+For example, the [Worker completion finding](../../../../docs/findings.md#worker-completion-and-harness-shutdown) changes how to test a new harness. Exercise both orders of report delivery and turn shutdown. Choose timing from the new environment's evidence.
+
 ## Preserve and revisit future work
 
 **Recognize.** A useful idea for later solves a distinct problem and would change the current scope. A defect that prevents an agreed check from passing belongs to the active plan. Keep incidental observations with the evidence they explain. During discussion, offer to preserve an idea worth revisiting. When the user already asked to save it, proceed directly.
@@ -66,6 +80,7 @@ Update the places affected by the work. Link to the authoritative record instead
 | [Project instructions](../../../../AGENTS.md) and [Director skill](../SKILL.md) | Role selection and repository conventions in the former, development practice in the latter. |
 | [Roadmap](../../../../docs/roadmap.md) | Order, intended outcomes and links to open plans or completed evidence. |
 | [Plans](../../../../docs/plans/) and [reports](../../../../docs/reports/) | One file per stage with the original scope, decisions, checklist and evidence. Its location reflects whether work is complete. |
+| [Engineering findings](../../../../docs/findings.md) | Reusable decisions, supporting evidence, limits and reasons to recheck. Repair evidence links when a plan moves to reports. |
 | [Specification](../../../../SPEC.md) and [architecture](../../../../docs/architectur.md) | Expected behavior and how the implementation works. Label proposals clearly until implemented. |
 | [README](../../../../README.md) | Current setup and operator instructions. |
 | [Handoff](../../../../docs/director-handoff.md) | Latest verified state, relevant working copy or installed release, open decision and a link to the next actionable item. |

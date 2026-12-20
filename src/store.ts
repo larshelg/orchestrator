@@ -117,6 +117,7 @@ export function requireValue<T>(value: T | undefined, message: string): T {
 
 export class Store extends Database {
   readonly workspaces: Workspaces;
+  readonly acpPilot: boolean;
   constructor(
     path?: string,
     now = Date.now,
@@ -124,6 +125,17 @@ export class Store extends Database {
   ) {
     super(path, now);
     this.workspaces = new Workspaces(this, workspaceRoot);
+    this.acpPilot = Boolean(
+      this.one(
+        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='acp_runs'",
+      ),
+    );
+  }
+  isLocalWorker(id: string) {
+    return (
+      this.acpPilot &&
+      Boolean(this.one("SELECT 1 FROM acp_runs WHERE worker=?", id))
+    );
   }
   session(id: string) {
     return this.one<Session>(
@@ -169,6 +181,8 @@ export class Store extends Database {
     role: Session["role"],
     supervisor: string | null,
   ) {
+    if (this.isLocalWorker(id))
+      throw Error("Local Worker identity is reserved.");
     const old = this.session(id);
     if (
       old &&
@@ -220,6 +234,8 @@ export class Store extends Database {
         throw new Error(
           "No verified desktop identity. Supply a one-time pairing code from the local operator.",
         );
+      if (this.isLocalWorker(id))
+        throw Error("Local Worker identity is reserved.");
       if (!this.session(id)) this.enroll(id, id, label, "coordinator", null);
       this.run(
         "UPDATE sessions SET pairing_hash=NULL,last_seen=? WHERE id=?",
@@ -368,49 +384,62 @@ export class Store extends Database {
     label: string,
     effort?: Effort,
   ) {
-    return this.transaction(() => {
-      const task = this.managedTask(actorId, taskId);
-      if (workerId === actorId || task.state !== "queued")
-        throw new Error("Assign a queued task to a different thread.");
-      if (task.orchestrator && task.orchestrator !== workerId)
-        throw Error("Reassign this objective to its original Orchestrator.");
-      if (task.orchestrator && effort !== undefined)
-        throw Error("Reasoning selection applies only to Workers.");
-      const prior = this.one<Attempt>(
-        "SELECT * FROM attempts WHERE task_id=? ORDER BY id DESC LIMIT 1",
-        taskId,
-      );
-      const expected = prior?.next_effort ?? prior?.requested_effort;
-      if (prior && effort !== undefined && effort !== expected)
-        throw Error("Use the effort selected by the previous review.");
-      const selected = effort ?? expected ?? undefined;
-      if (!task.orchestrator) checkEffort(selected, this.range(task));
-      const waiting = this.all<Prerequisite>(
-        `SELECT p.id,p.title,p.state FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id
+    return this.transaction(() =>
+      this.assignInTransaction(actorId, taskId, workerId, label, effort),
+    );
+  }
+
+  // ACP reserves the assignment and its delivery request under the same lock.
+  assignInTransaction(
+    actorId: string,
+    taskId: number,
+    workerId: string,
+    label: string,
+    effort?: Effort,
+  ) {
+    if (!this.db.isTransaction)
+      throw Error("Assignment requires a transaction.");
+    const task = this.managedTask(actorId, taskId);
+    if (workerId === actorId || task.state !== "queued")
+      throw new Error("Assign a queued task to a different thread.");
+    if (task.orchestrator && task.orchestrator !== workerId)
+      throw Error("Reassign this objective to its original Orchestrator.");
+    if (task.orchestrator && effort !== undefined)
+      throw Error("Reasoning selection applies only to Workers.");
+    const prior = this.one<Attempt>(
+      "SELECT * FROM attempts WHERE task_id=? ORDER BY id DESC LIMIT 1",
+      taskId,
+    );
+    const expected = prior?.next_effort ?? prior?.requested_effort;
+    if (prior && effort !== undefined && effort !== expected)
+      throw Error("Use the effort selected by the previous review.");
+    const selected = effort ?? expected ?? undefined;
+    if (!task.orchestrator) checkEffort(selected, this.range(task));
+    const waiting = this.all<Prerequisite>(
+      `SELECT p.id,p.title,p.state FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id
          WHERE d.task_id=? AND p.state<>'done' ORDER BY p.id`,
-        taskId,
+      taskId,
+    );
+    if (waiting.length)
+      throw Error(
+        "Waiting for acceptance of " +
+          waiting.map((p) => `#${p.id} ${p.title} (${p.state})`).join(", "),
       );
-      if (waiting.length)
-        throw Error(
-          "Waiting for acceptance of " +
-            waiting.map((p) => `#${p.id} ${p.title} (${p.state})`).join(", "),
-        );
-      if (
-        this.one(
-          "SELECT id FROM attempts WHERE worker=? AND ended_at IS NULL",
-          workerId,
-        )
-      )
-        throw new Error("Worker already has an open assignment.");
-      const worker = this.enroll(
+    if (
+      this.one(
+        "SELECT id FROM attempts WHERE worker=? AND ended_at IS NULL",
         workerId,
-        task.owner,
-        label,
-        task.orchestrator ? "orchestrator" : "worker",
-        actorId,
-      );
-      return this.startAttempt(task.owner, taskId, worker, label, selected);
-    });
+      )
+    )
+      throw new Error("Worker already has an open assignment.");
+    const worker = this.enroll(
+      workerId,
+      task.owner,
+      label,
+      task.orchestrator ? "orchestrator" : "worker",
+      actorId,
+    );
+    return this.startAttempt(task.owner, taskId, worker, label, selected);
   }
 
   private startAttempt(
@@ -498,6 +527,8 @@ export class Store extends Database {
   private work(identity: WorkerIdentity, attemptId: number) {
     const worker =
       typeof identity === "string" ? identity : identity(attemptId);
+    if (typeof identity === "string" && this.isLocalWorker(worker))
+      throw Error("Use the scoped ACP connection.");
     const attempt = requireValue(
       this.one<Attempt>(
         "SELECT * FROM attempts WHERE id=? AND worker=?",
@@ -557,10 +588,17 @@ export class Store extends Database {
             }
           : {}),
         reasoningStatus: task.orchestrator ? null : effortStatus(attempt),
+        ...(this.acpPilot && actor === task.reviewer
+          ? this.one<{ runId: string }>(
+              "SELECT id AS runId FROM acp_runs WHERE attempt=?",
+              id,
+            )
+          : {}),
         ...(current &&
         actor === task.reviewer &&
         !task.orchestrator &&
         !attempt.ended_at &&
+        !this.isLocalWorker(attempt.worker) &&
         attempt.requested_effort
           ? { delivery: delivery(attempt.worker, attempt.requested_effort) }
           : {}),
@@ -574,6 +612,18 @@ export class Store extends Database {
         receipt: receipt ?? null,
       };
     }, true);
+  }
+
+  private requireStoppedRun(id: number) {
+    if (
+      this.acpPilot &&
+      this.one(
+        "SELECT 1 FROM acp_runs WHERE attempt=? AND (state='queued' OR expires>?)",
+        id,
+        this.now(),
+      )
+    )
+      throw Error("Stop the local Worker and verify its exit first.");
   }
 
   recoverAttempt(actor: string, input: Recovery) {
@@ -629,6 +679,7 @@ export class Store extends Database {
         throw Error(
           "Only current assigned or running worker attempts can be recovered. Check reports and blockers.",
         );
+      this.requireStoppedRun(attemptId);
       if (this.lastActivity(attemptId)?.id !== observedEventId)
         throw Error("Attempt changed. Inspect again before recovery.");
 
@@ -744,7 +795,10 @@ export class Store extends Database {
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
       this.transition(task, "running", "claimed", session.label);
       return {
-        ...this.workspaces.claim(id, typeof worker === "function"),
+        ...this.workspaces.claim(
+          id,
+          typeof worker === "function" && !this.isLocalWorker(session.id),
+        ),
         taskId: task.id,
         attemptId: id,
         title: task.title,
@@ -902,44 +956,57 @@ export class Store extends Database {
     summary: string,
     evidence: string,
   ) {
-    return this.transaction(() => {
-      const { task, attempt, session } = this.work(worker, id);
-      if (attempt.ended_at !== null) {
-        if (
-          attempt.outcome === outcome &&
-          attempt.summary === summary &&
-          attempt.evidence === evidence
-        ) {
-          return requireValue(
-            this.one<{ messageId: number }>(
-              "SELECT id AS messageId FROM messages WHERE attempt_id=? AND kind=?",
-              id,
-              outcome,
-            ),
-            "Report receipt not found.",
-          );
-        }
-        throw new Error("Conflicting or cancelled report.");
+    return this.transaction(() =>
+      this.finishInTransaction(worker, id, outcome, summary, evidence),
+    );
+  }
+
+  // Also used when the scoped Worker submits its patch and report together.
+  finishInTransaction(
+    worker: WorkerIdentity,
+    id: number,
+    outcome: "completed" | "failed",
+    summary: string,
+    evidence: string,
+  ) {
+    if (!this.db.isTransaction)
+      throw Error("Reporting requires a transaction.");
+    const { task, attempt, session } = this.work(worker, id);
+    if (attempt.ended_at !== null) {
+      if (
+        attempt.outcome === outcome &&
+        attempt.summary === summary &&
+        attempt.evidence === evidence
+      ) {
+        return requireValue(
+          this.one<{ messageId: number }>(
+            "SELECT id AS messageId FROM messages WHERE attempt_id=? AND kind=?",
+            id,
+            outcome,
+          ),
+          "Report receipt not found.",
+        );
       }
-      if (!["running", "blocked"].includes(task.state))
-        throw new Error("Claim the task before reporting.");
-      this.checkChildren(task, outcome === "completed");
-      this.run(
-        "UPDATE attempts SET outcome=?,summary=?,evidence=?,ended_at=? WHERE id=?",
-        outcome,
-        summary,
-        evidence,
-        this.now(),
-        id,
-      );
-      this.transition(
-        task,
-        outcome === "completed" ? "review" : "failed",
-        outcome,
-        summary,
-      );
-      return this.post(session.id, task.reviewer, outcome, summary, id);
-    });
+      throw new Error("Conflicting or cancelled report.");
+    }
+    if (!["running", "blocked"].includes(task.state))
+      throw new Error("Claim the task before reporting.");
+    this.checkChildren(task, outcome === "completed");
+    this.run(
+      "UPDATE attempts SET outcome=?,summary=?,evidence=?,ended_at=? WHERE id=?",
+      outcome,
+      summary,
+      evidence,
+      this.now(),
+      id,
+    );
+    this.transition(
+      task,
+      outcome === "completed" ? "review" : "failed",
+      outcome,
+      summary,
+    );
+    return this.post(session.id, task.reviewer, outcome, summary, id);
   }
 
   cancel(actorId: string, id: number) {
@@ -949,6 +1016,7 @@ export class Store extends Database {
         throw Error("Use resolve_recovery for this decision.");
       if (!["queued", "assigned", "running", "blocked"].includes(task.state))
         throw new Error("Task is not cancellable.");
+      if (task.attempt_id) this.requireStoppedRun(task.attempt_id);
       this.checkChildren(task, false);
       if (task.attempt_id)
         this.run(
@@ -1054,6 +1122,8 @@ export class Store extends Database {
         const objective = this.activeObjective(session);
         if ((objective?.id ?? null) !== task.objective_id)
           throw Error("Task outside your review scope.");
+        if (decision === "requeue" && task.attempt_id)
+          this.requireStoppedRun(task.attempt_id);
         if (nextEffort !== undefined) {
           if (task.orchestrator || !previous)
             throw Error("Only Worker reports can raise effort.");
@@ -1314,7 +1384,12 @@ export class Store extends Database {
           )
           .map((t) => t.id),
         availableWorkerIds: workers
-          .filter((w) => w.supervisor === viewer && !occupied.has(w.id))
+          .filter(
+            (w) =>
+              w.supervisor === viewer &&
+              !occupied.has(w.id) &&
+              !this.isLocalWorker(w.id),
+          )
           .map((w) => w.id),
         readyTaskIds: tasks
           .filter((t) => t.ready && t.reviewer === viewer)

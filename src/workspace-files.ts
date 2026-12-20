@@ -229,6 +229,24 @@ function read(dir: string, path: string) {
     throw Error("Expected UTF-8 text.");
   return bytes.toString();
 }
+// An ACP path is always relative to the recorded worktree. Require exact
+// spelling even on case-insensitive volumes, including parent directories.
+export function readOwned(dir: string, path: string, owned: string[]) {
+  validatePaths([path]);
+  if (!owned.includes(path)) throw Error("Outside assigned files.");
+  safeFile(dir, path);
+  let parent = dir;
+  for (const part of path.split("/")) {
+    const next = join(parent, part);
+    const info = lstatSync(next, { throwIfNoEntry: false });
+    if (!info) return null;
+    if (!readdirSync(parent).includes(part))
+      throw Error("Workspace path alias.");
+    if (info.isFile() && info.size > 256 * 1024) throw Error("File too large.");
+    parent = next;
+  }
+  return read(dir, path);
+}
 export function collect(b: Base, where: Location, paths: string[]) {
   const dir = checkLocation(b, where),
     before = baseline(b),

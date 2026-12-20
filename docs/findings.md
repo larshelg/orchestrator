@@ -1,4 +1,32 @@
-# Desktop connections and pairing
+# Engineering findings
+
+Use these lessons when a similar decision comes up in another stage. Check the linked evidence and limits before applying a finding to a different environment.
+
+| Situation | Decision |
+| --- | --- |
+| A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
+| A fresh connection passes but a Desktop chat still has old tools | [Verify the build loaded in the target chat](#pinned-releases-and-desktop-reloads) |
+| A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
+| A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
+
+## Worker completion and harness shutdown
+
+**Check the saved report, the harness state and the reviewer’s decision separately.** A Worker can finish its assignment while the harness still shows a busy turn. Retrying from that signal alone risks performing the work twice.
+
+| Observation | Reviewer action |
+| --- | --- |
+| A terminal report is saved, but the turn is still busy | Match the receipt to the current attempt and preserve its evidence. Bound the wait for shutdown where supported. Review the result independently. |
+| A patch is sealed but the report is missing | Inspect the file independently and keep acceptance pending. Where practical, let the Worker explicitly submit its evidence with the patch so a stalled model turn cannot separate those writes. |
+| The turn ended or was cancelled, but no report is saved | Inspect the attempt, partial work and external effects. Confirm the Worker has stopped before [supervised recovery](architectur.md#recovery-and-competing-updates). |
+| The outcome of a send or report is uncertain | Reconcile the session and board before resending or replacing the Worker. Keep uncertain effects on hold. |
+
+**Evidence · 20 December 2026.** In the [Stage 6C.3 live trial](reports/stage-6c-opencode.md#live-worktree-results), two OpenCode 1.18.18 Workers using MiniMax M3 saved correct patches and reports but stayed busy until the trial timed out. The cause remains unknown. The [scripted replay](../scripts/acp-worktrees.mjs) forced a stall after reporting and verified that the receipt survived cancellation. Both turns in the live repeat finished normally. An [earlier cancellation test](reports/stage-6c-opencode.md#what-ran-on-the-mac) showed that a cancelled prompt could leave an attempt running without a report.
+
+In [6C.4](reports/stage-6c-opencode.md#first-high-timeout), a correct sealed file survived a timeout without a report. Filtering patches by report presence hid that evidence from the reviewer. The repeat used a client that inspected both records separately and a tool that could save them together. Both reports survived the five-second shutdown limit.
+
+**Recheck when changing harnesses or report delivery.** Test both event orders and check for duplicate work or review decisions. The [local ACP pilot](architectur.md#local-opencode-pilot) waits five seconds after a terminal report commits. That interval is a local choice. It has no bearing on acceptance or on turns with no receipt.
+
+## Desktop connections and pairing
 
 Use this guide when a chat sees an older build, loses its connection or needs access to an existing board. For the design behind reviewer identity, see [ownership and review](architectur.md#ownership-and-review).
 

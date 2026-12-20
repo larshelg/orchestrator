@@ -817,3 +817,67 @@ test("a supervised Medium to High retry survives reconnection and keeps unverifi
   assert.equal(attempts[0].observed_model, "example");
   assert.equal(attempts[1].evidence, "Partial");
 });
+
+test("local ACP controls require an initialized board and enforce stable request IDs over stdio", async (t) => {
+  const { initAcp, models } = await import("../dist/acp-runs.js");
+  const { dirname } = await import("node:path");
+  const db = initAcp(),
+    owner = randomUUID();
+  const clients = [];
+  t.after(async () => {
+    await Promise.all(clients.map((c) => c.close()));
+    rmSync(dirname(db), { recursive: true, force: true });
+  });
+  const open = async (file, id) => {
+    const { call, client } = await connect(file, id);
+    clients.push(client);
+    await call("register_session", { label: "test" });
+    return call;
+  };
+  const plain = await open(tempDb(t), owner);
+  const requestId = randomUUID();
+  const input = {
+    requestId,
+    taskId: 1,
+    model: models[0],
+    instructions: "Check each value.",
+  };
+  await assert.rejects(plain("launch_worker", input), /disposable/);
+  const a = await open(db, owner),
+    b = await open(db, owner),
+    other = await open(db, randomUUID());
+  const task = await a("create_task", {
+    title: "Check",
+    criteria: "Text only",
+  });
+  input.taskId = task.taskId;
+  await assert.rejects(other("launch_worker", input), /Task not found/);
+  await assert.rejects(
+    a("launch_worker", { ...input, effort: "medium" }),
+    /Unsupported/,
+  );
+  const [first, replay] = await Promise.all([
+    a("launch_worker", input),
+    b("launch_worker", input),
+  ]);
+  assert.deepEqual(first, replay);
+  assert.equal(first.runId, requestId);
+  await assert.rejects(
+    b("launch_worker", { ...input, instructions: "Changed" }),
+    /Conflicting/,
+  );
+  const args = { runId: requestId };
+  await assert.rejects(other("get_worker_status", args), /assigned reviewer/);
+  await assert.rejects(other("stop_worker", args), /assigned reviewer/);
+  await assert.rejects(
+    a("send_worker_message", {
+      ...args,
+      requestId: randomUUID(),
+      message: "hi",
+    }),
+    /idle/,
+  );
+  assert.equal((await b("stop_worker", args)).state, "stopped");
+  assert.equal((await a("get_worker_status", args)).state, "stopped");
+  assert.equal((await a("get_board")).attempts.length, 1);
+});

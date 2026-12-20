@@ -2,9 +2,23 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
-**Stage 6C research · 20 December 2026**
+**Stage 6C complete in development · 20 December 2026**
 
-The [OpenCode simulations](plans/stage-6c-opencode.md#what-ran-on-the-mac) passed with a scripted provider. The next open item is [6C.1 · One real MiniMax Worker](plans/stage-6c-opencode.md#6c1-one-real-minimax-worker). A real provider request remains unverified and awaits user approval. The installed release still uses Desktop delivery. No ACP launcher is installed.
+The [mixed local trial](reports/stage-6c-opencode.md#mixed-local-trial) passed on `85eec79f8ec8` with 35 tools and 90 passing tests. A Desktop reviewer coordinated a waiting Codex Worker and MiniMax M3.1 Flash through a temporary client. After a timeout exposed a sealed patch with no report, the pilot gained [combined submission and reporting](architectur.md#reviewed-opencode-retries). The repeat preserved the Medium decision, verified High and applied only the two accepted results. Both fixtures were removed.
+
+The installed Stage 6B release is unchanged. [Replay the local pilot](../README.md#replay-without-a-provider-account) with scripted responses. The live approvals covered the completed runs only. [Stage 7](plans/stage-7-skill-governance.md) is the next proposal. Its implementation and production rollout of OpenCode remain separate decisions.
+
+**Stage 6C.3 passed in development · 20 December 2026**
+
+Two [concurrent MiniMax M3 Workers](reports/stage-6c-opencode.md#concurrent-opencode-trial) delivered separate, verified patches on disposable worktrees. The first pair stalled after reporting. A scripted stall verified the five-second grace period and both live retries finished normally. Candidate `5a9d10e23e8b` has 35 tools and 88 passing tests. The installed Stage 6B release remains unchanged. Initialize a new pilot database for the [worktree workflow](../README.md#assign-scoped-worktrees).
+
+**Stage 6C.2 passed in development · 20 December 2026**
+
+The [local ACP controls](reports/stage-6c-opencode.md#reviewer-controls) passed on disposable boards. Working build `74efe8ef893f` has 35 tools and 85 passing tests. The [separate OpenCode replay](../README.md#replay-without-a-provider-account) verified reconnect, follow-up, stop and interruption using a scripted provider. The installed Stage 6B release is unchanged. Use the candidate and a fresh ACP fixture for further tests.
+
+**Stage 6C.1 passed · 20 December 2026**
+
+One [real MiniMax M3 Worker](reports/stage-6c-opencode.md#live-minimax-trial) used a temporary ACP client and a scoped reporting tool. One prompt triggered two provider requests. The disposable board retained one acceptance after review replay. The Director simulated the reviewer and removed the trial environment. The installed release still uses Desktop delivery.
 
 ## Earlier milestones
 

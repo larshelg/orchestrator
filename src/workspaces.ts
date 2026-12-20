@@ -13,6 +13,8 @@ import {
   discardNew,
   collect,
   materialize,
+  checkLocation,
+  readOwned,
   assertSnapshot,
   checkDestination,
   publish,
@@ -243,6 +245,86 @@ export class Workspaces {
     this.trust(w);
     const files = collect(w, local(w), paths(w));
     return this.db.transaction(() => this.seal(actor, id, files, final));
+  }
+  // OpenCode never receives a filesystem command, directory or caller-selected
+  // attempt. Its private MCP connection supplies the live lease check.
+  private acpWorkspace(identity: (id: number) => string, id: number) {
+    const worker = identity(id);
+    const c = this.context(id),
+      w = this.workspace(id);
+    if (
+      !this.db.isLocalWorker(worker) ||
+      worker !== c.worker ||
+      c.attempt_id !== id ||
+      c.outcome ||
+      !["running", "blocked"].includes(c.state) ||
+      w.kind !== "local_worktree" ||
+      w.retired !== null
+    )
+      throw Error("Inactive ACP workspace.");
+    return { worker, w };
+  }
+  readAcp(identity: (id: number) => string, id: number, path: string) {
+    const { w } = this.acpWorkspace(identity, id);
+    const dir = checkLocation(w, local(w));
+    const content = readOwned(dir, path, paths(w));
+    this.acpWorkspace(identity, id);
+    return { path, content };
+  }
+  submitAcp(
+    identity: (id: number) => string,
+    id: number,
+    files: Change[],
+    report?: { summary: string; evidence: string },
+  ) {
+    const { w, worker } = this.acpWorkspace(identity, id);
+    const owned = paths(w);
+    validatePatch(files, owned);
+    const where = local(w);
+    const commit = () => {
+      const submission = this.seal(worker, id, files, true);
+      if (!report) return submission;
+      const receipt = this.db.finishInTransaction(
+        identity,
+        id,
+        "completed",
+        report.summary,
+        report.evidence,
+      );
+      return { ...submission, ...receipt };
+    };
+    const prev = this.latest(id);
+    if (prev?.final) {
+      assertSnapshot(w, where, ordered(files));
+      return this.db.transaction(() => {
+        this.acpWorkspace(identity, id);
+        return commit();
+      });
+    }
+    // Validate the full checkout before taking a write lock. Recheck each
+    // destination and the grant under the lock. Undo writes if sealing fails.
+    assertSnapshot(w, where, []);
+    for (const f of files) {
+      if (readOwned(where.location, f.path, owned) === f.content)
+        throw Error("Empty change.");
+    }
+    const before = checkDestination({ ...w, root: where.location }, files);
+    let undo: (() => void) | undefined;
+    try {
+      return this.db.transaction(() => {
+        this.acpWorkspace(identity, id);
+        if (this.latest(id)?.final) throw Error("Submission already sealed.");
+        undo = publish(where.location, files, before);
+        for (const f of files)
+          if (readOwned(where.location, f.path, owned) !== f.content)
+            throw Error("Workspace write mismatch.");
+        this.acpWorkspace(identity, id);
+        return commit();
+      });
+    } catch (error) {
+      undo?.();
+      throw error;
+    }
   }
   upload(
     identity: (id: number) => string,
@@ -556,6 +638,15 @@ export class Workspaces {
       w = this.workspace(id);
     if (actor !== c.reviewer || !c.outcome)
       throw Error("Reviewer must confirm a closed attempt.");
+    if (
+      this.db.acpPilot &&
+      this.db.one(
+        "SELECT 1 FROM acp_runs WHERE attempt=? AND expires>?",
+        id,
+        this.db.now(),
+      )
+    )
+      throw Error("Wait for the local Worker to exit before cleanup.");
     this.trust(w);
     if (w.retired === null) {
       const s = this.latest(id);

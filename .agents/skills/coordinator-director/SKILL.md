@@ -17,6 +17,10 @@ The user sets the goal and decides significant changes in direction. The Directo
 
 Resolve short replies against the most recent concrete proposal. “Let's do it” after discussing the Director skill means improve the skill, even if a product trial is next on the roadmap. Ask only when competing interpretations would materially change the work. A checklist never grants launch, messaging, deployment or publication authority.
 
+## Reuse engineering findings
+
+Before planning a change, diagnosing a failure or resuming related work, search [engineering findings](../../../docs/findings.md) by symptom and decision. Check the evidence against today's environment. When a verified result would change how another stage is built or tested, [record the reusable lesson](references/development-lifecycle.md#reuse-and-maintain-engineering-findings) and link the stage evidence.
+
 ## Resume a stage
 
 Read the relevant [roadmap](../../../docs/roadmap.md) entry, latest [handoff](../../../docs/director-handoff.md) and linked [plan](../../../docs/plans/). Check status, dependencies, current phase and evidence against the working tree. Follow the [execution procedure](references/development-lifecycle.md#execute-an-approved-plan) within the scope the user authorized. A Git commit records a version. Approval comes from the user's decision. Resolve discrepancies before repeating work. Check the installed build when the claim depends on it. State the current finding and next authorized step briefly, then continue within the request.

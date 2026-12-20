@@ -13,9 +13,11 @@
   "get_board",
   "get_inbox",
   "get_server_info",
+  "get_worker_status",
   "inspect_attempt",
   "inspect_integration",
   "inspect_workspace",
+  "launch_worker",
   "prepare_integration",
   "prepare_workspace",
   "record_worker_settings",
@@ -26,8 +28,10 @@
   "retry_delivery",
   "review_result",
   "send_message",
+  "send_worker_message",
   "set_task_dependencies",
   "show_board",
   "show_greeting",
+  "stop_worker",
   "update_progress"
 ]

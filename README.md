@@ -6,7 +6,8 @@ Supervise local Codex Desktop sessions from a Skybridge MCP board. Independent W
 
 - **Plan the next stage** with the [active roadmap](docs/roadmap.md). It also indexes the [completed stages and reports](docs/roadmap.md#completed-stages).
 - **Understand the system** through the [architecture](docs/architectur.md), including [parallel scheduling](docs/architectur.md#task-readiness), and the [behavior specification](SPEC.md).
-- **Run a board** using the [instructions below](#run-one-project). For stale connections or access from another chat, see [Desktop connections and pairing](docs/findings.md).
+- **Run a board** using the [instructions below](#run-one-project). For stale connections or access from another chat, see [Desktop connections and pairing](docs/findings.md#desktop-connections-and-pairing).
+- **Investigate recurring problems** with the [engineering findings](docs/findings.md), including how to handle a Worker that reports while its harness stays busy.
 - **Continue development** with the [Director skill](.agents/skills/coordinator-director/SKILL.md) and [testing handoff](docs/director-handoff.md). A fresh chat can start with “Use $coordinator-director to review the latest stage evidence and explain what remains unverified.”
 
 [AGENTS.md](AGENTS.md) gives Codex chats project instructions and directs each role to its skill.
@@ -192,6 +193,74 @@ Use `node scripts/call.mjs TOOL 'JSON'` from the Coordinator development checkou
 The local verification command must be trusted. It runs as your local user. For a populated read-only pnpm cache, the 5E trial used `pnpm install --offline --frozen-lockfile --frozen-store --store-dir "$HOME/Library/pnpm/store"` in each Mac checkout.
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
+
+## Disposable local OpenCode pilot
+
+The Stage 6C development pilot supports text assignments and scoped edits in disposable Git worktrees. The foreground runner uses the Apple Silicon Homebrew binary at `/opt/homebrew/bin/opencode`, its cached catalog at `~/.cache/opencode/models.json` and private loopback listeners. Tested with OpenCode 1.18.18. The installed Stage 6B release stays separate.
+
+### Replay without a provider account
+
+Run `pnpm check`, then `node scripts/acp-replay.mjs`. The replay creates a disposable board, starts real OpenCode with a scripted model transport, reconnects the reviewer during a turn, repeats a launch and follow-up, checks the receipt and stops a second run. It cleans up the fixture. The regular suite uses simulated agents and needs no OpenCode installation.
+
+Run `node scripts/acp-worktrees.mjs` to exercise two simultaneous OpenCode processes, denied operations, a stalled final turn and review of both patches. The default uses scripted responses. Only with explicit provider authorization, supply `MINIMAX_API_KEY` privately to `node scripts/acp-worktrees.mjs --live`. This sends two synthetic coding assignments to MiniMax M3 with a limit of six requests each. Both modes create their own temporary repository and board.
+
+Run `node scripts/acp-mixed.mjs` to rehearse a Medium checkpoint, a reviewed High retry and verified integration with a simulated Codex peer. This uses real OpenCode processes and scripted provider responses. It checks both the candidate and the disposable source, then retires the worktrees.
+
+For the [mixed Desktop trial](docs/reports/stage-6c-opencode.md#mixed-local-trial), obtain authorization for the two Desktop chats and two Flash attempts before using `--live`. Supply `MINIMAX_API_KEY` privately only to `node scripts/acp-mixed.mjs --live`. The driver prints a temporary client path. Run `node <client> claim` in the Worker chat and `node <client> assign` in the reviewer chat. The Worker calls `submit` with its quoted JSON. The reviewer calls `wait`, checks the checkpoint and uses `retry` with a quoted reason naming the missing field. After a second `wait`, inspect the two current files and receipts, run `verify` and use `accept` with the verified digest only if satisfied. All actions use the same client. This same-user fixture has fixed tasks, a six-request cap per Flash attempt and a fifteen-minute timeout.
+
+### Retry a local Worker after review
+
+Inspect the report, sealed changes and `get_worker_status` separately. A sealed file alone leaves the assignment open. For a specific gap in a terminal report, use `review_result` with `decision: "requeue"`, the reviewer's `note` and a supported `nextEffort`. Review alone sends nothing.
+
+When authorized, call `launch_worker` again with the same task, a fresh request UUID, a compatible model and the intended workspace scope. Omit `effort` to inherit the reviewed choice. Use optional `instructions` to explain what to correct on this attempt. MiniMax receives these instructions alongside the original title and criteria. The private review note stays on the board. A new worktree starts at the supplied base, so describe the complete desired result. Keep the previous report for comparison and integrate only the current successful attempts.
+
+### Assign scoped worktrees
+
+Initialize a fresh ACP database with this build. Older text-only pilot fixtures lack the workspace fields. Set `COORDINATOR_WORKSPACE_ROOT` to the same absolute, trusted disposable Git repository on the candidate reviewer server and each runner. Keep the reviewer's ID and database consistent. For each launch, include the exact current commit and permitted relative file names in `workspace`. Replace the IDs and base in this example.
+
+```json
+{
+  "taskId": 1,
+  "requestId": "b8c09172-1e7b-43a9-98c4-6fb6669ab2a0",
+  "model": "minimax/MiniMax-M3",
+  "workspace": {
+    "base": "0123456789abcdef0123456789abcdef01234567",
+    "paths": ["alpha.mjs"]
+  }
+}
+```
+
+For two authorized jobs, start two foreground runners with `--once` against the same reviewer queue. Each reserves a different attempt and provisions its own detached worktree. OpenCode runs in a separate empty directory. It can read assigned text and submit a single final patch through MCP. File contents can reach the provider. Keep secrets out of all trial data. The adapter gives no shell or general filesystem tools to the model.
+
+When ready to report, the OpenCode Worker can include `report` with `summary` and `evidence` in `submit_changes`. A returned `messageId` confirms delivery. If submitting only the files, the Worker still needs to report separately. After an uncertain response, inspect both records before retrying.
+
+Use `inspect_workspace` with `includeContents: true` to compare each sealed patch with the assignment and report. Check `get_worker_status` before cleanup. If a terminal report is committed but the turn stalls, `report_grace_elapsed` indicates that the runner ended the trailing exchange after five seconds. The reviewer still decides whether to accept. Retire stopped worktrees with `cleanup_workspace` after inspection.
+
+### Run an authorized synthetic assignment
+
+Use a fresh shell in this project after building. The following commands create a private pilot database and a synthetic reviewer, then queue one job. The candidate flag selects the working build for these calls only.
+
+```sh
+export COORDINATOR_DB="$(node dist/acp.js init)"
+export CODEX_THREAD_ID="$(node -p 'crypto.randomUUID()')"
+export COORDINATOR_CANDIDATE=1
+node scripts/call.mjs register_session '{"label":"Pilot reviewer"}'
+node scripts/call.mjs create_task '{"title":"Addition","criteria":"Sum 4, 6 and 8. Report the total and evidence."}'
+run_id="$(node -p 'crypto.randomUUID()')"
+node scripts/call.mjs launch_worker "{\"taskId\":1,\"requestId\":\"$run_id\",\"model\":\"minimax/MiniMax-M3\"}"
+node scripts/call.mjs get_worker_status "{\"runId\":\"$run_id\"}"
+```
+
+Use task 1 only on that fresh board. Save the returned run ID. To inspect from another shell, use the same project, database, reviewer ID and candidate flag. Supply `MINIMAX_API_KEY` privately to **only** the runner process through your secret manager. With provider authorization, run `node dist/acp.js run "$CODEX_THREAD_ID" --once` in that environment. The title, criteria, OpenCode context, follow-ups and tool exchanges can reach MiniMax and incur charges. Use synthetic data. The runner takes one queued job for this reviewer. Omit `--once` only when authorized to process subsequent jobs serially. Interrupt the foreground process with Ctrl+C.
+
+| Reviewer tool | How to use it |
+| --- | --- |
+| `launch_worker` | Supply a queued task ID, fresh request UUID and model. This creates the assignment and queues its first turn. For M3 use the default or `none`. For `minimax/MiniMax-M3.1-Flash` choose a supported effort within any delegated range. |
+| `get_worker_status` | Pass `runId` to compare session, settings, activity, turns and receipt with task state. The reviewer can recover the run ID from `inspect_attempt`. Retry a lost launch with the original arguments. |
+| `send_worker_message` | On an idle session with no pending turn or terminal report, pass `runId`, a new `requestId` UUID and `message`. Reuse that request ID and text on retry. Use normal inbox review for completed or failed work. |
+| `stop_worker` | Pass `runId` to revoke further reporting and request cancellation. Wait for shutdown and inspect any committed receipt. A stop leaves the task decision with the reviewer. |
+
+An interrupted lease cannot establish that a process stopped. Inspect OpenCode, the runner and any external effects before [supervised recovery](#recover-interrupted-work). Use `cancel_task` for an unwanted open task once stopped. Never relaunch an uncertain turn blindly. Remove only your disposable board and temporary profile after checking cleanup. Close pilot shells before returning to regular Desktop work.
 
 ## Disposable cloud Worker pilot
 

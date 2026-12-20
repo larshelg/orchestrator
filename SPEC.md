@@ -54,6 +54,24 @@ Return the delivery parameters to the reviewer. Only an authorized chat operator
 
 An increase requires a terminal report, a reviewer decision to requeue with a specific reason and a higher permitted level. Bind that choice to a new attempt on the same task. Preserve the previous evidence, scope and reviewer, and reject conflicting replays. Never launch another turn from a review or raise effort in response to a blocker or a reminder alone.
 
+## Stage 6C.2 · Local OpenCode pilot
+
+On an explicitly initialized disposable board, the assigned reviewer may launch a text-only OpenCode Worker, inspect its status, send a follow-up after a turn and request a stop. Bind each launch to a fresh Worker identity and an eligible task. Validate the MiniMax profile and any effort against the delegated range and the available harness settings. Keep reviewer controls off the HTTP preview and keep the provider key out of board records.
+
+Run ACP in a separate foreground process scoped to one reviewer. Persist the session and reserve a turn before delivery. A reconnect or a repeated request must never resend it. Show transport activity, settings and stop reason separately from board state and report receipts. Fence late writes after a stop or loss of the runner. Reconcile interrupted work before replacement. Preserve a committed report even when the prompt disconnects before returning. A turn ending without a report leaves the reviewer in control. No live installation, cloud execution or file editing in this phase.
+
+## Stage 6C.3 · Concurrent local worktrees
+
+On a fresh ACP pilot board, a reviewer may include an exact Git base and owned relative paths in a launch. Bind that scope to the request, attempt and configured source. Separate runners can take independent jobs from the same board. Provision a detached worktree per job before prompting. Keep text-only launches compatible.
+
+Keep OpenCode's working directory empty and allow file access only through its scoped MCP connection. Permit reading owned text and submitting a final patch. Reject unowned paths, changed checkouts, cross-attempt reports and expired or stopped submissions. Require sealed changes before successful completion. The reviewer inspects the patch, evidence and activity for each attempt before cleanup. This phase leaves the source and installed release unchanged.
+
+## Stage 6C.4 · Mixed local review
+
+Allow a scoped Worker to include a completion report with a final patch. Commit both records together and restore file changes on a rejected transaction. Continue supporting separate submissions and reports. Inspect a sealed patch even when reporting is interrupted. A file alone never authorizes acceptance.
+
+Let a reviewer coordinate a local Codex Worker and an OpenCode Worker on the same disposable board. A launch may include instructions for that attempt alongside the original criteria. Bind them to the launch request and keep review notes private. A reviewed retry inherits its effort and starts a new session and worktree. Preserve the previous receipt and sealed submission. Verify the combined candidate using only current successful attempts and require both acceptances before applying its verified digest.
+
 ## Stage 5 cloud pilot
 
 Run the separate stdio Worker adapter only on a newly initialized disposable board. The local reviewer creates a task and assigns it to the authorized cloud thread. A registration returns a public challenge and a private proof. The reviewer verifies the challenge in that thread and approves the exact Worker and attempt locally. Only then can the Worker claim, update progress, report a blocker, complete or fail the attempt. Keep reviewer tools, pairing administration and the board off the tunnel.

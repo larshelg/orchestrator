@@ -1,0 +1,193 @@
+// Optional macOS harness check. Real OpenCode and MCP, scripted model transport.
+// No credential lookup, model service or Desktop chats.
+import { z } from "zod";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { rmSync } from "node:fs";
+import { dirname } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import { connect, response } from "./acp-fixture.mjs";
+import { initAcp, models } from "../dist/acp-runs.js";
+import { openAcp } from "../dist/acp-worker.js";
+import { runOne } from "../dist/acp-driver.js";
+import { openCode } from "../dist/opencode.js";
+
+const reviewer = randomUUID();
+const path = initAcp();
+process.env.COORDINATOR_DB = path;
+const runs = openAcp();
+const clients = [];
+let calls = 0;
+const hold = Promise.withResolvers();
+let transportError;
+const respond = async (_url, options) => {
+  const data = z
+    .object({
+      model: z.string(),
+      output_config: z.object({ effort: z.string() }),
+      tools: z.array(z.object({ name: z.string() })),
+    })
+    .parse(JSON.parse(options.body));
+  const n = ++calls;
+  console.log("Scripted model request", n, data.model);
+  assert.equal(data.model, "MiniMax-M3.1-Flash");
+  assert.equal(data.output_config.effort, "medium");
+  assert.deepEqual(data.tools.map((t) => t.name).sort(), [
+    "coordinator_complete_task",
+    "coordinator_fail_task",
+    "coordinator_report_blocker",
+    "coordinator_update_progress",
+  ]);
+  if (n === 1) await hold.promise;
+  if (n === 2) assert(options.body.includes("Send result"));
+  if (n === 3) assert(options.body.includes("messageId"));
+  if (n === 4 || n === 5)
+    await new Promise((_, reject) =>
+      options.signal.addEventListener(
+        "abort",
+        () => reject(Error("Cancelled")),
+        { once: true },
+      ),
+    );
+  assert(n <= 5);
+  return response(
+    n,
+    data.model,
+    n === 2
+      ? {
+          name: "coordinator_complete_task",
+          input: { summary: "18", evidence: "4, 6, 8" },
+        }
+      : null,
+  );
+};
+const transport = async (...args) => {
+  try {
+    return await respond(...args);
+  } catch (error) {
+    if (!args[1].signal.aborted) transportError = error;
+    throw error;
+  }
+};
+let call;
+async function until(fn) {
+  for (let n = 0; n < 150; n++) {
+    if (transportError) throw transportError;
+    if (await fn()) return;
+    await delay(100);
+  }
+  throw Error("Timed out waiting for a trial observation.");
+}
+const controller = new AbortController();
+let running;
+async function launch() {
+  const { taskId } = await call("create_task", {
+    title: "Scripted addition",
+    criteria: "Sum 4, 6 and 8.",
+  });
+  const input = {
+    requestId: randomUUID(),
+    taskId,
+    model: models[1],
+    effort: "medium",
+  };
+  const { runId } = await call("launch_worker", input);
+  running = runOne(
+    runs,
+    reviewer,
+    (job, update, canSend) =>
+      openCode(job, update, { key: "fake", transport, canSend }),
+    controller.signal,
+  );
+  return { input, runId };
+}
+try {
+  call = await connect(clients, path, reviewer);
+  await call("register_session", { label: "Pilot reviewer" });
+  const { input, runId } = await launch();
+  await until(() => calls === 1);
+  await clients[0].close();
+  call = await connect(clients, path, reviewer);
+  const first = await call("launch_worker", input);
+  assert.equal(first.runId, runId);
+  assert.equal(first.state, "busy");
+  assert.equal(first.turns.length, 1);
+  assert.equal(first.observedEffort, "medium");
+  hold.resolve();
+  const status = () => call("get_worker_status", { runId });
+  await until(async () => (await status()).state === "idle");
+  const message = { runId, requestId: randomUUID(), message: "Send result" };
+  await call("send_worker_message", message);
+  await call("send_worker_message", message);
+  await until(async () =>
+    ["finished", "failed"].includes((await status()).state),
+  );
+  await running;
+  const done = await status();
+  console.log(
+    "After reconnect",
+    done.state,
+    done.turns.map((t) => t.reason),
+    done.receipt,
+  );
+  assert.equal(done.state, "finished");
+  assert.equal(done.lastActivity, "completed");
+  assert.equal(done.sessionId, first.sessionId);
+  assert.equal(done.turns.length, 2);
+  assert.equal(calls, 3);
+  const { messages } = await call("get_inbox");
+  assert.equal(messages.length, 1);
+  assert.equal(messages[0].body, "18");
+  assert.equal(messages[0].evidence, "4, 6, 8");
+  const review = {
+    messageId: done.receipt.messageId,
+    decision: "accept",
+    note: "Verified sum",
+  };
+  await call("review_result", review);
+  await call("review_result", review);
+  assert.equal((await status()).taskState, "done");
+  const other = await launch();
+  await until(() => calls === 4);
+  await call("stop_worker", { runId: other.runId });
+  await running;
+  const stopped = await call("get_worker_status", { runId: other.runId });
+  console.log(
+    "After cancellation",
+    stopped.state,
+    stopped.turns.map((t) => t.reason),
+    stopped.receipt,
+  );
+  assert.equal(stopped.state, "stopped");
+  assert.equal(stopped.turns[0].reason, "cancelled");
+  assert.equal(stopped.receipt, null);
+  assert.equal(calls, 4);
+  await call("cancel_task", { taskId: other.input.taskId });
+  const interrupted = await launch();
+  await until(() => calls === 5);
+  controller.abort();
+  await running;
+  const last = await call("get_worker_status", { runId: interrupted.runId });
+  assert.equal(last.closeReason, "runner_interrupted");
+  assert.equal(last.receipt, null);
+  assert.equal(last.turns.length, 1);
+  assert.equal(last.turns[0].reason, "cancelled");
+  assert.deepEqual(await call("launch_worker", interrupted.input), last);
+  assert.equal(runs.take(reviewer), undefined);
+  assert.equal(calls, 5);
+  assert.equal(
+    runs.db.one("SELECT count(*) n FROM events WHERE kind='accept'").n,
+    1,
+  );
+  await call("cancel_task", { taskId: interrupted.input.taskId });
+  console.log(
+    "Passed. One accepted report, a stopped run, an interrupted runner and no real provider calls.",
+  );
+} finally {
+  controller.abort();
+  hold.resolve();
+  await running;
+  await Promise.all(clients.map((c) => c.close()));
+  runs.db.db.close();
+  rmSync(dirname(path), { recursive: true, force: true });
+}

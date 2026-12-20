@@ -256,6 +256,37 @@ The diagram follows work through review. The assigned reviewer can also call `ca
 
 The [local pilot](reports/pilot.md) illustrates why **task state and inbox state are separate**. The coordinator accepted the greeting test, so that task became **Done**. It also acknowledged a missing approval. The inbox showed zero unread messages while the approval task remained **Blocked**.
 
+## Local OpenCode pilot
+
+The [Stage 6C candidate](reports/stage-6c-opencode.md#development-checklist) supports text and managed worktrees on disposable boards. Desktop still owns ordinary chat delivery. The [reviewer tools](../src/server.ts) record a launch, report status, queue a follow-up or request a stop. A separate [foreground runner](../src/acp.ts) owns OpenCode across reviewer reconnects. See the [pilot commands](../README.md#disposable-local-opencode-pilot).
+
+| Boundary | What it enforces |
+| --- | --- |
+| [Run and turn records](../src/acp-runs.ts) | Only a new pilot database has these tables. Launch atomically checks reviewer scope, prerequisites and requested effort, reserves a fresh Worker UUID and saves the first request. Each request UUID identifies one payload. Replays return current status and a conflicting reuse fails. |
+| [Delivery](../src/acp-driver.ts) | A runner takes one queued job for its reviewer. It confirms the model and effort, records the ACP session separately from the board identity and reserves each turn before sending. The run ID identifies the first turn in Coordinator. No transcript replay authorizes delivery. |
+| [OpenCode adapter](../src/opencode.ts) | One private profile, empty directory and fixed executable per run. Text assignments have four reporting tools. Managed assignments add two scoped file tools. A loopback relay holds the provider credential and accepts only the selected MiniMax model and allowed tools during a live turn. Prompt context leaves the machine when using a real provider. |
+| [Worker MCP connection](../src/acp-worker.ts) | The runner claims the assignment. The Worker can report progress, a blocker, completion or failure. The assignment, Worker and lease come from the connection. SQLite checks access under the same lock as each write. |
+
+The runner renews a 15-second lease every half second. It bounds startup to 30 seconds, a prompt to three minutes and idle follow-up time to five minutes. Status exposes the latest tool state, turn stop reasons, reported token counts and any terminal receipt. Only an idle, unfinished attempt can receive another turn. Repeated status checks leave the lease unchanged.
+
+A stop first revokes tool access, then the runner requests ACP cancellation and waits for exit. A report that won the race stays in the inbox. An expired lease produces `interrupted` and blocks new Worker writes. The runner never reclaims that run. An abrupt crash can leave the private profile behind. The reviewer must inspect receipts, effects and process state before [recovery](#recovery-and-competing-updates). A lost response cannot prove that the provider received nothing.
+
+After a terminal report commits, the runner gives ACP five seconds to finish. It then cancels a stalled turn and records `report_grace_elapsed`. This leaves the receipt intact for independent review. A missing report never triggers this shortcut.
+
+### Reviewed OpenCode retries
+
+The [mixed trial](reports/stage-6c-opencode.md#first-high-timeout) exposed an interruption between sealing a patch and reporting. A Worker may now include an explicit summary and evidence in `submit_changes`. The workspace service validates ownership and writes the files, then records the seal and report under one SQLite transaction. A caught failure rolls back the transaction and restores the files. A process crash still requires inspection of the actual checkout. A seal without a report leaves the attempt open.
+
+The reviewer records the gap and next effort in the same [review transaction](../src/store.ts) used for Codex. A fresh launch inherits that choice and checks model support before committing the new assignment. The original report, decision and sealed patch remain attached to the prior attempt. The new session starts with the task title and criteria, optional reviewer-supplied `instructions` and the assigned file scope. The adapter never copies the private review note into the prompt. The request fingerprint includes the instructions, and reserving the first turn clears their queued text. Later follow-ups use their own message body.
+
+### Concurrent worktree isolation
+
+Separate runners can reserve jobs from one queue. The reviewer binds the configured source, exact base and sorted ownership list to the request. Before claim, the runner checks its configured root, then provisions a detached worktree through the [workspace service](../src/workspaces.ts). The pilot database rejects workspace attachments outside that plan.
+
+The model has no general filesystem or shell tools. The per-attempt server offers `read_file` and `submit_changes` only when a worktree is attached. It derives the attempt from the lease, verifies the checkout and enforces the exact path list. Submission checks the starting snapshot, writes a bounded UTF-8 patch, checks the resulting bytes and seals the receipt. If sealing fails it rolls the file writes back. Successful completion requires a sealed submission. Review and cleanup remain separate actions.
+
+This is an application-level boundary for trusted local processes. A Git worktree does not sandbox arbitrary programs running under the same OS account. The pilot uses the working build and leaves ordinary boards and services unchanged.
+
 ## Cloud Workers
 
 **Stage 5 pilot, disposable boards only.** The Coordinator, reviewers and authoritative SQLite board stay on the Mac. [Experiments A–C5](reports/cloud-workers.md) tested routing and isolation. [Trial 1](reports/stage-5a.md) verified one cloud Worker writing through a separate [stdio adapter](../src/cloud.ts). [Trial 2](reports/stage-5b.md) verified two cloud Workers sharing that adapter under an independent local Orchestrator. Both paths use the same assignment, evidence, review and [recovery rules](#recovery-and-competing-updates). The cloud adapter runs from the working copy, outside the installed Desktop release.

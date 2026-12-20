@@ -8,8 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Next | [6C · Local OpenCode Workers](plans/stage-6c-opencode.md) | Launch, monitor and review local Workers through ACP. |
-| Later | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
+| Next proposal | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 
@@ -17,6 +16,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [6C · Local OpenCode Workers](reports/stage-6c-opencode.md#mixed-local-trial) | A Desktop reviewer coordinated Codex and OpenCode, retried Flash at High and verified a disposable integration. Development pilot only. |
 | [6B · Worker reasoning](reports/stage-6b.md) | One local Worker retried at High after a Medium attempt. |
 | [6 · Reminders](reports/stage-6.md) | The reviewer received both reports after a dispatcher restart. |
 | [5E · Managed workspaces](reports/stage-5e.md) | Scoped edits, conflict review, checkpoint recovery and verified integration. |

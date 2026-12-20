@@ -30,6 +30,7 @@ For a schema change, use a private SQLite backup and rehearse on a separate copy
 
 ## Interpret and close the trial
 
+- Compare the result with any finding that shaped the trial. If it changes a decision beyond this phase, [update the reusable finding](development-lifecycle.md#reuse-and-maintain-engineering-findings) and link the supporting evidence.
 - Record the expected and observed results, version or commit, relevant build and schema, scope, interventions and remaining uncertainty. Keep credentials, pairing codes, private prompts and raw reasoning out of reports.
 - On failure, preserve the first failing observation. After a scoped fix, repeat that path and check a relevant failure case. If an external action may already have happened, reconcile its receipt and effects before retrying. Pause the affected action if uncertainty remains.
 - Close temporary previews, stop only processes started for the test and restore temporary changes within scope. Record anything that remains. Link the result beside the corresponding checklist item, including failures that keep it open.

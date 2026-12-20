@@ -25,6 +25,7 @@ Preserve the agreed wording. Record later amendments in the decision history.
 
 ## Findings and proposed design
 
+- Link any relevant engineering findings and explain how they affect the design or checks.
 - Link sources and identify relevant versions.
 - Separate documented support, direct observations and open questions.
 - Compare alternatives and explain integration points, permissions and failure handling.
@@ -58,8 +59,9 @@ Preserve the agreed wording. Record later amendments in the decision history.
 ## Outcome and lessons
 
 Compare the result with the approved scope. Record remaining limitations and deployment status.
+Link any reusable findings added, revised or superseded by this evidence.
 ```
 
 Use stable phase headings. Write checkboxes as observable results, such as “Replay the review and confirm one decision”. Link each check to dated evidence as it arrives. Leave partial or blocked checks open and preserve earlier observations after a successful repeat.
 
-For a worked example see [Stage 6C](../../../../docs/plans/stage-6c-opencode.md#development-checklist). Follow the [closeout procedure](development-lifecycle.md#close-the-plan) to turn the plan into its final report.
+For a worked example see [Stage 6C](../../../../docs/reports/stage-6c-opencode.md#development-checklist). Follow the [closeout procedure](development-lifecycle.md#close-the-plan) to turn the plan into its final report.

@@ -1,5 +1,12 @@
 {
   "skills": {
+    "find-skills": {
+      "commit": "97dc068369c333513f644050f39315cb745d73d4",
+      "computedHash": "eef1286b68248a1e06278bc21833a44f61d0bc9bea17a3191cc2a254b15313c7",
+      "skillPath": "skills/find-skills/SKILL.md",
+      "source": "vercel-labs/skills",
+      "sourceType": "github"
+    },
     "skybridge": {
       "commit": "826ab29bff44b35920d862c595d3f6e24a02a70c",
       "computedHash": "4b0b7b809ae7e43691543d5037a4f3c54c4f1e99e028a811d56249e13e9aa1e0",

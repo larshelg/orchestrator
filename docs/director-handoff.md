@@ -4,17 +4,27 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · [Stage 8 published](reports/stage-8-system-review.md#repeatability-results) · [Stage 8.9 proposed](plans/stage-8-9-concurrency.md)**
+**Execution update · 21 December 2026.** The user authorized 8.9A–F with separate commits on the dedicated branch. [8.9A passed](plans/stage-8-9-concurrency.md#phase-a-evidence). Next measure the load curve under the predeclared rules. No trial processes remain. See the original preparation below for checkout and boundaries.
 
-GitHub `main` was verified at `6f93210`, including the Stage 8 completion commit `241fff3` and [persistent service research](future-work/persistent-coordinator-service.md). The 8.9 proposal follows that checkpoint. Stage 8 remains closed and Stage 9 is unscheduled.
+### Prepared handoff
 
-The [external repeat](reports/stage-8-system-review.md#external-objective-repeat) delivered the same week aliases on a disposable `ms` 2.1.3 copy with zero manual relays, down from three. Two local Workers claimed assignments automatically. One reviewer reminder covered both reports. The Director [reproduced the patch](reports/stage-8-system-review.md#reproduce-the-external-check) on another clean copy. Both passed 18 tests and 168 independent checks. All trial processes stopped. The three chats remain idle. This was Trusted same-account execution with an operator-selected team and work split.
+**21 December 2026 · Development Director · [Stage 8.9](plans/stage-8-9-concurrency.md) prepared for 8.9A**
 
-The project and a fresh checkout both passed 196 tests on development build `af73b82cd2e1`, schema 15. Run `pnpm run releases` to check local build evidence.
+**Goal.** Determine whether multiple teams can complete work together without losing decisions or delaying oversight. Compare the current store, optimized direct SQLite access and a temporary shared writer. The [service proposal](future-work/persistent-coordinator-service.md#proposed-service-boundary) explains the longer-term direction. Stage 8 remains complete. The Stage 9 architecture is an open decision.
 
-**Next decision.** Whether to start [8.9A](plans/stage-8-9-concurrency.md#89a--instrument-one-complete-workflow). Once approved, measure a complete assignment through review on a disposable board, with an independent lock holder and a missing-receipt control. The [idle polling finding](findings.md#sqlite-writes-during-idle-polling) identifies where to look. No throughput limit or shared-writer benefit has been measured.
+**Checkout.** Open the sibling folder `coordinator-stage-8-9` as the project. Expect `codex/stage-8-9-concurrency`, forked from local `main` at `fc9a298`. Verify with `git status -sb`, `git log -1 --oneline` and `git merge-base --is-ancestor fc9a298 HEAD`. This entry was prepared only in the new worktree. Preserve it when updating the handoff. At preparation, GitHub main was last verified at `6f93210`, which predates the local plan. If the plan or baseline is missing, locate the prepared checkout before doing any work.
 
-**Deployment.** The project pin remains `357ee01efbb1`, schema 13. Before a separately approved rollout, [check compatibility, back up and rehearse](operator.md#upgrade-an-existing-board) against the actual board. Do not open it with an older CLI to inspect its version. [Managed dispatch](operator.md#managed-desktop-delivery) requires explicit chat authorization, local workspaces and default effort. Earlier trial approvals are spent. CI remains a separate proposal. No production change or next stage is authorized.
+**Evidence.** In the fresh worktree, Node 26.7.0 and pnpm 11.25.0 installed the frozen lockfile offline. `pnpm check` passed all 196 tests. `pnpm run releases` can verify the matching development build `af73b82cd2e1`, schema 15. The explicit full-board export test produced a Skybridge size warning. Keep routine reads paged. The [Stage 8 external repeat](reports/stage-8-system-review.md#external-objective-repeat) showed two local Workers could deliver a verified result with zero manual relays after setup. The [idle polling finding](findings.md#sqlite-writes-during-idle-polling) comes from code inspection. There is no measured concurrency limit, lock bottleneck or demonstrated advantage for a shared writer.
+
+**Scope and supervision.** The user requested preparation. The plan is proposed until the user authorizes execution in the receiving chat. The development Director owns the experiment and records evidence against the [single checklist](plans/stage-8-9-concurrency.md#development-checklist). The supervising Director can inspect the branch, worktree status, per-phase results and tests on request. Leave integration into main and release decisions to a separate review. No automatic monitoring is running.
+
+**In flight.** No Stage 8.9 benchmark, live Worker, dispatcher or provider run has started. The primary project's installed release remains `357ee01efbb1`, schema 13. This worktree has no project pin. Use explicit temporary file-backed boards, disposable repositories and simulated providers and delivery. Do not use the primary board, enable a service, open or message chats, spend provider credits, activate, push or merge. Do not commit without explicit permission.
+
+**First step.** Verify the checkout and summarize the proposed [8.9A controls](plans/stage-8-9-concurrency.md#89a--instrument-one-complete-workflow). Once authorized, run one complete assignment through review using independent processes. Show a known lock wait, a bounded busy failure with protected state intact and a verifier that rejects a missing receipt. Preserve failed cases and corrections. Record the comparison rules before testing optimizations. Pause on a change to scope, trust, architecture or external effects that requires user judgment.
+
+### Prompt for the next Director
+
+> Act as the development Director using $coordinator-director. Read docs/director-handoff.md and docs/plans/stage-8-9-concurrency.md. Verify the worktree, baseline and scope. Brief me on 8.9A and its controls before starting any experiments.
 
 ### Installed baseline
 

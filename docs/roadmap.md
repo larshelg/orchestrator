@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Proposed next | [8.9 · Concurrency and service readiness](plans/stage-8-9-concurrency.md) | Measure contention and recovery on disposable boards. Compare current and optimized direct access with a shared writer before choosing a service design. |
+| Active | [8.9 · Concurrency and service readiness](plans/stage-8-9-concurrency.md) | Measure contention and recovery on disposable boards. Compare current and optimized direct access with a shared writer before choosing a service design. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

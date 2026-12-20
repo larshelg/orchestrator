@@ -1,10 +1,10 @@
 ---
 id: "8.9"
 title: Concurrency and service readiness
-status: proposed
+status: in_progress
 owner: director
 depends_on: ["8"]
-current_phase: "8.9A"
+current_phase: "8.9B"
 ---
 
 # Stage 8.9 · Concurrency and service readiness
@@ -13,7 +13,7 @@ current_phase: "8.9A"
 
 When several teams finish work together, can Coordinator still record every decision, deliver each result to the right reviewer and recover safely after an interruption? Measure where time goes and recommend a write strategy for the [persistent service proposal](../future-work/persistent-coordinator-service.md#proposed-service-boundary).
 
-This is a follow-up to the [completed Stage 8 trial](../reports/stage-8-system-review.md#external-objective-repeat). The user selected the service direction and requested a plan. **Execution remains proposed.** Keep Stage 9, provider integrations, hosted storage, schema changes and production activation separate.
+This is a follow-up to the [completed Stage 8 trial](../reports/stage-8-system-review.md#external-objective-repeat). The user selected the service direction and requested a plan. The user approved all six phases on the dedicated branch. Keep Stage 9, provider integrations, hosted storage, schema changes and production activation separate.
 
 Use temporary, file-backed SQLite boards and disposable repositories. Run real store operations from independent local processes. Simulate Workers, provider responses and Desktop delivery. No live board, credentials, paid calls, actual chat messages, persistent jobs or changes to the selected release. The Director must be able to run the fixture with the service stopped.
 
@@ -50,14 +50,15 @@ Before optimizing, record the target workload, latency and resource budgets, min
 | --- | --- | --- | --- |
 | 2026-12-21 | Explore persistent local execution with agent judgment preserved. | Evaluate database ownership separately from service lifecycle and deployment. | User direction and [service research](../future-work/persistent-coordinator-service.md) |
 | 2026-12-21 | Publish the completed Stage 8 checkpoint and formalize 8.9. | Keep one checklist here. Stage 8 stays closed, Stage 9 remains unscheduled and Stage 7 remains independently schedulable. | User accepted the Director's proposed sequence |
+| 2026-12-21 | Approved 8.9A–F at `fc9a298`, including one commit per phase. | Run only disposable experiments in the dedicated checkout. Independent review precedes any integration. No change to trust or deployment. | Direct user authorization to the Development Director |
 
 ## Development checklist
 
 ### 8.9A · Instrument one complete workflow
 
-- [ ] Record the revision, build, schema, host resources, runtime versions and effective SQLite settings. Exercise assignment, claim, report, review and receipt recovery on a fresh board from separate processes. Compare the final state with an independent expected record.
-- [ ] Hold a write transaction from another process for a known interval. Show the wait in the correct measurement and demonstrate a bounded busy failure with unchanged protected state. Compare instrumented and uninstrumented runs.
-- [ ] Publish the repeat command, sample output, fixture cleanup check and predeclared comparison rules. A deliberately missing receipt must make the check fail.
+- [x] Record the revision, build, schema, host resources, runtime versions and effective SQLite settings. Exercise assignment, claim, report, review and receipt recovery on a fresh board from separate processes. Compare the final state with an independent expected record. [Evidence](#phase-a-evidence)
+- [x] Hold a write transaction from another process for a known interval. Show the wait in the correct measurement and demonstrate a bounded busy failure with unchanged protected state. Compare instrumented and uninstrumented runs. [Evidence](#phase-a-evidence)
+- [x] Publish the repeat command, sample output, fixture cleanup check and predeclared comparison rules. A deliberately missing receipt must make the check fail. [Evidence](#phase-a-evidence)
 
 ### 8.9B · Establish the load curve
 
@@ -92,6 +93,20 @@ Before optimizing, record the target workload, latency and resource budgets, min
 Published implementation `241fff3` and research checkpoint `6f93210`. The [Stage 8 report](../reports/stage-8-system-review.md#repeatability-results) records development build `af73b82cd2e1`, schema 15, and 196 passing tests. The selected release remains `357ee01efbb1`, schema 13. The [polling estimates](../future-work/persistent-coordinator-service.md#where-to-measure-first) come from code inspection. No 8.9 benchmark has run.
 
 For each experiment record the setup, hypotheses, expected and observed outcomes, interventions, repeat results, limitations and cleanup. Attach the workload definition and comparison budgets before recording B or C results.
+
+### Phase A evidence
+
+**21 December 2026.** Run `pnpm install --frozen-lockfile`, `pnpm check` and `node scripts/concurrency/control.mjs` from the project root. At `fc9a298` plus the [fixture](../../scripts/concurrency/fixture.mjs), the 197 tests passed. Apple M1 Max, 10 cores, 32 GiB, Darwin 25.6.0 arm64, Node 26.7.0, pnpm 11.25.0, build `af73b82cd2e1`, schema 15. Every Store reported SQLite 3.53.4, WAL, synchronous 2, FK 1, timeout 5000 ms, 4096-byte pages and 1000-page auto-checkpoint. The first check stopped on an undefined timeout. SQLite labels that column `timeout`. Read the scalar directly and verify every connection.
+
+Two child processes assigned, claimed, reported, recovered message 1 by inspection and accepted. The observer checked task, attempt, activity, sender, recipient, events, evidence, decision, delivery, integrity and foreign keys. Removing the delivery in a rolled-back transaction failed with `missing receipt`. A third process held the writer for 150 ms. Progress spent 209.57 ms entering BEGIN, 0.90 in the body and 1.12 committing. With a 60 ms test-only timeout and 200 ms hold, busy returned in 75.41 ms, zero acquisitions and rows, identical inspection. Busy timeout is not a wall-clock deadline. Reaped the children and verified removal of all seven directories.
+
+Summed local operation times including probes, excluding IPC and startup, were 4.14/4.15/4.65 ms plain and 4.55/3.92/4.64 instrumented. Median difference +9.5%, overlapping ranges. Keep identical instrumentation across comparisons. The [actor](../../scripts/concurrency/actor.mjs) measures explicit lock acquisition, body and commit separately, implicit writes as a whole and total changes including triggers. Never infer committed effects from a changes counter.
+
+#### Comparison rules fixed before optimization
+
+Use seed 89, 1/5/10/25/50/100 sessions, up to eight independent client lanes, one warm-up and two measured replays per cell from the same closed snapshot. Target 25 Workers across teams, stress through 100. One-second windows with an idle dispatcher sweep (groups of at most 16) and two runner ticks, 100 fixed progress calls, or one progress, terminal report and review per Worker staggered or in waves. Include late work from scheduled time through receipt. Stress reviewer, reader and publication separately at 25. Require both repeats to pass. No loss, unresolved requests, busy errors, rejection or incorrect state at passing loads. Explicit overload and fault injections are separate negative tests.
+
+Budget p95 ≤100 ms, p99 ≤250 ms and every operation ≤500 ms, including cancellation and revocation. These allow substantial headroom over the single workflow while keeping oversight inside one runner pulse and well below 15/30 s runner/delivery leases. Use nearest ranks, max below 20 samples, suppress p99 below 100. Limit aggregate CPU to 1 core-second per offered second, summed process peak RSS to 2 GiB and WAL growth to 32 MiB with eventual checkpoint drain. Require ≥20% reduction in unnecessary lock requests for an idle change. To recommend a writer require a repeated extra passing load or ≥20% better useful throughput or p95 at target, beyond the observed run ranges, without losing passing cases or safety. Repeat the deciding case from clean sources. Prefer simplicity for ties or mixed evidence. These are local engineering budgets, not service guarantees.
 
 ## Outcome and lessons
 

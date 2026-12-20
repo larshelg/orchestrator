@@ -39,6 +39,23 @@ const filters: Record<string, string[]> = {
   Closed: ["done", "cancelled"],
 };
 type BoardTask = Board["tasks"][number];
+function Reasoning({ attempt: a }: { attempt: Board["attempts"][number] }) {
+  if (!a.requested_effort && !a.observed_model && !a.next_effort) return null;
+  return (
+    <p>
+      Reasoning ·{" "}
+      {a.requested_effort ? `requested ${a.requested_effort}` : "default"}
+      {a.observed_effort ? ` · observed ${a.observed_effort}` : " · unverified"}
+      {a.observed_model && ` (${a.observed_model})`}
+      {a.observed_effort &&
+        a.requested_effort &&
+        a.observed_effort !== a.requested_effort && (
+          <strong> · mismatch</strong>
+        )}
+      {a.next_effort && ` · retry at ${a.next_effort}`}
+    </p>
+  );
+}
 function displayState(task: BoardTask) {
   if (task.recoverySignal) return task.recoverySignal;
   if (task.state !== "queued" || task.ready === undefined) return task.state;
@@ -402,6 +419,12 @@ export default function ShowBoard() {
                     <p>
                       {reviewer?.label} {attempt && `· Attempt #${attempt.id}`}
                     </p>
+                    {t.effort_min && (
+                      <p>
+                        Worker effort · {t.effort_min}–{t.effort_max}
+                      </p>
+                    )}
+                    {attempt && <Reasoning attempt={attempt} />}
                     <h3>Acceptance criteria</h3>
                     <p>{t.criteria}</p>
                     {prerequisites.length > 0 && (
@@ -469,6 +492,7 @@ export default function ShowBoard() {
                                 #{a.id} · {who?.label ?? a.worker} ·{" "}
                                 {states[a.outcome ?? ""] ?? a.outcome}
                               </strong>
+                              <Reasoning attempt={a} />
                               {a.progress && <p>Last update · {a.progress}</p>}
                               {a.summary && (
                                 <p>

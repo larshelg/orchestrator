@@ -168,6 +168,11 @@ test("startup rejects missing, unverified or incompatible boards and invalid rec
   assert.equal(existsSync(missing), false);
   const build = install("dist", project);
   activate(build, process.execPath, project);
+  db.db.exec("PRAGMA user_version=7");
+  assert.equal(run("status", team).schema, 7);
+  assert.throws(() => run("start", team), /schemas differ/);
+  assert.equal(db.one("PRAGMA user_version").user_version, 7);
+  db.db.exec("PRAGMA user_version=8");
   writeFileSync(join(releaseDir(build, project), "cli.mjs"), "changed");
   assert.throws(() => run("start", team), /contents/);
   db.db.exec("PRAGMA user_version=6");

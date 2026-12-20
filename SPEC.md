@@ -46,6 +46,14 @@ Start a dispatcher only for an explicitly authorized Coordinator or Orchestrator
 
 Keep a report readable until its recipient acts. Lease due deliveries together, respect unexpired leases across restarts and retry within the existing budget. Queue only the fixed reminder. Pairing or viewing never redirects reminders. A queue receipt alone cannot acknowledge or decide a report. After exhaustion allow the recipient to review directly or explicitly retry. Replaying an identical review records one decision, and a conflicting replay fails.
 
+## Stage 6B · Worker reasoning effort
+
+The Coordinator can select a Worker's reasoning effort per assignment and constrain the range for a delegated team. The designated Orchestrator chooses within that range. Omission on an unrestricted first assignment inherits the harness default. Keep Director and reviewer settings unchanged.
+
+Return the delivery parameters to the reviewer. Only an authorized chat operator may send the assignment. Store the requested effort separately from the model, turn and observed effort the reviewer reads from the harness. Make missing or mismatched evidence visible. Workers cannot confirm their own settings.
+
+An increase requires a terminal report, a reviewer decision to requeue with a specific reason and a higher permitted level. Bind that choice to a new attempt on the same task. Preserve the previous evidence, scope and reviewer, and reject conflicting replays. Never launch another turn from a review or raise effort in response to a blocker or a reminder alone.
+
 ## Stage 5 cloud pilot
 
 Run the separate stdio Worker adapter only on a newly initialized disposable board. The local reviewer creates a task and assigns it to the authorized cloud thread. A registration returns a public challenge and a private proof. The reviewer verifies the challenge in that thread and approves the exact Worker and attempt locally. Only then can the Worker claim, update progress, report a blocker, complete or fail the attempt. Keep reviewer tools, pairing administration and the board off the tunnel.

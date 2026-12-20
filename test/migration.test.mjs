@@ -27,7 +27,19 @@ test("simultaneous first opens retry SQLITE_BUSY only during WAL setup", (t) => 
   }
 });
 
+const dropReasoning = `
+DROP TRIGGER require_worker_effort;
+DROP INDEX one_worker_turn;
+ALTER TABLE attempts DROP COLUMN requested_effort;
+ALTER TABLE attempts DROP COLUMN observed_effort;
+ALTER TABLE attempts DROP COLUMN observed_model;
+ALTER TABLE attempts DROP COLUMN observed_turn;
+ALTER TABLE attempts DROP COLUMN next_effort;
+ALTER TABLE tasks DROP COLUMN effort_min;
+ALTER TABLE tasks DROP COLUMN effort_max;
+`;
 const dropWorkspaces =
+  dropReasoning +
   "DROP TRIGGER require_submission; DROP TABLE integrations; DROP TABLE submissions; DROP TABLE workspaces;";
 
 for (const early of [true, false]) {
@@ -57,12 +69,13 @@ for (const early of [true, false]) {
      INSERT INTO integrations VALUES(1,'lead','[1]','digest','[]','old','identity',NULL,NULL,42);
      PRAGMA user_version=6;`);
     const before = seed.board("lead");
+    seed.db.exec(dropReasoning);
     seed.db.close();
     const db = new Store(file, () => 1000);
     t.after(() => db.db.close());
     assert.deepEqual(db.board("lead"), before);
     assert.equal(db.one("SELECT manifest FROM workspaces").manifest, null);
-    assert.equal(db.one("PRAGMA user_version").user_version, 7);
+    assert.equal(db.one("PRAGMA user_version").user_version, 8);
     db.db.exec(
       "INSERT INTO integrations VALUES(2,'lead','[1]','digest','[]','fresh','identity',NULL,NULL,NULL)",
     );
@@ -122,7 +135,7 @@ test("schema 5 preserves an open assignment, a pending receipt and existing iden
   const reopened = new Store(file, () => 1000);
   t.after(() => reopened.db.close());
   assert.deepEqual(reopened.board("lead"), before);
-  assert.equal(reopened.one("pragma user_version").user_version, 7);
+  assert.equal(reopened.one("pragma user_version").user_version, 8);
   assert.deepEqual(reopened.all("pragma foreign_key_check"), []);
 });
 
@@ -194,7 +207,7 @@ test("schema 2 preserves direct assignments, reports and pairing across upgrade"
   legacy.close();
   const db = new Store(file);
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 7);
+  assert.equal(db.one("PRAGMA user_version").user_version, 8);
   assert.equal(db.one("PRAGMA foreign_keys").foreign_keys, 1);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const after = db.board("lead");
@@ -231,7 +244,7 @@ test("schema 3 retains a delegated queue, then enforces new links after reconnec
   seed.db.close();
 
   const migrated = new Store(file);
-  assert.equal(migrated.one("PRAGMA user_version").user_version, 7);
+  assert.equal(migrated.one("PRAGMA user_version").user_version, 8);
   const after = migrated.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   migrated.setDependencies("team", next, [first]);
@@ -263,7 +276,7 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
   seed.db.exec(`${oldAttempts}PRAGMA user_version=4;`);
   seed.db.close();
   const upgraded = new Store(file);
-  assert.equal(upgraded.one("PRAGMA user_version").user_version, 7);
+  assert.equal(upgraded.one("PRAGMA user_version").user_version, 8);
   const after = upgraded.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   const { observedEventId } = upgraded.inspectAttempt("lead", attemptId);
@@ -295,4 +308,32 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
   );
   assert.deepEqual(reopened.all("PRAGMA foreign_key_check"), []);
   assert.equal(reopened.one("PRAGMA integrity_check").integrity_check, "ok");
+});
+
+test("schema 7 upgrades without inventing Worker settings or changing pending reviews", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coord-v7-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const path = join(dir, "board.sqlite");
+  const seed = new Store(path, () => 1000);
+  seed.register("owner", undefined, "Owner");
+  const { taskId } = seed.create("owner", "Verify", "Read only");
+  const { attemptId } = seed.assign("owner", taskId, "worker", "Worker");
+  seed.claim("worker", attemptId);
+  const { messageId } = seed.finish(
+    "worker",
+    attemptId,
+    "completed",
+    "Result",
+    "Proof",
+  );
+  const before = seed.board("owner");
+  seed.db.exec(`${dropReasoning}PRAGMA user_version=7;`);
+  seed.db.close();
+  const db = new Store(path, () => 1000);
+  t.after(() => db.db.close());
+  assert.equal(db.one("PRAGMA user_version").user_version, 8);
+  assert.deepEqual(db.board("owner"), before);
+  assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+  assert.equal(db.one("PRAGMA integrity_check").integrity_check, "ok");
+  db.acknowledge("owner", messageId, "accept", "Verified");
 });

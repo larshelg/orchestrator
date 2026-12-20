@@ -1,6 +1,15 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Database } from "./database.js";
 import { Workspaces } from "./workspaces.js";
+import {
+  checkEffort,
+  delivery,
+  effortStatus,
+  rank,
+  type Effort,
+  type EffortRange,
+  type WorkerSettings,
+} from "./reasoning.js";
 
 export type Session = {
   id: string;
@@ -11,6 +20,8 @@ export type Session = {
   last_seen: number;
 };
 export type Task = {
+  effort_min: Effort | null;
+  effort_max: Effort | null;
   reviewer: string;
   objective_id: number | null;
   orchestrator: string | null;
@@ -24,6 +35,11 @@ export type Task = {
   updated_at: number;
 };
 type Attempt = {
+  requested_effort: Effort | null;
+  observed_effort: Effort | null;
+  observed_model: string | null;
+  observed_turn: string | null;
+  next_effort: Effort | null;
   id: number;
   task_id: number;
   worker: string;
@@ -287,9 +303,15 @@ export class Store extends Database {
     criteria: string,
     orchestratorId: string,
     label: string,
+    workerEffortRange?: EffortRange,
   ) {
     return this.transaction(() => {
       this.coordinator(owner);
+      if (
+        workerEffortRange &&
+        rank(workerEffortRange.min) > rank(workerEffortRange.max)
+      )
+        throw Error("Invalid Worker effort range.");
       if (this.session(orchestratorId))
         throw Error("Use a fresh Orchestrator thread for this objective.");
       const identity = this.enroll(
@@ -301,7 +323,7 @@ export class Store extends Database {
       );
       const taskId = Number(
         this.run(
-          "INSERT INTO tasks(owner,reviewer,orchestrator,scope,title,criteria,state,updated_at) VALUES(?,?,?,?,?,?,'queued',?)",
+          "INSERT INTO tasks(owner,reviewer,orchestrator,scope,title,criteria,state,updated_at,effort_min,effort_max) VALUES(?,?,?,?,?,?,'queued',?,?,?)",
           owner,
           owner,
           orchestratorId,
@@ -309,6 +331,8 @@ export class Store extends Database {
           title,
           criteria,
           this.now(),
+          workerEffortRange?.min ?? null,
+          workerEffortRange?.max ?? null,
         ).lastInsertRowid,
       );
       this.event(owner, taskId, null, "delegated", title);
@@ -327,13 +351,40 @@ export class Store extends Database {
     return task;
   }
 
-  assign(actorId: string, taskId: number, workerId: string, label: string) {
+  private range(task: Task) {
+    const policy =
+      task.objective_id === null
+        ? task
+        : this.task(task.owner, task.objective_id);
+    return policy.effort_min && policy.effort_max
+      ? { min: policy.effort_min, max: policy.effort_max }
+      : undefined;
+  }
+
+  assign(
+    actorId: string,
+    taskId: number,
+    workerId: string,
+    label: string,
+    effort?: Effort,
+  ) {
     return this.transaction(() => {
       const task = this.managedTask(actorId, taskId);
       if (workerId === actorId || task.state !== "queued")
         throw new Error("Assign a queued task to a different thread.");
       if (task.orchestrator && task.orchestrator !== workerId)
         throw Error("Reassign this objective to its original Orchestrator.");
+      if (task.orchestrator && effort !== undefined)
+        throw Error("Reasoning selection applies only to Workers.");
+      const prior = this.one<Attempt>(
+        "SELECT * FROM attempts WHERE task_id=? ORDER BY id DESC LIMIT 1",
+        taskId,
+      );
+      const expected = prior?.next_effort ?? prior?.requested_effort;
+      if (prior && effort !== undefined && effort !== expected)
+        throw Error("Use the effort selected by the previous review.");
+      const selected = effort ?? expected ?? undefined;
+      if (!task.orchestrator) checkEffort(selected, this.range(task));
       const waiting = this.all<Prerequisite>(
         `SELECT p.id,p.title,p.state FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id
          WHERE d.task_id=? AND p.state<>'done' ORDER BY p.id`,
@@ -358,7 +409,7 @@ export class Store extends Database {
         task.orchestrator ? "orchestrator" : "worker",
         actorId,
       );
-      return this.startAttempt(task.owner, taskId, worker, label);
+      return this.startAttempt(task.owner, taskId, worker, label, selected);
     });
   }
 
@@ -367,12 +418,14 @@ export class Store extends Database {
     taskId: number,
     worker: { threadId: string; pairingCode: string },
     label: string,
+    effort?: Effort,
   ) {
     const attemptId = Number(
       this.run(
-        "INSERT INTO attempts(task_id,worker) VALUES(?,?)",
+        "INSERT INTO attempts(task_id,worker,requested_effort) VALUES(?,?,?)",
         taskId,
         worker.threadId,
+        effort ?? null,
       ).lastInsertRowid,
     );
     this.run(
@@ -381,8 +434,65 @@ export class Store extends Database {
       this.now(),
       taskId,
     );
-    this.event(owner, taskId, attemptId, "assigned", label);
-    return { taskId, attemptId, ...worker };
+    this.event(
+      owner,
+      taskId,
+      attemptId,
+      "assigned",
+      effort ? `${label} · requested ${effort}` : label,
+    );
+    return {
+      taskId,
+      attemptId,
+      ...worker,
+      ...(effort
+        ? { effort, delivery: delivery(worker.threadId, effort) }
+        : {}),
+    };
+  }
+
+  recordWorkerSettings(actor: string, id: number, input: WorkerSettings) {
+    return this.transaction(() => {
+      this.reviewer(actor);
+      const { task, attempt } = this.work(input.workerId, id);
+      if (task.reviewer !== actor || task.orchestrator)
+        throw Error("Only the assigned Worker reviewer may record settings.");
+      if (!input.model.trim() || !input.turnId.trim())
+        throw Error("Model and turn required.");
+      if (input.effort !== null) rank(input.effort);
+      if (attempt.observed_turn) {
+        if (
+          attempt.observed_turn !== input.turnId ||
+          attempt.observed_model !== input.model ||
+          attempt.observed_effort !== input.effort
+        )
+          throw Error("Conflicting Worker settings for this attempt.");
+      } else {
+        if (
+          !["assigned", "running", "blocked", "review", "failed"].includes(
+            task.state,
+          ) ||
+          this.one(
+            "SELECT 1 FROM messages WHERE attempt_id=? AND kind IN ('completed','failed') AND acknowledged_at IS NOT NULL",
+            id,
+          )
+        )
+          throw Error("Attempt is closed.");
+        this.run(
+          "UPDATE attempts SET observed_turn=?,observed_model=?,observed_effort=? WHERE id=?",
+          input.turnId,
+          input.model,
+          input.effort,
+          id,
+        );
+      }
+      return {
+        attemptId: id,
+        requestedEffort: attempt.requested_effort,
+        ...input,
+        status: effortStatus({ ...attempt, observed_effort: input.effort }),
+      };
+    });
   }
 
   private work(identity: WorkerIdentity, attemptId: number) {
@@ -438,6 +548,23 @@ export class Store extends Database {
       );
       return {
         attempt,
+        ...(attempt.next_effort && receipt && actor !== attempt.worker
+          ? {
+              retryReason: this.one<{ note: string }>(
+                "SELECT note FROM messages WHERE id=?",
+                receipt.messageId,
+              )?.note,
+            }
+          : {}),
+        reasoningStatus: task.orchestrator ? null : effortStatus(attempt),
+        ...(current &&
+        actor === task.reviewer &&
+        !task.orchestrator &&
+        !attempt.ended_at &&
+        attempt.requested_effort
+          ? { delivery: delivery(attempt.worker, attempt.requested_effort) }
+          : {}),
+        workerEffortRange: this.range(task),
         current,
         taskState: current ? task.state : null,
         observedEventId: latest?.id,
@@ -611,7 +738,7 @@ export class Store extends Database {
 
   claim(worker: WorkerIdentity, id: number) {
     return this.transaction(() => {
-      const { task, session } = this.work(worker, id);
+      const { task, session, attempt } = this.work(worker, id);
       if (task.state !== "assigned")
         throw new Error("Attempt is no longer available to claim.");
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
@@ -625,6 +752,10 @@ export class Store extends Database {
         scope: task.scope,
         objectiveId: task.objective_id,
         reviewer: task.reviewer,
+        ...(attempt.requested_effort
+          ? { effort: attempt.requested_effort }
+          : {}),
+        ...(task.orchestrator ? { workerEffortRange: this.range(task) } : {}),
       };
     });
   }
@@ -864,6 +995,7 @@ export class Store extends Database {
     id: number,
     decision: "accept" | "requeue" | "escalate" | "ack",
     note: string,
+    nextEffort?: Effort,
   ) {
     return this.transaction(() => {
       const msg = requireValue(
@@ -876,10 +1008,28 @@ export class Store extends Database {
       );
       if (msg.kind === "recovery")
         throw Error("Use resolve_recovery for this decision.");
+      if (
+        nextEffort !== undefined &&
+        (decision !== "requeue" || !terminal(msg.kind) || !note.trim())
+      )
+        throw Error(
+          "A higher effort requires a reasoned requeue of a Worker report.",
+        );
+      const previous = terminal(msg.kind)
+        ? this.one<Attempt>("SELECT * FROM attempts WHERE id=?", msg.attempt_id)
+        : undefined;
       if (msg.acknowledged_at !== null) {
-        if (msg.decision !== decision || msg.note !== note)
+        if (
+          msg.decision !== decision ||
+          msg.note !== note ||
+          (previous?.next_effort ?? undefined) !== nextEffort
+        )
           throw new Error("Already acknowledged with a different decision.");
-        return { messageId: id, decision };
+        return {
+          messageId: id,
+          decision,
+          ...(nextEffort ? { nextEffort } : {}),
+        };
       }
       const session = requireValue(this.session(actor), "Unknown session.");
       if (terminal(msg.kind)) {
@@ -904,6 +1054,27 @@ export class Store extends Database {
         const objective = this.activeObjective(session);
         if ((objective?.id ?? null) !== task.objective_id)
           throw Error("Task outside your review scope.");
+        if (nextEffort !== undefined) {
+          if (task.orchestrator || !previous)
+            throw Error("Only Worker reports can raise effort.");
+          checkEffort(nextEffort, this.range(task));
+          const baseline =
+            previous.requested_effort ?? previous.observed_effort;
+          if (
+            !baseline ||
+            rank(nextEffort) <= rank(baseline) ||
+            (previous.observed_effort &&
+              rank(nextEffort) <= rank(previous.observed_effort))
+          )
+            throw Error(
+              "Choose a higher effort than the previous Worker setting or escalate the unresolved gap.",
+            );
+          this.run(
+            "UPDATE attempts SET next_effort=? WHERE id=?",
+            nextEffort,
+            previous.id,
+          );
+        }
         this.transition(
           task,
           decision === "accept"
@@ -912,7 +1083,7 @@ export class Store extends Database {
               ? "queued"
               : "failed",
           decision,
-          note,
+          nextEffort ? `${note} · retry at ${nextEffort}` : note,
         );
         if (decision === "requeue")
           this.run("UPDATE tasks SET attempt_id=NULL WHERE id=?", task.id);
@@ -938,7 +1109,7 @@ export class Store extends Database {
         this.event(session.owner, null, msg.attempt_id, "ack", String(id));
       }
       this.recordDecision(id, decision, note);
-      return { messageId: id, decision };
+      return { messageId: id, decision, ...(nextEffort ? { nextEffort } : {}) };
     });
   }
 

@@ -26,6 +26,12 @@ Inspect the whole hierarchy with `get_board`. The Orchestrator reviews its own W
 3. Select from `get_board.readyTaskIds` and `availableWorkerIds`, or use a fresh worker thread for a ready task. Inspect `tasks[].prerequisites` for missing inputs. Refresh if an assignment loses a race. Call `assign_task` on a queued task with the worker's Desktop UUID and label. Deliver the attempt ID, scope and any required one-time code privately to that worker through Desktop's `send_message_to_thread`. Ask it to follow `$coordinator-worker`. MCP `send_message` writes inbox mail without starting an idle chat.
 4. If sending fails, inspect the worker and existing attempt before retrying. A silent chat can still have an open assignment. During an active turn use Desktop's `wait_threads` when useful. For later wake-ups, verify an authorized [dispatcher](../../../README.md#delivery) is running for the board owner, or check the inbox on the next turn.
 
+## Choose Worker reasoning effort
+
+Check that the selected release exposes `record_worker_settings`. For a direct task, choose an appropriate `effort` on `assign_task` or omit it to keep the harness default. For a team, set optional `workerEffortRange` on `delegate_objective`, for example `{"min":"medium","max":"high"}`. This applies to the team's Workers. Leave the Orchestrator and Director settings alone.
+
+For direct Workers follow the [reviewer's delivery and retry steps](../coordinator-orchestrate/SKILL.md#deliver-and-verify-worker-reasoning). Apply the returned `thinking` value on the authorized Desktop turn. Verify actual settings before review. A higher-effort retry requires `review_result` with `requeue`, a specific gap and `nextEffort`, then a fresh assignment. Never raise effort to bypass missing permission or input.
+
 ## Review managed changes
 
 For code objectives with [managed workspaces](../../../README.md#managed-workspaces), include the approved base, owned paths, integration checks and application scope in delegation. For direct assignments perform the [reviewer's workspace steps](../coordinator-orchestrate/SKILL.md#manage-code-workspaces) yourself before delivery and during review. Preserve the designated board and verify the workspace tools are loaded.

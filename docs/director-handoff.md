@@ -2,11 +2,19 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+**Stage 6B · 20 December 2026**
+
+[Worker reasoning](reports/stage-6b.md) passed the local Medium to High retry on the same Worker. Cloud effort was unavailable in Desktop metadata for both turns. Use [the reviewer procedure](../README.md#worker-reasoning) and preserve that uncertainty. The Director stays on Astra High. The next planned stage is [7A](improvements.md#7a--test-recommendations-before-enabling-installation).
+
+The [installed build](reports/stage-6b.md#installation-and-live-board-verification) is `bb66a531225e` with 31 tools, schema 8 and 78 passing tests. All 77 original records matched the backup on both the rehearsal copy and the live board. The private schema 7 backup and previous project config are under `board.sqlite.stage6b-*/` beside the database. Preserve later writes before any restore. The previous binary cannot reopen schema 8.
+
+After the Desktop restart, the Director chat reported `bb66a531225e` for all three build IDs and `reloadRequired` was false. Its native catalog exposed all 31 tools, including `record_worker_settings`. Check other chats before using them for board writes.
+
 **Stage 6 · 20 December 2026**
 
 [Reminder recovery](reports/stage-6.md) passed with the pinned 5E CLI, schema 7 and 73 tests. The new [macOS controller](../scripts/reminders.mjs) runs separately from the release. One dispatcher restarted under launchd, then a fresh start picked up two pending reports on a disposable board. The original Coordinator handled both despite a second chat viewing the board. The test job was unloaded. No production reminders were enabled.
 
-Use [delivery controls](../README.md#delivery) only for the authorized reviewer. Reopen an unloaded chat to recover missed mail. The next planned work is [Stage 7A](improvements.md#7a--test-recommendations-before-enabling-installation), a recommendation-only skill discovery trial.
+Use [delivery controls](../README.md#delivery) only for the authorized reviewer. Reopen an unloaded chat to recover missed mail.
 
 **Stage 5E installation · 20 December 2026**
 

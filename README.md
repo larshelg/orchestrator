@@ -41,7 +41,7 @@ See [the Desktop reload findings](docs/findings.md#pinned-releases-and-desktop-r
 
 The [App Server API](https://developers.openai.com/codex/app-server/) documents `config/mcpServer/reload` and thread-scoped `mcpServerStatus/list`. The local Desktop processes used stdio during the pilot and the CLI's default control socket was absent. The installer does not start a separate App Server or interrupt running chats.
 
-**Upgrading to the workspace release** — Back up the SQLite database and [rehearse on a copy](docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board) before the first connection. Schema 7 supports both development layouts of schema 6. It preserves existing attempts and adds missing workspace metadata and the active integration constraint where necessary. An unpinned development process cannot migrate an existing implicit board. Reconnect old sessions before writing. Check the build ID even if the version string is unchanged. Earlier releases cannot reopen schema 7 and changing the pin alone cannot downgrade the database.
+**Upgrading an existing board** — Stop dispatchers and other writers, back up SQLite and [rehearse on a copy](docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board) before the first connection. Schema 7 handles both development layouts of schema 6. Schema 8 adds optional Worker reasoning settings and leaves historical settings unknown. Even a status command using a newer CLI can migrate the database. Verify the new build ID and reconnect old sessions before writing. A schema 7 release cannot reopen schema 8 and changing the pin alone cannot downgrade the database.
 
 ## Run one project
 
@@ -58,6 +58,17 @@ The [App Server API](https://developers.openai.com/codex/app-server/) documents 
 3. The Orchestrator uses `create_task` within that objective, then assigns [Workers](.agents/skills/coordinator-worker/SKILL.md) and reviews their reports. Each acting chat needs its own Desktop permissions. Workers stay with one supervisor. The server limits access to board records. Scope text describes permitted work to the team and provides no filesystem isolation.
 4. Use `report_blocker` on the objective attempt for a decision beyond the team's scope. The Coordinator acknowledges the escalation and returns a decision. When child work is resolved, the Orchestrator submits combined evidence through `complete_task`. The Coordinator reviews that report. If the objective is requeued, use `assign_task` with the original Orchestrator UUID.
 5. Open `show_board` as the Coordinator to see all teams and direct assignments, or as an Orchestrator for its own team. Unread counts and delivery retry controls belong to the current reviewer.
+
+### Worker reasoning
+
+Use a build that lists `record_worker_settings`. The Coordinator chooses effort for direct Workers. On `delegate_objective`, the Coordinator can set `workerEffortRange` to `{"min":"medium","max":"high"}`. The Orchestrator sees that range on claim and must select a level within it for each new Worker task. Without a range, omit `effort` to inherit the harness default.
+
+1. Choose a supported level. For example, call `assign_task` with `{"taskId":12,"workerId":"<thread UUID>","label":"Delivery tests","effort":"medium"}` using the actual task ID and Worker UUID. For authorized local chat creation, the initial waiting turn can use the same `thinking` setting.
+2. On the authorized assignment turn, pass the returned `delivery.desktop` fields to Desktop's `send_message_to_thread` alongside the prompt and correct host. Repeat the setting on follow-ups. For local CLI use the returned `delivery.localCliOptions` as separate arguments to `codex exec resume`. Never pass that override to `--cloud`. The [trial](docs/reports/stage-6b.md) found that cloud startup rejected it.
+3. Before another turn, compare the sent turn ID and Worker UUID with `read_thread`. The assigned reviewer calls `record_worker_settings` with `attemptId`, `workerId`, `turnId`, `model` and the actual `reasoningEffort` as `effort`. Use `null` for a missing level. If the model or turn is unknown, leave the request unverified. Inspect the attempt or expand the task to see mismatches. If verified effort is required, resolve any discrepancy before accepting.
+4. If the result misses a criterion that deeper reasoning could address, call `review_result` with a concrete reason, for example `{"messageId":21,"decision":"requeue","note":"Cover the expired lease race","nextEffort":"high"}`. Call `assign_task` again on the same task without specifying effort. It inherits High. Send the fresh attempt ID and review gap to the same Worker or an authorized replacement. Check the new turn and review the result independently.
+
+An ordinary requeue keeps the previous request. A higher retry requires a known requested or observed baseline and must exceed both when available. Replaying a review requires the same decision, note and `nextEffort`. Missing approvals and inputs are blockers. A delivery retry only resends a reminder.
 
 ### Schedule dependent work
 

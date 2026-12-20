@@ -18,6 +18,7 @@
   "inspect_workspace",
   "prepare_integration",
   "prepare_workspace",
+  "record_worker_settings",
   "recover_attempt",
   "register_session",
   "report_blocker",

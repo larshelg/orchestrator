@@ -1,7 +1,7 @@
 // A session-only launchd job runs the same pinned CLI as manual dispatch.
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -23,9 +23,10 @@ function inspect(path, reviewer) {
   const db = new DatabaseSync(path, { readOnly: true });
   try {
     db.exec("PRAGMA busy_timeout=5000; BEGIN");
-    if (db.prepare("PRAGMA user_version").get().user_version !== 7)
+    const schema = db.prepare("PRAGMA user_version").get().user_version;
+    if (![7, 8].includes(schema))
       throw Error(
-        "Verify the schema 7 installation before starting reminders.",
+        "Verify the schema 7 or 8 installation before starting reminders.",
       );
     const session = db
       .prepare("SELECT role,busy_until FROM sessions WHERE id=?")
@@ -39,7 +40,12 @@ function inspect(path, reviewer) {
        WHERE m.recipient=? AND m.acknowledged_at IS NULL ORDER BY d.message_id`,
       )
       .all(reviewer);
-    return { role: session.role, busyUntil: session.busy_until, deliveries };
+    return {
+      schema,
+      role: session.role,
+      busyUntil: session.busy_until,
+      deliveries,
+    };
   } finally {
     db.close();
   }
@@ -137,6 +143,15 @@ export function manage(args, path = boardPath, project = root, system = mac) {
     throw Error("Select a verified project release before starting reminders.");
   const dir = releaseDir(pin, project);
   checkRelease(dir, pin);
+  // The schema 8 release introduced record_worker_settings. A schema 7
+  // dispatcher cannot reopen that board, and a newer one would migrate it.
+  const tools = z
+    .array(z.string())
+    .parse(JSON.parse(readFileSync(join(dir, "tools.json"), "utf8")));
+  if (inbox.schema !== (tools.includes("record_worker_settings") ? 8 : 7))
+    throw Error(
+      "Dispatcher and board schemas differ. Complete the reviewed upgrade before starting reminders.",
+    );
   const codex = system.codex();
   if (!isAbsolute(codex)) throw Error("Expected an absolute Codex CLI path.");
   system.bootstrap(system.domain, {

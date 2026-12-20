@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { fileURLToPath } from "node:url";
+import { efforts } from "./reasoning.js";
 
 // Keep the original checkout key (including its trailing separator) across releases.
 export const projectRoot = process.env.COORDINATOR_PROJECT_ROOT
@@ -268,6 +269,34 @@ function upgradeWorkspaces(db: DatabaseSync) {
   }
 }
 
+const levels = efforts.map((level) => `'${level}'`).join(",");
+const reasoning = `
+ALTER TABLE tasks ADD COLUMN effort_min TEXT CHECK(effort_min IN (${levels}));
+ALTER TABLE tasks ADD COLUMN effort_max TEXT CHECK(effort_max IN (${levels}));
+ALTER TABLE attempts ADD COLUMN requested_effort TEXT CHECK(requested_effort IN (${levels}));
+ALTER TABLE attempts ADD COLUMN observed_effort TEXT CHECK(observed_effort IN (${levels}));
+ALTER TABLE attempts ADD COLUMN observed_model TEXT;
+ALTER TABLE attempts ADD COLUMN observed_turn TEXT;
+ALTER TABLE attempts ADD COLUMN next_effort TEXT CHECK(next_effort IN (${levels}));
+CREATE UNIQUE INDEX one_worker_turn ON attempts(worker,observed_turn) WHERE observed_turn IS NOT NULL;
+
+-- Already-connected legacy clients must not bypass a range or pending retry.
+CREATE TRIGGER require_worker_effort BEFORE INSERT ON attempts
+BEGIN
+  SELECT RAISE(ABORT,'Worker effort outside delegated range.') WHERE EXISTS(
+    SELECT 1 FROM tasks t JOIN tasks p ON p.id=t.objective_id
+    WHERE t.id=NEW.task_id AND p.effort_min IS NOT NULL AND
+    (NEW.requested_effort IS NULL OR
+      instr(',${efforts.join(",")},', ','||NEW.requested_effort||',') NOT BETWEEN
+      instr(',${efforts.join(",")},', ','||p.effort_min||',') AND
+      instr(',${efforts.join(",")},', ','||p.effort_max||',')));
+  SELECT RAISE(ABORT,'Worker effort conflicts with previous review.') WHERE EXISTS(
+    SELECT 1 FROM attempts a WHERE a.id=(SELECT max(id) FROM attempts WHERE task_id=NEW.task_id)
+    AND coalesce(a.next_effort,a.requested_effort) IS NOT NULL
+    AND NEW.requested_effort IS NOT coalesce(a.next_effort,a.requested_effort));
+END;
+`;
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -312,9 +341,9 @@ export class Database {
         );
         if (!version) throw new Error("Missing SQLite schema version.");
         const { user_version } = version;
-        if (user_version > 7)
+        if (user_version > 8)
           throw new Error("Unsupported Coordinator schema.");
-        if (user_version === 7) return;
+        if (user_version === 8) return;
         // A legacy global registration can start dist from an unrelated chat.
         if (
           user_version > 0 &&
@@ -334,10 +363,11 @@ export class Database {
         if (user_version < 4) this.db.exec(dependencies);
         if (user_version < 5) this.db.exec(recovery);
         if (user_version < 6) this.db.exec(workspaces);
-        else upgradeWorkspaces(this.db);
+        else if (user_version === 6) upgradeWorkspaces(this.db);
+        this.db.exec(reasoning);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
-        this.db.exec("PRAGMA user_version=7");
+        this.db.exec("PRAGMA user_version=8");
       });
     } finally {
       this.db.exec("PRAGMA foreign_keys=ON");

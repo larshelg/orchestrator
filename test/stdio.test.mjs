@@ -710,3 +710,110 @@ test("a recovery hold survives reconnect and releases only one new assignment", 
   );
   assert.equal(board.deliveries[0].state, "acknowledged");
 });
+
+test("a supervised Medium to High retry survives reconnection and keeps unverified effort explicit", async (t) => {
+  const path = tempDb(t),
+    owner = randomUUID(),
+    team = randomUUID(),
+    worker = randomUUID();
+  const [lead, reviewer, agent] = await Promise.all([
+    connect(path, owner),
+    connect(path, team),
+    connect(path, worker),
+  ]);
+  t.after(async () => {
+    await Promise.all([
+      lead.client.close(),
+      reviewer.client.close(),
+      agent.client.close(),
+    ]);
+  });
+  await lead.call("register_session");
+  const workerEffortRange = { min: "medium", max: "high" };
+  const objective = await lead.call("delegate_objective", {
+    title: "Trial",
+    scope: "Synthetic",
+    criteria: "Delivery",
+    orchestratorId: team,
+    label: "Team",
+    workerEffortRange,
+  });
+  assert.deepEqual(
+    (await reviewer.call("claim_task", { attemptId: objective.attemptId }))
+      .workerEffortRange,
+    workerEffortRange,
+  );
+  const { taskId } = await reviewer.call("create_task", {
+    title: "Review",
+    criteria: "Cover the race",
+  });
+  const assign = { taskId, workerId: worker, label: "Tester" };
+  await assert.rejects(
+    reviewer.call("assign_task", { ...assign, effort: "xhigh" }),
+    /range/,
+  );
+  const a = await reviewer.call("assign_task", { ...assign, effort: "medium" });
+  assert.deepEqual(a.delivery.desktop, {
+    threadId: worker,
+    thinking: "medium",
+  });
+  const first = { attemptId: a.attemptId };
+  assert.equal((await agent.call("claim_task", first)).effort, "medium");
+  const evidence = {
+    ...first,
+    workerId: worker,
+    turnId: randomUUID(),
+    model: "example",
+    effort: "medium",
+  };
+  await assert.rejects(agent.call("record_worker_settings", evidence));
+  assert.equal(
+    (await reviewer.call("record_worker_settings", evidence)).status,
+    "observed",
+  );
+  const report = await agent.call("complete_task", {
+    ...first,
+    summary: "Normal only",
+    evidence: "Partial",
+  });
+  const review = {
+    ...report,
+    decision: "requeue",
+    note: "Missing lease race",
+    nextEffort: "high",
+  };
+  const receipt = await reviewer.call("review_result", review);
+  const again = await connect(path, team);
+  t.after(() => again.client.close());
+  const b = await again.call("assign_task", assign);
+  assert.equal(b.delivery.desktop.thinking, "high");
+  assert.deepEqual(await again.call("review_result", review), receipt);
+  await assert.rejects(
+    again.call("review_result", { ...review, nextEffort: "xhigh" }),
+    /different decision/,
+  );
+  assert.equal(
+    (await again.call("inspect_attempt", first)).retryReason,
+    review.note,
+  );
+  const second = { attemptId: b.attemptId };
+  assert.equal((await agent.call("claim_task", second)).effort, "high");
+  const obs = await again.call("record_worker_settings", {
+    ...evidence,
+    ...second,
+    turnId: randomUUID(),
+    effort: null,
+  });
+  assert.equal(obs.status, "unverified");
+  const board = await again.call("show_board");
+  const attempts = board.attempts.filter((a) => a.task_id === taskId);
+  assert.deepEqual(
+    attempts.map((a) => [a.requested_effort, a.observed_effort, a.next_effort]),
+    [
+      ["high", null, null],
+      ["medium", "medium", "high"],
+    ],
+  );
+  assert.equal(attempts[0].observed_model, "example");
+  assert.equal(attempts[1].evidence, "Partial");
+});

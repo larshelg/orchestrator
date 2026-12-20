@@ -82,6 +82,14 @@ The Orchestrator is a Codex session supported by deterministic MCP tools. It rea
 | Dispatcher      | Route worker reminders to the assigned reviewer and escalation or integration reminders to the Coordinator. Keep reports recoverable when a chat is idle or delivery fails.                  |
 | Skybridge board | Show objectives grouped by Orchestrator, with task readiness, worker attempts, evidence and pending decisions available on demand. Keep direct assignments visible on the same board.        |
 
+## Worker reasoning and reviewed retries
+
+The Coordinator selects the requested effort for a direct Worker. For a delegated objective it may set an inclusive range. The Orchestrator chooses the effort on its own child assignments. The [store](../src/store.ts) checks the reviewer and range before enrollment. [SQLite](../src/database.ts) also rejects assignments that bypass a range or a previously selected retry level.
+
+The board returns [delivery parameters](../src/reasoning.ts) for the authorized reviewer to apply when sending the assignment. Only the harness can apply a reasoning setting. The reviewer matches the Worker and turn before recording the model and effort observed in Desktop. This is reviewer-supplied evidence. The MCP server checks identity, ownership and replay consistency but cannot independently attest to the harness setting. The board distinguishes a missing value from a mismatch. No model reasoning text is stored.
+
+A reviewer can attach a higher level to a reasoned requeue of a terminal report. The review, acknowledgment and retry choice commit in one transaction. The subsequent assignment reads the previous attempt's choice and issues a fresh attempt ID. Review replay never sends a prompt or creates an attempt. Previous evidence, observed settings and the retry reason remain inspectable. See [the local and cloud trial](reports/stage-6b.md) and [operator steps](../README.md#worker-reasoning).
+
 ## Task readiness
 
 **The server determines which assignments are valid. The reviewer chooses among them.** A queued task is Ready when every hard prerequisite is `done`. A completion awaiting review, failure, cancellation or requeue leaves dependents Waiting. A task with no prerequisites qualifies immediately.

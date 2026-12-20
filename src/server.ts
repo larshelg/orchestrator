@@ -2,6 +2,7 @@ import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { Store } from "./store.js";
+import { efforts } from "./reasoning.js";
 import { runtimeInfo, version } from "./runtime.js";
 
 const read = {
@@ -22,6 +23,7 @@ const prerequisiteIds = z
   );
 const text = z.string().trim().min(1).max(4000);
 const label = text.max(80);
+const effort = z.enum(efforts);
 const report = { attemptId: id, summary: text, evidence: text };
 const reply = <T extends object>(data: T) => ({
   structuredContent: data,
@@ -294,10 +296,19 @@ export const app = new Skybridge({
             criteria: text,
             orchestratorId: z.uuid(),
             label,
+            workerEffortRange: z
+              .object({ min: effort, max: effort })
+              .describe(
+                "Optional inclusive range. Requires an explicit in-range Worker effort on initial child assignment.",
+              )
+              .optional(),
           },
           annotations: write,
         },
-        async ({ title, scope, criteria, orchestratorId, label }, extra) =>
+        async (
+          { title, scope, criteria, orchestratorId, label, workerEffortRange },
+          extra,
+        ) =>
           reply(
             store.delegate(
               actor(extra),
@@ -306,6 +317,7 @@ export const app = new Skybridge({
               criteria,
               orchestratorId,
               label,
+              workerEffortRange,
             ),
           ),
       )
@@ -313,12 +325,36 @@ export const app = new Skybridge({
         {
           name: "assign_task",
           description:
-            "Assign a ready task from get_board.readyTaskIds to an available local thread. Give only that thread its one-time code and attemptId.",
-          inputSchema: { taskId: id, workerId: z.uuid(), label },
+            "Assign a ready task to an available thread. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
+          inputSchema: {
+            taskId: id,
+            workerId: z.uuid(),
+            label,
+            effort: effort.optional(),
+          },
           annotations: write,
         },
-        async ({ taskId, workerId, label }, extra) =>
-          reply(store.assign(actor(extra), taskId, workerId, label)),
+        async ({ taskId, workerId, label, effort }, extra) =>
+          reply(store.assign(actor(extra), taskId, workerId, label, effort)),
+      )
+      .registerTool(
+        {
+          name: "record_worker_settings",
+          description:
+            "Assigned reviewer only. Record the actual Worker thread ID, turn ID, model and reasoning effort from read_thread for this attempt. Never infer settings from the request or Worker text. Missing evidence remains unverified.",
+          inputSchema: {
+            attemptId: id,
+            workerId: z.uuid(),
+            turnId: text.max(128),
+            model: text.max(120),
+            effort: effort
+              .nullable()
+              .describe("Use null if the harness reports no reasoning effort."),
+          },
+          annotations: { ...write, idempotentHint: true },
+        },
+        async ({ attemptId, ...input }, extra) =>
+          reply(store.recordWorkerSettings(actor(extra), attemptId, input)),
       )
       .registerTool(
         {
@@ -499,16 +535,25 @@ export const app = new Skybridge({
         {
           name: "review_result",
           description:
-            "Review a completion or failure and atomically acknowledge it. Requeue requires a new assignment.",
+            "Review a completion or failure. To retry a Worker at higher reasoning effort choose requeue, explain the gap in note and supply nextEffort. Assign separately after review. No automatic send.",
           inputSchema: {
             messageId: id,
             decision: z.enum(["accept", "requeue", "escalate"]),
             note: text,
+            nextEffort: effort.optional(),
           },
           annotations: write,
         },
-        async ({ messageId, decision, note }, extra) =>
-          reply(store.acknowledge(actor(extra), messageId, decision, note)),
+        async ({ messageId, decision, note, nextEffort }, extra) =>
+          reply(
+            store.acknowledge(
+              actor(extra),
+              messageId,
+              decision,
+              note,
+              nextEffort,
+            ),
+          ),
       )
       .registerTool(
         {

@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**[Stage 6 passed](reports/stage-6.md).** Background reminders are opt-in for the current macOS login. [Stage 7A](#7a--test-recommendations-before-enabling-installation) is next.
+**[Stage 6B is installed](reports/stage-6b.md#installation-and-live-board-verification).** Schema 8 preserved all 77 original records. Cloud effort remains unverified. [Stage 7A](#7a--test-recommendations-before-enabling-installation) is next.
 
 Use the [architecture](architectur.md) for how Coordinator works today and the [Director skill](../.agents/skills/coordinator-director/SKILL.md) for developing and verifying a stage. The [testing handoff](director-handoff.md) records the last verified installation and [repeatable checks](stage-4-fixtures.md).
 
@@ -46,6 +46,7 @@ Start with recommendations only. Keep the [existing roles](architectur.md#who-ma
 | 5A–5D · Supervised trials | Two local Workers and two mixed pairs integrated six regression tests with the Director managing files. | [Stage 5D](reports/stage-5d.md) |
 | 5E · Managed workspaces | Native collection, conflict review, verified integration, checkpoint restoration and cleanup. | [Stage 5E](reports/stage-5e.md) |
 | 6 · Reminder delivery | Supervised dispatcher restart, scoped routing, bounded retries and review recovery. | [Stage 6](reports/stage-6.md) |
+| 6B · Worker reasoning | Reviewed Medium to High retry confirmed locally. Cloud settings remain unverified. | [Stage 6B](reports/stage-6b.md) |
 
 The Stage 2 and 3A workflows passed with release approval deliberately withheld. The Stage 2 board check verified data only. Stage 3A confirmed panel placement on its own board.
 
@@ -86,6 +87,16 @@ Keep live boards disconnected until account authentication, credential handling 
 - [x] Repeat the [Stage 2 trial](reports/stage-2.md) after a restart. Verify that a second chat viewing the board leaves [reminder routing](findings.md#accessing-an-existing-board-from-another-chat) unchanged.
 
 **Verified on a disposable board.** The restarted dispatcher woke the original Coordinator with one reminder for two reports. Reopening a reviewer connection recovered exhausted mail. A duplicate review committed once. See [the trial, simulations and restart limits](reports/stage-6.md).
+
+### 6B. Choose Worker reasoning levels and retry after review
+
+Keep the Director on Astra High. Let the Coordinator choose reasoning effort for each Worker assignment. For delegated work, the Coordinator sets the permitted range and the Orchestrator selects a level within it as the assigned reviewer. Leave the current default in place when no level is specified.
+
+- [x] **At assignment**, pass the selected effort to the Worker launch or resume command. Record the model, requested level and level confirmed by the harness on each attempt. Check local and cloud support separately. Surface unsupported or unverified settings to the reviewer.
+- [x] **At review**, compare the result with the acceptance criteria. If deeper reasoning could resolve a specific gap, explain the gap and select a higher supported level. For example, a Worker at Medium might verify normal delivery but miss a race between lease expiry and acknowledgment. The reviewer could request a High retry targeting that race. Missing permissions or inputs still require a blocker.
+- [x] **On retry**, use `review_result` with `requeue`, then `assign_task` for a fresh attempt on the same task. Preserve the original evidence, reviewer, scope and criteria. Reuse the Worker chat when it supports the change, or use an authorized replacement. Require a new review before any further increase. At the highest permitted level, report the unresolved gap.
+
+**Local trial passed.** Desktop confirmed Medium followed by High on the same Worker. The retry supplied the missing race analysis. Both cloud turns completed but their effort remained unverified. [Stage 6B evidence and limits](reports/stage-6b.md).
 
 ## Keeping the roadmap current
 

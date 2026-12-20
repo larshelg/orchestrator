@@ -21,6 +21,15 @@ Verify role `orchestrator`, board owner, and that `get_board.viewer` matches you
 - During a turn, use `wait_threads` as appropriate. A dispatcher for your own UUID can remind you when idle. Only start it when authorized. A Coordinator's dispatcher handles a separate inbox.
 - After a restart, read your inbox even if delivery shows `needs_attention`. Review pending reports directly when possible. An empty inbox after a duplicate reminder requires no action. Check an authorized macOS job with `pnpm run reminders status REVIEWER_UUID` using your own UUID and the same board. See [delivery recovery](../../../README.md#recover-a-missed-reminder).
 
+## Deliver and verify Worker reasoning
+
+1. Check for `record_worker_settings` and the objective claim's `workerEffortRange`. Choose an explicit `effort` within that range for each first assignment. Without a range, omit effort to inherit the default or select a supported level. For a new local chat set the same `thinking` on authorized creation when known. A waiting turn alone does not verify an assignment.
+2. Call `assign_task` and prepare any workspace. For an authorized Desktop send, use the returned `delivery.desktop` fields (`threadId`, `thinking`) in `send_message_to_thread` alongside the assignment prompt and verified host. Preserve the setting for follow-ups. Use `delivery.localCliOptions` only with local Codex CLI. Never send a second turn just because a response is lost.
+3. Match the returned turn ID and Worker UUID to `read_thread` before the next turn. Call `record_worker_settings` with `attemptId`, `workerId`, `turnId`, `model` and the observed `reasoningEffort` as `effort`. Use null when absent. Report unsupported, unverified or mismatched settings. If a verified level is required, pause on a discrepancy. Treat the requested level as intent only.
+4. If a terminal report misses a criterion that deeper reasoning could resolve, use `review_result` with decision `requeue`, a concrete gap in `note` and a higher permitted `nextEffort`. Reconcile any side effects. Call `assign_task` on the same task without overriding the saved choice. Give the Worker the fresh attempt ID and gap. Reuse its chat if supported, otherwise use an authorized replacement. Review again before another increase. Escalate unresolved work at the ceiling. Handle missing inputs and permissions as blockers.
+
+See [Worker reasoning](../../../README.md#worker-reasoning) for the cloud limits and retry example.
+
 ## Manage code workspaces
 
 For a managed code objective, use the [workspace procedure](../../../README.md#managed-workspaces) on the designated board. Check that the running build provides the tools. Keep the same client and database across checkouts. If a required tool is unavailable, stop and report the missing capability.

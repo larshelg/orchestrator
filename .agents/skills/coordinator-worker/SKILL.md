@@ -13,6 +13,8 @@ If host identity is unavailable after assignment, privately pair using `node scr
 
 Use `claim_task` with the assigned attempt ID and verify the returned reviewer, then read the title and acceptance criteria. Stop on a mismatched identity, invalid assignment or superseded attempt. On reconnect, call `inspect_attempt` and verify the attempt is still current, open and assigned to you. If superseded or abandoned, stop writing immediately. Reconcile the previous claim and partial output with the reviewer before continuing. Avoid starting the same work twice.
 
+If the claim includes `effort`, it is the reviewer's requested reasoning level. Only the reviewer records the actual harness setting. On a reviewed retry use the new attempt ID and original criteria, address the reported gap and preserve previous evidence. Report missing permissions or inputs as blockers.
+
 ## Managed file assignments
 
 When `claim_task` includes a workspace, verify the owned paths, directory, base and tree before editing. Use the designated board client throughout. A replacement must compare its restored checkpoint with the reviewer’s hash before continuing. Stop on a mismatched base, superseded attempt or unexplained change.

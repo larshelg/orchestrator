@@ -8,7 +8,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Goal and scope.** All 16 checks in the [6G report](reports/stage-6g-gemini-antigravity.md) passed under the user's [subscription amendment](reports/stage-6g-gemini-antigravity.md#decision-history). No deployment was requested. Keep 6F deferred and general ACP and billing design reserved for 6H.
 
-**Baseline.** Use local branch `codex/stage-6g` in the dedicated worktree `.coordinator/stage-6g` under the main project. Local main stayed at 5c601ed. Runner milestones bca1c5a and 83dad79 plus subscription correction fa51669 build candidate b878d55f74f1 on schema 12. The changes are local only. A separate clone needs these commits. Production remains [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check), pin 52b455f31b1b on schema 11. Its in-memory verification passed. No candidate connected to live data.
+**Baseline.** Local `main` includes all six Stage 6G commits through be7b68c. The dedicated worktree was retired after the fast-forward. Runner milestones bca1c5a and 83dad79 plus subscription correction fa51669 build candidate b878d55f74f1 on schema 12. The changes are local only. A separate clone needs these commits. Production remains [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check), pin 52b455f31b1b on schema 11. Its in-memory verification passed. No candidate connected to live data.
 
 **Evidence and limits.** The [live trial](reports/stage-6g-gemini-antigravity.md#live-subscription-team) used a real Desktop reviewer, Codex Worker, OpenCode 1.18.18 with MiniMax M3.1 Flash and Antigravity 1.6.1 with Gemini Neon. The reviewer independently verified the patches and applied them on a disposable source. Six MiniMax requests, two stopped attempts, one replacement success. All 139 automated tests and both installed OpenCode credential rehearsals passed. The fresh Desktop clients verified the installed server over stdio. Native candidate discovery is unverified. Review the [timeout evidence](findings.md#worker-completion-and-harness-shutdown) before unattended use.
 
@@ -18,7 +18,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Locate codex/stage-6g and read its handoff, completed 6G report and engineering findings. Brief me on the verified local candidate and remaining deployment risks. Keep production unchanged.
+> Act as Director using $coordinator-director. Read the handoff, completed 6G report and engineering findings on local main. Brief me on the verified local candidate and remaining deployment risks. Keep production unchanged.
 
 ## Verified development baseline
 

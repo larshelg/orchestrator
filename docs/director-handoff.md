@@ -1,18 +1,28 @@
-# Director testing handoff
+# Director handoff
 
-Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
+Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) and the [handoff protocol](../.agents/skills/coordinator-director/references/handoff-protocol.md). Start with the current entry. Earlier milestones describe their own checkpoints.
 
-Before testing, use the [Director’s isolation guide](../.agents/skills/coordinator-director/references/experiment-guidelines.md#run-isolated-rehearsals) to choose a replay, separate the trial from production and identify which results still need real agents.
+## Current handoff
 
-## Resume Stage 6D.3 in a fresh Director chat
+**20 December 2026 · Stage 6D.3 · Ready for a design briefing**
 
-**Ready to start · 20 December 2026.** Read the [roadmap](roadmap.md) and [6D.3 checklist](plans/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending). All three items remain open. Start from the local commit containing this handoff. It includes the Stage 6D plan, 6D.1 and 6D.2 implementation, tests, isolation guide and [unscheduled development instance proposal](future-work/development-instance.md). Check `git status -sb` before editing. The earlier Stage 6C revision `ca590da` predates this work.
+**Goal and scope.** Give an operator control over which local OpenCode requests can reach MiniMax and how much they can spend. The [roadmap](roadmap.md) places this work before Stage 7. Stage 6D is in progress. All three [6D.3 checks](plans/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending) remain open. Implementation has not started.
 
-**Where to start.** Trace the provider key from the [runner](../src/acp.ts) to the [OpenCode relay](../src/opencode.ts). The child receives a temporary local token. [`canSend`](../src/acp-runs.ts) checks the lease, run state and reviewer grant. The relay caps output at 4,096 tokens per request. The six-request limits in the [mixed](../scripts/acp-mixed.mjs) and [worktree](../scripts/acp-worktrees.mjs) trials belong to those fixtures. None of these controls enforces an operator-approved cumulative budget.
+**Baseline.** Revision `95555dc` on `main` contains 6D.1, 6D.2 and the plan. The commit containing this entry adds the handoff protocol. At preparation, the local tracking ref `origin/main` was still `ca590da`, which predates both commits. Verify that the receiving checkout contains both the baseline and the protocol. The candidate is `a9fd19ef7182`, schema 10. The installed Stage 6B pin is `bb66a531225e`, schema 8. Keep the candidate off the live board.
 
-**Suggested first test.** Use a scripted transport and a disposable board. Prove that missing, expired or revoked approval produces zero outgoing provider calls. Then race two sends for one remaining allowance, restart the runner and check that a retry cannot spend it again. Preserve [committed receipts](findings.md#worker-completion-and-harness-shutdown). The accounting design and handling of unknown usage remain open. Keep estimated costs distinct from actual billing.
+**Evidence.** The [isolated runner rehearsal](plans/stage-6d-opencode-release.md#installed-runner-rehearsal) passed 98 tests and four scripted replays. Real OpenCode ran with scripted provider responses and a simulated reviewer. [Restart and cancellation](plans/stage-6d-opencode-release.md#runner-recovery) preserved receipts and prevented duplicate delivery. These checks did not verify a cumulative budget or provider billing.
 
-**Boundaries.** Work on 6D.3 only when requested. Earlier approvals for credentials, paid calls and Desktop chats covered completed trials. Use synthetic data and the [scripted replays](../.agents/skills/coordinator-director/references/experiment-guidelines.md#pick-a-scripted-replay) without `--live`. Keep the schema 10 candidate away from the live schema 8 board. No activation or production migration is part of this phase. Run `pnpm check`, repeat affected replays and record evidence in the plan before advancing.
+**Decisions and open questions.** We separated reviewer enablement from provider authorization because board access alone cannot define permitted data or spend. The [runner](../src/acp.ts) holds the provider key and the [relay](../src/opencode.ts) supplies a temporary local token to OpenCode. Its 4,096-token output limit applies per request. The six-request caps in the [mixed](../scripts/acp-mixed.mjs) and [worktree](../scripts/acp-worktrees.mjs) trials belong to those fixtures. Decide how to count concurrent and uncertain sends, handle unknown usage and distinguish estimates from actual billing. The [dedicated development Coordinator](future-work/development-instance.md) remains an unscheduled proposal. The Director can work independently.
+
+**In flight.** No outstanding trial Workers, sends or cleanup are recorded for 6D.2. The temporary installation, processes and boards were removed. If new activity appears, reconcile [receipts and shutdown](findings.md#worker-completion-and-harness-shutdown) before replaying anything.
+
+**Authority.** The current handoff prepares a briefing. Earlier approvals for paid calls, credentials and Desktop chats covered completed trials. Use the [isolation guide](../.agents/skills/coordinator-director/references/experiment-guidelines.md#run-isolated-rehearsals) for subsequent authorized testing with synthetic data and scripted responses. No live requests, production migration or activation are included.
+
+**Next action.** Trace [`canSend`](../src/acp-runs.ts) through the relay and propose where approval and budget checks should occur before any provider call. Explain the trade-offs before implementation. Once requested, start by proving that missing, expired or revoked approval causes zero sends. Race two sends for one remaining allowance and check that a restart cannot spend it again. Run `pnpm check` and affected [scripted replays](../.agents/skills/coordinator-director/references/experiment-guidelines.md#pick-a-scripted-replay) before recording results in the plan.
+
+### Prompt for the next Director
+
+> Act as the Director using `$coordinator-director`. Read `docs/director-handoff.md` and the linked Stage 6D plan. Verify the checkout and any outstanding work. Brief me on 6D.3 and recommend how to enforce provider approval and spending limits before implementing anything. Keep the live board and release unchanged.
 
 ## Verified development baseline
 
@@ -104,7 +114,7 @@ The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and tw
 
 ## Start here in a fresh chat
 
-For stage work, follow the [Director lifecycle](../.agents/skills/coordinator-director/references/development-lifecycle.md). Find the current [roadmap entry](roadmap.md), open the linked plan and compare its status, current phase and next unchecked item with the evidence and the user's request. The checks below apply when verifying the installed release or reproducing recovery.
+Follow the [incoming Director procedure](../.agents/skills/coordinator-director/references/handoff-protocol.md#incoming-director) using the [current handoff](#current-handoff). The checks below apply only when verifying the installed release or reproducing recovery.
 
 1. Run `pnpm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
 2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. All three should match the project pin from step 1, with `transport` set to `stdio` and `reloadRequired` false.

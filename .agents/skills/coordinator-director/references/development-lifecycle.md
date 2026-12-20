@@ -86,7 +86,7 @@ Update the places affected by the work. Link to the authoritative record instead
 | [Handoff](../../../../docs/director-handoff.md) | Latest verified state, relevant working copy or installed release, open decision and a link to the next actionable item. |
 | [Future work](../../../../docs/future-work/) | Unscheduled ideas and research. |
 
-At a pause, leave enough context for a fresh chat to explain the goal, why this approach was chosen, what passed, what remains unknown and what can happen next. Separate implementation, simulation, live verification and installation. Keep a partially completed stage in `docs/plans/`.
+At a pause or stage transition, refresh the [current handoff](../../../../docs/director-handoff.md#current-handoff) using the [handoff protocol](handoff-protocol.md). Leave enough context for a fresh chat to explain the goal, why this approach was chosen, what passed, what remains unknown and what can happen next. Separate implementation, simulation, live verification and installation. Keep a partially completed stage in `docs/plans/`.
 
 ## Close the plan
 

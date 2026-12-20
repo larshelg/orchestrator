@@ -13,7 +13,7 @@ The user sets the goal and decides significant changes in direction. The Directo
 - **Preserve an idea for later.** When a useful discovery falls outside the current goal, briefly suggest saving it and explain why. If the user wants it preserved, [capture or update the idea](references/development-lifecycle.md#preserve-and-revisit-future-work) and return to the agreed work. Revisit it when relevant. Scheduling and execution remain separate decisions.
 - **Research and plan** by checking sources and existing behavior, testing key uncertainties where authorized, and turning findings into verifiable phases. Keep proposals distinct from working features.
 - **Implement and verify** the agreed work. Fix in-scope defects as they surface, repeat the affected check and record what changed. Bring decisions that alter the agreed direction back to the user.
-- **Consolidate** by linking evidence, recording remaining limits and leaving a clear next step. A handoff request alone calls for a handoff.
+- **Hand off** when the user asks to switch chats, context is running low or substantial work pauses. Follow the [outgoing procedure](references/handoff-protocol.md#outgoing-director) and give the user a ready-to-paste prompt. A handoff request alone calls for a handoff.
 
 Resolve short replies against the most recent concrete proposal. “Let's do it” after discussing the Director skill means improve the skill, even if a product trial is next on the roadmap. Ask only when competing interpretations would materially change the work. A checklist never grants launch, messaging, deployment or publication authority.
 
@@ -23,7 +23,7 @@ Before planning a change, diagnosing a failure or resuming related work, search 
 
 ## Resume a stage
 
-Read the relevant [roadmap](../../../docs/roadmap.md) entry, latest [handoff](../../../docs/director-handoff.md) and linked [plan](../../../docs/plans/). Check status, dependencies, current phase and evidence against the working tree. Follow the [execution procedure](references/development-lifecycle.md#execute-an-approved-plan) within the scope the user authorized. A Git commit records a version. Approval comes from the user's decision. Resolve discrepancies before repeating work. Check the installed build when the claim depends on it. State the current finding and next authorized step briefly, then continue within the request.
+In a fresh chat, follow the [incoming procedure](references/handoff-protocol.md#incoming-director). Reconcile the [current handoff](../../../docs/director-handoff.md#current-handoff), [roadmap](../../../docs/roadmap.md), [plan](../../../docs/plans/) and working tree. State the verified position and first safe action briefly. Follow the [execution procedure](references/development-lifecycle.md#execute-an-approved-plan) within the user's request. A Git commit records a version. Approval comes from the user's decision.
 
 ## Use the relevant guide
 

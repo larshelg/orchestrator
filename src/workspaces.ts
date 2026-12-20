@@ -1,4 +1,10 @@
 import { realpathSync } from "node:fs";
+import {
+  runVerification,
+  type VerificationRequest,
+  type VerificationBinding,
+} from "./verification.js";
+import { VerificationError, budget } from "./verification-process.js";
 import type { Store } from "./store.js";
 import {
   type Base,
@@ -16,6 +22,7 @@ import {
   checkLocation,
   readOwned,
   assertSnapshot,
+  verificationExport,
   checkDestination,
   publish,
   retire,
@@ -555,33 +562,149 @@ export class Workspaces {
       attemptIds: ids,
       directory: item.location,
       digest: item.digest,
-      verification: item.verification,
+      verification: this.verified(id) ? item.verification : null,
       applied: item.applied !== null,
       retired: item.retired !== null,
     };
   }
-  verify(actor: string, id: number, check: (dir: string) => string) {
-    const { item, ids, base, owner } = this.candidate(actor, id);
-    if (item.retired !== null || item.applied !== null)
-      throw Error("Integration closed.");
-    this.inputs(item.reviewer, ids);
-    this.db.run("UPDATE integrations SET verification=NULL WHERE id=?", id);
-    assertSnapshot(base, item, decode(item.patch));
-    const evidence = check(item.location);
-    if (!evidence.trim()) throw Error("Verification evidence required.");
-    assertSnapshot(base, item, decode(item.patch));
-    this.db.transaction(() => {
-      this.inputs(item.reviewer, ids);
-      if (
-        !this.db.run(
-          "UPDATE integrations SET verification=? WHERE id=? AND retired IS NULL AND applied IS NULL",
-          evidence,
-          id,
-        ).changes
-      )
+  private binding(item: Candidate): VerificationBinding {
+    const ids: number[] = JSON.parse(item.inputs);
+    const { base, tree } = this.workspace(ids[0]);
+    return {
+      integrationId: item.id,
+      base,
+      tree,
+      candidate: item.digest,
+      inputs: ids.map((attemptId) => {
+        const sub = this.latest(attemptId);
+        if (!sub?.final || digest(sub.patch) !== sub.digest)
+          throw Error("Submission changed.");
+        return { attemptId, digest: sub.digest };
+      }),
+    };
+  }
+  private latestRun(id: number) {
+    return this.db.one<{ id: number }>(
+      "SELECT id FROM events WHERE kind='verification_started' AND detail=? ORDER BY id DESC LIMIT 1",
+      String(id),
+    )?.id;
+  }
+  // Match the exact receipt issued by this board. Legacy free-form evidence
+  // cannot authorize a new application, and an earlier pass cannot be replayed.
+  verified(id: number) {
+    const item = this.db.one<Candidate>(
+      "SELECT * FROM integrations WHERE id=?",
+      id,
+    );
+    if (!item?.verification || digest(item.patch) !== item.digest) return false;
+    const run = this.latestRun(id);
+    if (!run) return false;
+    try {
+      const source = this.receiptKey(run, item, item.verification);
+      return Boolean(
+        this.db.one(
+          "SELECT 1 FROM events WHERE kind='verified' AND source=?",
+          source,
+        ),
+      );
+    } catch {
+      return false;
+    }
+  }
+  private receiptKey(run: number, item: Candidate, evidence: string) {
+    return (
+      "verification:" +
+      digest(JSON.stringify([run, item.reviewer, this.binding(item), evidence]))
+    );
+  }
+  async verify(actor: string, id: number, request: VerificationRequest) {
+    const { item, owner, run } = this.db.transaction(() => {
+      const { item, owner } = this.candidate(actor, id);
+      if (item.retired !== null || item.applied !== null)
         throw Error("Integration closed.");
-      this.db.event(owner, null, null, "verified", `${id} ${item.digest}`);
+      this.db.run("UPDATE integrations SET verification=NULL WHERE id=?", id);
+      this.db.event(owner, null, null, "verification_started", String(id));
+      const run = this.latestRun(id);
+      if (!run) throw Error("Verification start was not recorded.");
+      return { item, owner, run };
     });
+    const started = performance.now();
+    try {
+      const time = budget(request.signal, request.timeoutMs);
+      time.check();
+      const ids: number[] = JSON.parse(item.inputs);
+      const { base } = this.inputs(item.reviewer, ids);
+      const initial = this.binding(item);
+      const patch = decode(item.patch);
+      assertSnapshot(base, item, patch);
+      const evidence = await runVerification(
+        item.location,
+        request,
+        time,
+        () => {
+          const snapshot = verificationExport(item.location);
+          assertSnapshot(base, item, patch, snapshot.tree);
+          return snapshot.data;
+        },
+      );
+      assertSnapshot(base, item, patch);
+      this.db.transaction(() => {
+        const current = this.candidate(actor, id).item;
+        if (
+          this.latestRun(id) !== run ||
+          current.reviewer !== item.reviewer ||
+          current.location !== item.location ||
+          current.identity !== item.identity ||
+          JSON.stringify(this.binding(current)) !== JSON.stringify(initial)
+        )
+          throw Error("Verification superseded or inputs changed.");
+        this.inputs(item.reviewer, ids);
+        time.check();
+        const receipt = JSON.stringify({
+          version: 1,
+          run,
+          ...initial,
+          ...evidence,
+          durationMs: time.elapsed(),
+        });
+        if (
+          !this.db.run(
+            "UPDATE integrations SET verification=? WHERE id=? AND retired IS NULL AND applied IS NULL AND verification IS NULL",
+            receipt,
+            id,
+          ).changes
+        )
+          throw Error("Integration closed.");
+        this.db.event(
+          owner,
+          null,
+          null,
+          "verified",
+          `${id} ${item.digest}`,
+          this.receiptKey(run, current, receipt),
+        );
+        time.check();
+      });
+    } catch (error) {
+      const reason =
+        error instanceof VerificationError ? error.reason : "snapshot";
+      this.db.event(
+        owner,
+        null,
+        null,
+        "verification_failed",
+        JSON.stringify({
+          integrationId: id,
+          run,
+          result: reason,
+          durationMs: Math.ceil(performance.now() - started),
+        }),
+      );
+      if (error instanceof VerificationError) throw error;
+      throw new Error(
+        "Verification failed: snapshot, inputs or integration changed.",
+      );
+    }
     return this.describe(actor, id);
   }
   apply(actor: string, id: number, hash: string) {
@@ -589,7 +712,7 @@ export class Workspaces {
     if (actor !== owner || item.digest !== hash)
       throw Error("Only the owner can apply the reviewed digest.");
     if (item.applied !== null) return this.describe(actor, id);
-    if (item.retired !== null || !item.verification)
+    if (item.retired !== null || !this.verified(id))
       throw Error("Verified integration required.");
     this.inputs(item.reviewer, ids, true);
     const patch = decode(item.patch);
@@ -599,11 +722,13 @@ export class Workspaces {
     try {
       this.db.transaction(() => {
         this.inputs(item.reviewer, ids, true);
+        if (!this.verified(id)) throw Error("Verified integration required.");
         if (
           !this.db.run(
-            "UPDATE integrations SET applied=? WHERE id=? AND verification IS NOT NULL AND applied IS NULL AND retired IS NULL",
+            "UPDATE integrations SET applied=? WHERE id=? AND verification=? AND applied IS NULL AND retired IS NULL",
             this.db.now(),
             id,
+            item.verification,
           ).changes
         )
           throw Error("Integration no longer applicable.");

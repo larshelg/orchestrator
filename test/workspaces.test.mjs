@@ -12,17 +12,24 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { z } from "zod";
 import { Store } from "../dist/store.js";
 import { randomUUID } from "node:crypto";
 import { Workspaces } from "../dist/workspaces.js";
 import { validatePaths } from "../dist/workspace-files.js";
 
-function fixture(t, plain = false) {
+const check = { command: ["node", "--test", "check.test.mjs"] };
+function fixture(
+  t,
+  plain = false,
+  script = 'import assert from "node:assert/strict";import {readFileSync} from "node:fs";assert.notEqual(readFileSync("a","utf8"),"base\\n");',
+) {
   const dir = mkdtempSync(join(tmpdir(), "5e-")),
     root = join(dir, "source");
   const git = (...args) =>
     execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
   mkdirSync(root);
+  writeFileSync(join(root, "check.test.mjs"), script);
   writeFileSync(join(root, "a"), "base\n");
   writeFileSync(join(root, "other"), "preserve");
   if (!plain) {
@@ -67,7 +74,7 @@ function fixture(t, plain = false) {
   }
   return { db, ws, git, root, assign, file };
 }
-test("scoped collection, review, verified apply and cleanup preserve unrelated changes", (t) => {
+test("scoped collection, review, verified apply and cleanup preserve unrelated changes", async (t) => {
   const { db, ws, assign, root, git, file } = fixture(t);
   const a = assign("a", ["a", "new.txt"]);
   assert.throws(() => ws.inspect("a", a.id), /Reviewer/);
@@ -94,17 +101,12 @@ test("scoped collection, review, verified apply and cleanup preserve unrelated c
   const cand = ws.integrate("owner", [a.id]);
   const { integrationId: id, digest } = cand;
   assert.throws(() => ws.apply("owner", id, digest), /Verified/);
-  assert.throws(
-    () =>
-      ws.verify("owner", id, () => {
-        throw Error("test failed");
-      }),
-    /test failed/,
+  await assert.rejects(
+    ws.verify("owner", id, { command: ["node", "--test", "missing.test.mjs"] }),
+    /policy/,
   );
-  ws.verify("owner", id, (dir) => {
-    assert.equal(readFileSync(join(dir, "a"), "utf8"), "changed");
-    return "verified";
-  });
+  assert.equal(readFileSync(join(cand.directory, "a"), "utf8"), "changed");
+  await ws.verify("owner", id, check);
   assert.throws(() => ws.apply("owner", id, digest), /successful/);
   db.acknowledge("owner", m.messageId, "accept", "ok");
   writeFileSync(join(root, "other"), "unrelated");
@@ -176,7 +178,7 @@ test("isolated directory checkpoint survives abandonment and refuses stale write
   for (const attemptId of [a.id, next])
     ws.cleanup("owner", { attemptId }, true);
 });
-test("cloud and local overlap requires a decision, rejects wrong base and stale grants", (t) => {
+test("cloud and local overlap requires a decision, rejects wrong base and stale grants", async (t) => {
   const { db, ws, assign } = fixture(t);
   const a = assign("alice"),
     b = assign("bob", ["a"], "cloud_sandbox");
@@ -206,8 +208,8 @@ test("cloud and local overlap requires a decision, rejects wrong base and stale 
   );
   assert.equal(readFileSync(join(result.directory, "a"), "utf8"), "both");
   writeFileSync(join(result.directory, "a"), "tampered");
-  assert.throws(
-    () => ws.verify("owner", result.integrationId, () => "pass"),
+  await assert.rejects(
+    ws.verify("owner", result.integrationId, check),
     /changed/,
   );
   writeFileSync(join(result.directory, "a"), "both");
@@ -295,7 +297,10 @@ test("the reviewer resolves a mixed add/add conflict, verifies via CLI and the o
     );
   assert.throws(() => verify("-e", "process.exit(1)"));
   assert.equal(ws.describe("owner", c.integrationId).verification, null);
-  assert.match(verify("--test", path), /pass 2/);
+  const verified = z
+    .object({ verification: z.string() })
+    .parse(JSON.parse(verify("--test", path)));
+  assert.match(verified.verification, /"result":"passed"/);
   for (const message of messages)
     db.acknowledge(team, message, "accept", "passed");
   db.finish(team, obj.attemptId, "completed", "both", c.digest);
@@ -309,7 +314,7 @@ test("the reviewer resolves a mixed add/add conflict, verifies via CLI and the o
   ws.cleanup(team, { integrationId: c.integrationId }, true);
 });
 
-test("a managed objective needs verification of all current children", (t) => {
+test("a managed objective needs verification of all current children", async (t) => {
   const { db, ws, root } = fixture(t, true);
   const objective = db.delegate(
     "owner",
@@ -334,7 +339,7 @@ test("a managed objective needs verification of all current children", (t) => {
     db.finish("team", objective.attemptId, "completed", "done", "checked");
   assert.throws(finish, /Verify the combined/);
   const c = ws.integrate("team", [attemptId]);
-  ws.verify("team", c.integrationId, () => "checks");
+  await ws.verify("team", c.integrationId, check);
   assert.throws(
     () => ws.apply("owner", c.integrationId, c.digest),
     /full submitted objective/,
@@ -347,7 +352,7 @@ test("a managed objective needs verification of all current children", (t) => {
   ws.cleanup("team", { attemptId }, true);
 });
 
-test("a failed publish rolls back all target files and its SQLite receipt", (t) => {
+test("a failed publish rolls back all target files and its SQLite receipt", async (t) => {
   const { db, ws, assign, root } = fixture(t);
   const a = assign("a", ["a", "other"]);
   db.claim("a", a.id);
@@ -357,7 +362,7 @@ test("a failed publish rolls back all target files and its SQLite receipt", (t) 
   const m = db.finish("a", a.id, "completed", "ok", "done");
   db.acknowledge("owner", m.messageId, "accept", "ok");
   const candidate = ws.integrate("owner", [a.id]);
-  ws.verify("owner", candidate.integrationId, () => "pass");
+  await ws.verify("owner", candidate.integrationId, check);
   db.db.exec(
     "CREATE TRIGGER fail_publish BEFORE INSERT ON events WHEN NEW.kind='applied' BEGIN SELECT RAISE(ABORT,'injected'); END;",
   );

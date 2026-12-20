@@ -4,9 +4,15 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · [Stage 6H](reports/stage-6h-acp-adapters.md) complete on local main**
+**20 December 2026 · [Stage 8.2B](plans/stage-8-system-review.md#bounded-runner-results) complete in development**
 
-Main includes e7cbceb and implementation b6db53c. Build `357ee01efbb1`, schema 13, passed [all 144 tests and the scripted replays](reports/stage-6h-acp-adapters.md#local-integration) after integration. The dedicated worktree and branch are retired. No push, open trial or pending reviewer action.
+Build `5a99fb8c784e` passed 160 tests and the scripted mixed-team, local gateway and real offline VM replays. The [verification profiles](../README.md#bounded-verification) support trusted host checks and an explicit fresh guest for dependency-free Node tests. The VM pair is pinned separately. [Supervisor recovery](findings.md#microsandbox-timeouts) passed. Worker isolation and untrusted execution remain unavailable. Reverify legacy unapplied evidence with matching builds.
+
+The Stage 8 checkpoint on `main` includes the 8.1 pilot, 8.2 rehearsals, runner and documentation. No rollout, schema change or live trial. Next proposed work is [8.3 repository preflight](plans/stage-8-system-review.md#83--preflight-ordinary-repositories). Start with disposable Git and plain-directory fixtures covering the mismatch between snapshot scanning and owned-path validation. The separate CI proposal remains open.
+
+### Installed baseline
+
+Stage 6H and its rollout were pushed through `caa9ecc`. Build `357ee01efbb1`, schema 13, passed [all 144 tests and the scripted replays](reports/stage-6h-acp-adapters.md#local-integration) after integration. The dedicated worktree and branch are retired.
 
 [Register an adapter](architectur.md#add-a-compatible-harness) in a trusted build. An [independent simulation](reports/stage-6h-acp-adapters.md#independent-adapter) exposed a late report during shutdown. The regression now denies it. Real [MiniMax and Gemini Workers](reports/stage-6h-acp-adapters.md#harness-checks) passed with scripted reviewers and disabled credit fallback. Usage checks do not audit invoices. OpenCode stayed busy after a valid report and stopped after grace. The earlier missing submission remains unexplained. [Inspect the receipt and files](findings.md#worker-completion-and-harness-shutdown) before retrying.
 

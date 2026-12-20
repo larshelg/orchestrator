@@ -2,6 +2,10 @@
 
 Supervise local Codex Desktop sessions from a Skybridge MCP board. Independent Workers report through SQLite. An optional dispatcher prompts the designated reviewer with “Check your Coordinator inbox.”
 
+**Trust before launch.** The installed Desktop workflow assumes trusted local code and participants. Same-account reviews require independent human verification before relying on final changes. Keep untrusted code off the host, including during verification. Read the [trust model](docs/architectur.md#trust-boundaries) before choosing a Worker.
+
+To exercise the **Restricted development pilot**, run `pnpm check` and then `node --test test/restricted-worker.test.mjs` for a focused repeat. It uses in-memory boards, a temporary worktree and a scripted Worker process. No account, provider or Desktop registration is needed. The pilot is separate from the installed 35-tool Desktop connection. Isolated execution remains unavailable.
+
 ## Documentation
 
 - **Plan the next stage** with the [active roadmap](docs/roadmap.md). It also indexes the [completed stages and reports](docs/roadmap.md#completed-stages).
@@ -188,13 +192,46 @@ Use `node scripts/call.mjs TOOL 'JSON'` from the Coordinator development checkou
 | Worker | Check the workspace returned by `claim_task`. Use only the owned paths. Local Workers call `collect_changes` with `attemptId` and `final`. Cloud Workers send `submit_changes` through the app with `proof`, `attemptId`, `base`, `tree`, `final` and `files` containing path, UTF-8 content and lowercase SHA-256. Use null content and hash for a deletion. |
 | Reviewer | Inspect the latest submission using `inspect_workspace` with `includeContents: true`. For an interrupted attempt, save a checkpoint with `final: false` before recovery. After confirmed recovery, pass `restoreFrom` to the new local workspace on that same task, base and paths. |
 | Reviewer | Call `prepare_integration` with `attemptIds` for the current successful reports. If paths conflict, inspect each submission and retry with `resolutions` containing one path and reviewed content per conflict. For new test files sharing an identical import block, `combineTests: true` retains the imports once and appends both test bodies in attempt order. |
-| Reviewer | Inspect the candidate before running code. Install trusted dependencies there if needed. From the Coordinator checkout, run `node dist/cli.js verify-integration ID -- pnpm check` for this project, or specify the approved command for another project. With a compatible installed build use `node scripts/local.mjs verify-integration ID -- pnpm check`. A failing check leaves the candidate unverified. |
+| Reviewer | Inspect the candidate and run an approved [verification profile](#bounded-verification). A failed check leaves the integration unverified. |
 | Owner | Match `inspect_integration` with the accepted child reports, check evidence and candidate bytes. Use `apply_integration` with `integrationId` and `digest` to update the configured source. It leaves Git staging and commits to the operator. |
 | Reviewer | Once all writers have stopped, call `cleanup_workspace` with `writersStopped: true` and exactly one `attemptId` or `integrationId`. The cloud provider controls sandbox lifetime. SQLite retains the submissions. |
 
 The local verification command must be trusted. It runs as your local user. For a populated read-only pnpm cache, the 5E trial used `pnpm install --offline --frozen-lockfile --frozen-store --store-dir "$HOME/Library/pnpm/store"` in each Mac checkout.
 
 Scope is enforced at collection and application. Treat local checkouts and commands as trusted code. Keep secrets out of source copies and submitted files. Use regular UTF-8 text files, up to 64 paths and 256 KiB per serialized change set. Local scans exclude generated root directories such as `node_modules` and `dist`. Do not store work in generated outputs. Changes to tracked modes, symlinks and staged Worker edits are unsupported. A cloud submission verifies the bytes received. Review its Git status independently for omitted changes.
+
+### Bounded verification
+
+**Development build only.** Keep the disposable board and workspace settings above. Review the actual test files and package scripts first. Use these profiles only for trusted projects. A named test can execute arbitrary project code. Untrusted execution and Worker isolation remain unavailable.
+
+| Approved check | Command from the Coordinator checkout |
+| --- | --- |
+| Host Node.js tests | `node dist/cli.js verify-integration ID -- node --test test/example.test.mjs` |
+| Host project check | `node dist/cli.js verify-integration ID -- pnpm check` |
+| Fresh offline VM for dependency-free Node.js tests | `node dist/cli.js verify-integration ID --vm -- node --test test/example.test.mjs` |
+
+Replace `ID` and the example file with the reviewed values. List one or more literal `.test.js`, `.test.mjs` or `.test.cjs` files under the managed path rules. Shell commands, inline code, extra flags and VM package installs are refused. The host runs the current Node executable or resolves pnpm 11.25.0 from an absolute PATH entry. Set `COORDINATOR_VERIFY_PNPM` to an absolute trusted executable to select it explicitly. Prepare trusted dependencies separately. The pnpm profile runs the project's `check` script with automatic dependency installation disabled. Host scripts still have local account and network access.
+
+Each retry clears the prior pass. Allow up to 120 seconds for execution and 256 KiB of combined output. Interrupt with Ctrl-C. Inspect the receipt through `inspect_integration` and compare the profile, backend, inputs and digest with the intended work. A failed check records a reason on the board and leaves verification empty. Review the relevant test separately in an appropriate trusted environment for detailed diagnostics. Never switch a required VM check to the host. Reverify old unapplied candidates using the new build. Keep reviewer, CLI and owner on the same build.
+
+#### Prepare the optional VM runtime
+
+On Apple Silicon, use a dedicated private directory outside any candidate. The following preparation downloads the pinned SDK, native runtime and official Linux ARM64 image. It leaves your regular Microsandbox home alone. The verifier needs local virtualization and process inspection permissions. The [replay](scripts/verification-replay.mjs) uses synthetic work, deliberately stops its own supervisor and checks recovery. Run it only against a disposable runtime directory.
+
+```sh
+export COORDINATOR_VERIFY_HOME="$(mktemp -d /private/tmp/c8b.XXXXXX)"
+(
+  set -e
+  cd "$COORDINATOR_VERIFY_HOME"
+  npm install --ignore-scripts --no-fund --no-audit --save-exact microsandbox@0.8.7 @superradcompany/microsandbox-darwin-arm64@0.8.7
+  native="$PWD/node_modules/@superradcompany/microsandbox-darwin-arm64"
+  MSB_HOME="$PWD/m" MSB_LIBKRUNFW_PATH="$native/lib/libkrunfw.5.dylib" \
+    "$native/bin/msb" pull docker.io/library/node@sha256:d7c0d0e26a08caae4633b9be54935402065f0fa12746fbeabc4ce59a2e19c365
+)
+node scripts/verification-replay.mjs
+```
+
+Keep that variable set for VM verification. Each invocation checks the runtime pair and uses a new non-root guest with networking disabled, no host mounts and a 90-second maximum lifetime. Only the managed source snapshot is transferred, up to 4096 regular files and 16 MiB. Generated directories and Git metadata are excluded. Inspect the export for sensitive content before use. The runner serializes access to this runtime home. If interrupted, the next VM check reconciles the recorded VM first. A missing runtime, unknown journal or unconfirmed removal blocks verification. Preserve the directory for investigation on cleanup failure. After successful cleanup, discard the temporary runtime directory when finished.
 
 ## Local ACP adapters
 

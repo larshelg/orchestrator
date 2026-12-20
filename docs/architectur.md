@@ -28,6 +28,49 @@ flowchart TB
 
 The Coordinator stays available for requirements and design changes while the Orchestrator handles routine execution. The board retains submitted evidence and attempt history. Reviewers inspect the actual files and rerun checks when needed. The Coordinator can inspect a disputed result without loading every worker conversation. The tradeoff is an extra chat and an extra review step. For a small, self-contained task, the Coordinator can manage Workers directly.
 
+## Trust boundaries
+
+The [trust specification](../SPEC.md#stage-81--trust-and-acceptance) separates authority from model choice. The Director can develop the product directly without acquiring a production identity. Operators control deployment, provider access and external actions. Only the designated reviewer decides a report. Only the owner can apply a verified integration within the user's authorization.
+
+**Trusted · installed.** Local Desktop processes and the CLI share the user's filesystem permissions. The store enforces roles for normal requests. Pairing and a worktree cannot isolate a process that can access the same SQLite file, shell credentials or destination. Treat acceptance as a workflow decision. Verify final changes independently before relying on them.
+
+**Restricted · development pilot.** A trusted controller owns a disposable [RestrictedBoard](../src/restricted-worker.ts). It creates a fresh Worker identity with no usable pairing code. It checks the required protection before assignment, prepares any owned worktree, then connects an operator-selected transport. Never expose these controller methods through a Worker tool. The prototype trusts the controller to identify the reviewer and choose the intended process.
+
+~~~mermaid
+flowchart LR
+    R[Trusted reviewer] -->|Assign and review| C[Controller]
+    C --> D[(In-memory board)]
+    C -->|Owned files only| W[Disposable worktree]
+    P[Worker process] <-->|Private MCP pipe| C
+    C -.->|Reviewed candidate copy| V[Proposed isolated verifier]
+    V -.->|Bounded result| C
+~~~
+
+The connection carries authority. Its private grant expires after at most 15 minutes. Replacement, revocation, closure, termination of the attempt or loss of the controller ends access. A new connection needs a reviewer decision. Check the receipt after an uncertain send. The Worker receives criteria and owned paths without the reviewer UUID, pairing code or checkout directory. The controller uses [shared operations](../src/worker-tools.ts) for progress, blockers, completion, failure and optional file reads and submissions. The Worker cannot call the board, reviewer, integration or grant-management operations on that channel.
+
+**Isolated · unavailable.** This pilot protects the MCP interface within a shared account. It cannot confine arbitrary shell code. The target design separates Worker execution, reviewer control and verification. Keep SQLite, reviewer credentials, the source destination and approval authority outside both execution guests. Start verification from a separate, reviewed copy with a fresh environment. Reject an unavailable protection level. See the [Microsandbox evaluation](plans/stage-8-system-review.md#microsandbox-evaluation).
+
+### Bounded integration verification
+
+The [development CLI](../src/cli.ts) accepts the [reviewed profiles](../README.md#bounded-verification) on the reviewer or owner's behalf. The [workspace service](../src/workspaces.ts) clears the previous pass and records a start event in a short transaction. Its event ID identifies this run. A newer run supersedes the older one even if the newer check fails. SQLite remains available while the [runner](../src/verification.ts) works.
+
+~~~mermaid
+flowchart LR
+    R[Reviewer or owner] --> S[Check inputs and invalidate old pass]
+    S --> P{Approved profile}
+    P -->|Trusted host| H[Bounded process group]
+    P -->|Explicit VM| V[Fresh offline guest]
+    H --> C[Confirm exit and cleanup]
+    V --> C
+    C --> D[Recheck deadline, snapshot and current inputs]
+    D --> B[(Record bound receipt)]
+    B --> A[Owner checks acceptance and applies digest]
+~~~
+
+The [process supervisor](../src/verification-process.ts) builds a minimal environment and bounds combined output, time, pipe drainage and process-group cleanup. The VM CLI has an independent 150-second watchdog. Its [VM supervisor](../src/verification-vm.ts) checks a dedicated 0.8.7 installation, takes a private runtime lock, reconciles prior work and journals a fresh name. The [SDK controller](../src/verification-guest.ts) inspects policy before transfer, checks the exported files in Linux before and after execution and destroys the guest. On every controller exit the supervisor independently checks the inventory, directories, sockets and VM processes, using the pinned CLI for forced removal. Unknown state blocks success. Host checks retain the user's OS permissions. Guest verification does not isolate the Worker or confer independent reviewer authority.
+
+Only a successful, current run can write the receipt. It includes base, tree, input IDs and submission hashes, candidate digest, profile and command digest, backend, tools, duration, output count, result and cleanup. The verification event binds the receipt to this reviewer, integration and run. No new schema is required. The event digest detects stale or mismatched records within the trusted store. A same-account actor with database write access remains outside that guarantee. Submission and application check this binding and the owner must still accept the current inputs. Superseded, legacy or failed checks cannot authorize a new application.
+
 ## From an objective to a verified result
 
 ```mermaid

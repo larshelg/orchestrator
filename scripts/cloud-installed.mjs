@@ -128,7 +128,14 @@ try {
   const git = (...args) => execFileSync("git", ["-C", root, ...args]);
   git("init", "-q");
   writeFileSync(join(root, "base"), "unchanged");
-  git("add", "base");
+  writeFileSync(
+    join(root, "sum.test.mjs"),
+    `import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+assert.equal(Number(readFileSync("a.txt")) + Number(readFileSync("b.txt")),42);
+`,
+  );
+  git("add", "base", "sum.test.mjs");
   git(
     "-c",
     "user.name=Trial",
@@ -360,7 +367,10 @@ try {
     );
     return "sum verified";
   };
-  db.workspaces.verify(reviewer, combined.integrationId, check);
+  check(combined.directory);
+  await db.workspaces.verify(reviewer, combined.integrationId, {
+    command: ["node", "--test", "sum.test.mjs"],
+  });
   for (const message of [receipt.messageId, sent.messageId])
     await reviewCall("review_result", {
       messageId: message,

@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
+| In progress · 8.3 proposed | [8 · System review and real-project delivery](plans/stage-8-system-review.md) | The [bounded verifier](plans/stage-8-system-review.md#bounded-runner-results) passed in development. Next proposed work is [repository preflight](plans/stage-8-system-review.md#83--preflight-ordinary-repositories). |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 

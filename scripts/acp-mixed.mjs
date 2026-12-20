@@ -293,7 +293,10 @@ async function action(id, command, arg) {
       attemptIds: [assignment.attemptId, last.attemptId],
     });
     assert.equal(git("status", "--porcelain"), "");
-    candidate = runs.db.workspaces.verify(reviewer, c.integrationId, check);
+    check(c.directory);
+    candidate = await runs.db.workspaces.verify(reviewer, c.integrationId, {
+      command: ["node", "--test", "batch.test.mjs"],
+    });
     return candidate;
   }
   assert.equal(command, "accept");
@@ -414,6 +417,15 @@ try {
   mkdirSync(root);
   git("init", "-q");
   for (const file of [alpha, beta]) writeFileSync(join(root, file), "{}");
+  writeFileSync(
+    join(root, "batch.test.mjs"),
+    `import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+const read = path=>JSON.parse(readFileSync(path,"utf8"));
+assert.deepEqual(read("alpha.json"),{total:18,count:3});
+assert.deepEqual(read("beta.json"),{total:27,count:3});
+`,
+  );
   git("add", ".");
   git(
     "-c",
@@ -436,14 +448,26 @@ try {
     await action(w, "claim");
     await action(w, "submit", '{"total":18,"count":3}');
     await jobs[0];
+    assert.equal(
+      (await inspect()).statuses[0]?.state,
+      "finished",
+      "Medium Worker did not finish",
+    );
     await action(
       r,
       "retry",
       "The checkpoint omitted count. Include the input count.",
     );
     await jobs[1];
+    assert.equal(
+      (await inspect()).statuses[1]?.state,
+      "finished",
+      "High Worker did not finish",
+    );
     const c = await action(r, "verify");
-    await action(r, "accept", c.digest);
+    assert(c.verification && runs.db.workspaces.verified(c.integrationId));
+    const result = await action(r, "accept", c.digest);
+    assert(result.applied?.applied && result.retired === 4);
   }
   console.log("Mixed trial passed and worktrees retired.");
 } finally {

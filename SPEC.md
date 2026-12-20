@@ -28,6 +28,12 @@ For managed work, require a sealed, scoped set of changes before successful comp
 
 Only the board owner may apply a verified result after child acceptance. Preserve unrelated edits, refuse changed targets, and prevent a stale attempt from changing a replacement. Retain evidence through cleanup. Require confirmed stopped writers and reject cleanup of unexpected changes. Keep cloud runtime destruction with its provider.
 
+### Bounded verification
+
+Accept only [approved check profiles](README.md#bounded-verification) on reviewed, trusted inputs. Give each process an explicit tool path, a temporary home and a minimal environment. Bound output, time and process cleanup. Every requested VM check requires a fresh offline guest. Reject missing policy, expired results, cancellation, changed snapshots, stale submissions and uncertain cleanup. Recover recorded guests on restart. Keep untrusted execution disabled.
+
+Invalidate the previous receipt before a retry and prevent a superseded run from restoring it. Bind successful evidence to reviewer, integration, base and tree, exact input submissions, candidate digest, command profile, backend, tools, elapsed time and confirmed cleanup. Retain a sanitized failure reason. Exclude raw arguments, environment values and command output. Recheck evidence and current inputs before submission or application. Require a new check for legacy unapplied evidence.
+
 ## Conversation and view
 
 “Show board” opens **Coordinator Board** within the current Coordinator or Orchestrator’s review scope. It requests a fullscreen content tab beside the conversation and supports both thread and global entrypoints. The host controls placement. Inline presentations offer an Expand button. A visible fullscreen board reads `get_board` every 30 seconds without a model turn. Opening or refreshing preserves the viewer identity and task and delivery state.
@@ -131,3 +137,23 @@ For subscription-only trials the operator must verify automatic Credit usage is 
 ## Stage 6H · Compatible local ACP adapters
 
 Expose only compiled harness and model choices. Default to OpenCode. Keep launch, status, follow-up and stop under the existing reviewer controls. Each adapter must confirm compatible session settings and satisfy its own authentication, permission and provider policy before delivery. Deny unknown combinations and settings changes. Bind operator authority to the selected harness. Preserve existing grants, request reservations and receipts across upgrade. Show the last confirmed activity separately from a report or decision. Never infer success or resend from transport silence.
+
+## Stage 8.1 · Trust and acceptance
+
+Trust follows the execution environment and explicit grants. Model choice, reasoning effort, task text, a thread ID and tool visibility cannot raise authority. Evaluate the requested protection before assignment and on delivery. Refuse an unavailable mode without falling back.
+
+| Mode | Scope | Assurance |
+| --- | --- | --- |
+| Trusted | Current local Desktop workflow for trusted participants and code | Role and workflow checks under a shared OS account. Require independent human verification before relying on final changes. |
+| Restricted | Development pilot on a disposable board | The control process holds the store and grants a private Worker connection for one current attempt. Restricts MCP operations. Assumes cooperative same-account code. |
+| Isolated | Required for untrusted code or participants | Unavailable until enforced process, file, credential and network separation is demonstrated for execution and verification. |
+
+| Principal | Permitted decisions |
+| --- | --- |
+| Operator | Approve policy, credentials, external actions and spending. |
+| Director | Develop and test the system within user scope, outside the production board. |
+| Coordinator | Own objectives, review direct assignments and delegated results, and apply a verified integration within user authorization. |
+| Orchestrator | Manage delegated children, review their reports and prepare the integration. Return the objective to its owner for acceptance. |
+| Worker | Claim one assignment, report progress or a blocker, submit evidence and optionally read and submit owned files. Never decide acceptance. |
+
+In the Restricted pilot, keep the grant on the control side. Check scope, expiry, revocation and current assignment on each operation. Replacing a connection invalidates its predecessor. A connection cannot choose another identity, board or attempt. A report is a receipt. Decisions and verification remain separate. Record the actual mode, reviewer, evidence and remaining human checks at acceptance. No live installation or change to existing provider grants is implied.

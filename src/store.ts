@@ -946,11 +946,11 @@ export class Store extends Database {
       const ids = this.workspaces.managedChildren(task.id);
       if (
         ids.length &&
-        !this.one(
-          "SELECT 1 FROM integrations WHERE reviewer=? AND inputs=? AND verification IS NOT NULL AND (retired IS NULL OR applied IS NOT NULL)",
+        !this.all<{ id: number }>(
+          "SELECT id FROM integrations WHERE reviewer=? AND inputs=? AND verification IS NOT NULL AND (retired IS NULL OR applied IS NOT NULL)",
           task.orchestrator,
           JSON.stringify(ids),
-        )
+        ).some((i) => this.workspaces.verified(i.id))
       )
         throw Error(
           "Verify the combined workspace changes before submitting this objective.",
@@ -1412,6 +1412,7 @@ export class Store extends Database {
         })),
         integrations: integrations.map(({ inputs, ...row }) => ({
           ...row,
+          verified: row.verified && Number(this.workspaces.verified(row.id)),
           attemptIds: JSON.parse(inputs) as number[],
         })),
         tasks,

@@ -1,7 +1,8 @@
 import { readFileSync, existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { execFileSync } from "node:child_process";
+import { vmWatchdog } from "./verification-process.js";
+import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
 import { dispatch } from "./dispatcher.js";
 import { Store } from "./store.js";
@@ -10,27 +11,33 @@ const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (command === "verification-guest") {
+    await guestController();
+    return;
+  }
   if (command === "verify-integration") {
     const who = uuid.parse(process.env.CODEX_THREAD_ID);
     const integrationId = z.coerce.number().int().positive().parse(threadId);
-    const [program, ...args] = process.argv.slice(5);
-    if (option !== "--" || !program)
-      throw Error("Usage: verify-integration ID -- PROGRAM [ARGS...]");
+    const vm = option === "--vm";
+    const args = process.argv.slice(vm ? 5 : 4);
+    const abort = new AbortController();
+    const stop = () => abort.abort();
     const db = new Store();
+    const watchdog = vm ? vmWatchdog() : undefined;
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
     try {
-      const result = db.workspaces.verify(who, integrationId, (cwd) => {
-        const env = { ...process.env };
-        // A verifier launched from a Node test must run its own test runner.
-        delete env.NODE_TEST_CONTEXT;
-        for (const key of Object.keys(env))
-          if (key.startsWith("COORDINATOR_") || key === "CODEX_THREAD_ID")
-            delete env[key];
-        execFileSync(program, args, { cwd, env, stdio: "inherit" });
-        return JSON.stringify({ program, args, exitCode: 0 });
+      const result = await db.workspaces.verify(who, integrationId, {
+        command: args[0] === "--" ? args.slice(1) : [],
+        backend: vm ? "vm" : "host",
+        signal: abort.signal,
       });
       console.log(JSON.stringify(result));
     } finally {
+      process.off("SIGINT", stop);
+      process.off("SIGTERM", stop);
       db.db.close();
+      await watchdog?.terminate();
     }
     return;
   }

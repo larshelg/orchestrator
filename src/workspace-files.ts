@@ -82,8 +82,10 @@ export function validatePatch(files: Change[], paths: string[]) {
       throw Error("Expected UTF-8 text.");
   }
 }
-function scan(dir: string, copy?: string) {
+type ExportFile = [string, number, string];
+function scan(dir: string, copy?: string, pack?: ExportFile[]) {
   const files = new Map<string, string>();
+  let size = 0;
   function walk(prefix: string) {
     for (const name of readdirSync(join(dir, prefix)).sort()) {
       if (!prefix && (generated.has(name) || name === ".git")) continue;
@@ -97,7 +99,19 @@ function scan(dir: string, copy?: string) {
         continue;
       }
       if (!s.isFile()) throw Error(`Unsupported link or special file: ${p}`);
+      size += s.size;
+      if (
+        pack &&
+        (pack.length >= 4096 || size > 16 * 1024 * 1024 || s.nlink !== 1)
+      )
+        throw Error("Unsupported verification export.");
       const bytes = readFileSync(file);
+      if (pack)
+        pack.push([
+          p,
+          s.mode & 0o111 ? 0o755 : 0o644,
+          bytes.toString("base64"),
+        ]);
       const hash = createHash("sha1")
         .update(`blob ${bytes.length}\0`)
         .update(bytes)
@@ -114,6 +128,11 @@ function scan(dir: string, copy?: string) {
 }
 const snapshotHash = (files: Map<string, string>) =>
   digest(JSON.stringify([...files]));
+export function verificationExport(dir: string) {
+  const files: ExportFile[] = [];
+  const tree = snapshotHash(scan(dir, undefined, files));
+  return { tree, data: JSON.stringify(files) };
+}
 export function source(root: string | undefined, plain: boolean): Base {
   if (!root || !isAbsolute(root))
     throw Error(
@@ -247,10 +266,17 @@ export function readOwned(dir: string, path: string, owned: string[]) {
   }
   return read(dir, path);
 }
-export function collect(b: Base, where: Location, paths: string[]) {
+export function collect(
+  b: Base,
+  where: Location,
+  paths: string[],
+  expectedTree?: string,
+) {
   const dir = checkLocation(b, where),
     before = baseline(b),
     after = scan(dir);
+  if (expectedTree && snapshotHash(after) !== expectedTree)
+    throw Error("Verification export changed.");
   const patch: Change[] = [];
   for (const path of [...new Set([...before.keys(), ...after.keys()])].sort()) {
     const a = before.get(path),
@@ -276,11 +302,17 @@ function put(dir: string, change: Change, exclusive = false) {
 export function materialize(dir: string, patch: Change[]) {
   for (const change of patch) put(dir, change);
 }
-export function assertSnapshot(b: Base, where: Location, patch: Change[]) {
+export function assertSnapshot(
+  b: Base,
+  where: Location,
+  patch: Change[],
+  expectedTree?: string,
+) {
   const actual = collect(
     b,
     where,
     patch.map((f) => f.path),
+    expectedTree,
   );
   if (JSON.stringify(actual) !== JSON.stringify(patch))
     throw Error("Workspace changed since collection.");

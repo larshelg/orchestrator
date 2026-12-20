@@ -4,6 +4,10 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| Preparing an offline pnpm check | [Include registry metadata and test a clean guest](#offline-pnpm-checks) |
+| A scripted replay prints success | [Require the final state before reporting success](#replay-completion) |
+| A VM command timed out | [Enforce the deadline on the host and retire the guest](#microsandbox-timeouts) |
+| Evaluating a restricted Worker connection | [Test MCP permissions and host isolation separately](#worker-connections-and-host-isolation) |
 | Adding or changing an ACP adapter | [Exercise teardown with a live tool connection](#adapter-teardown-and-delivery-authority) |
 | A new ACP harness discovers the assigned MCP server | [Check actual tool authority and subscription settings](#antigravity-session-checks) |
 | A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
@@ -12,6 +16,34 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A local cloud catalog matches the build | [Check remote discovery separately](#cloud-tool-discovery-after-an-upgrade) |
 | A release rollback could reopen an upgraded board | [Check schema compatibility before selecting an older build](#what-survives-rollback) |
 | A second chat needs access to a board | [Check which permissions and reminder destination pairing affects](#accessing-an-existing-board-from-another-chat) |
+
+## Replay completion
+
+Assert the expected transition at every critical step and verify application and cleanup before reporting success. An action may return a status snapshot when the requested transition cannot happen. Check both a known failure and a full pass after changing the driver.
+
+**20 December 2026.** During [8.2B](plans/stage-8-system-review.md#bounded-runner-results) the [mixed-team driver](../scripts/acp-mixed.mjs) printed success after OpenCode failed to start. Its actions returned status objects instead of retrying, verifying or applying. It now fails on the missing Worker completion, absent bound receipt or incomplete application and retirement. Tested both startup failure and a successful run with scripted provider responses.
+
+## Microsandbox timeouts
+
+Enforce a wall-clock deadline outside the guest. On timeout, cancellation, excessive output or uncertain execution, withhold verification and remove the entire VM. Check that it is gone. Never reuse its writable layer. Keep a separate maximum VM lifetime as a backstop.
+
+**20 December 2026.** In the [8.2A experiment](plans/stage-8-system-review.md#microsandbox-rehearsal) on Microsandbox 0.5.10, a one-second `exec --timeout` stopped the parent while a child still wrote its delayed marker. The [replay](../scripts/microsandbox-replay.mjs) instead bounds the host client and disposes of the guest. Repeat with every runtime upgrade and before relying on cancellation or process-tree cleanup. A VM deadline alone does not establish what code ran or whether a result can be accepted.
+
+**20 December 2026.** The [0.8.7 SDK rehearsal](plans/stage-8-system-review.md#measurements-and-negative-cases) showed a second risk. One boot took nearly 70 seconds despite a 45-second host timer. Record expiry independently and reject late results after cleanup even when a callback has not fired. A separate host supervisor removed guests after killing the SDK controller in two child-timeout replays. The later [8.2B replay](plans/stage-8-system-review.md#bounded-runner-results) killed the VM supervisor during an active check and verified cleanup on the next invocation. Preserve the private runtime journal until independent cleanup checks pass. Host suspension remains untested.
+
+## Offline pnpm checks
+
+Prepare the store and registry metadata together. Test in a fresh guest with no saved policy decisions. Keep network access disabled and confirm that an empty store fails.
+
+**20 December 2026.** With pnpm 11.25.0 the [offline Node.js rehearsal](plans/stage-8-system-review.md#inputs-and-repeat-procedure) failed with `ERR_PNPM_NO_OFFLINE_META` despite cached packages. Supplying the three metadata files allowed the supply-chain checks to run. Check cache layout and platform compatibility again when pnpm, the image or the dependency graph changes. The rehearsal covered only portable dependencies.
+
+**20 December 2026.** In [8.2B](plans/stage-8-system-review.md#bounded-runner-results), pnpm 11.25.0 automatically installed before running a script and created a lockfile. The host profile now runs the approved check script with automatic dependency installation disabled. [Regression test](../test/verification.test.mjs) checks the candidate remains unchanged.
+
+## Worker connections and host isolation
+
+A scoped connection controls what the Worker can request through that interface. Check both discovery and direct calls, then repeat after grant expiry, replacement and reconnect. Test host access independently before giving the Worker or verifier untrusted code.
+
+**20 December 2026.** The [Restricted pilot](plans/stage-8-system-review.md#restricted-pilot-results) kept a simulated Worker out of review while its report reached the owner. A denied file read under [Node permissions](https://nodejs.org/api/permissions.html) shows a guard against mistakes. It cannot establish hostile-code isolation. Repeat the [scope tests](../test/restricted-worker.test.mjs) when changing transport, board persistence or delivery. Verify each new execution environment separately.
 
 ## Cloud tool discovery after an upgrade
 

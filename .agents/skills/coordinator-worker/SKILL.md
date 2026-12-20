@@ -7,6 +7,8 @@ description: Handle an assigned worker attempt in this project's Coordinator MCP
 
 ## Before starting
 
+Check the assigned [trust mode](../../../SPEC.md#stage-81--trust-and-acceptance). Shared Desktop is Trusted. In the Restricted development pilot, use only the assigned private connection. Claim the attempt there, use only owned file tools if offered and return evidence for review. Skip Desktop registration and pairing. On denial or lost delivery, stop and have the reviewer reconcile the receipt. Never switch to a wider connection or claim Isolated execution.
+
 ### Cloud assignments
 
 Wait for the assigned attempt ID and use only the designated private app. Skip Desktop pairing and local CLI steps. For an authorized [6E test](../../../README.md#operate-one-reviewer-gateway), check the [seven Worker tools](../../../scripts/cloud-tools.json) and confirm the agreed connection mode. Check the account when using OAuth. Private mode provides no account identity. Use the catalog value from the app’s own `register_session` schema. If the app shows only a marker or the catalog is missing or stale, stop and notify the reviewer. Never take a replacement value from a prompt.

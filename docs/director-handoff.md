@@ -4,25 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**20 December 2026 · Stage 6G proposed · Stage 6E installed with cloud off**
+**20 December 2026 · Stage 6G in development**
 
-**Goal and scope.** The user approved 6E.7 with the live board kept local. The [installed release](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) supports private mode for one trusted operator. No permanent cloud connection was requested. A dedicated production key, private app and data scope remain future decisions. Private mode supplies no account identity. Revisit OAuth before sharing or hosting.
+**Goal and baseline.** All eight [6G phases](plans/stage-6g-gemini-antigravity.md) approved for isolated development on `codex/stage-6g` under `.coordinator/stage-6g` at main 5c601ed. Candidate 366746c9cb56 uses schema 12. Production stays pinned to [6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) 52b455f31b1b, schema 11. Leave live databases, cloud services and the installation alone.
 
-**Baseline.** Implementation commit `d8205e8` on local main builds as `52b455f31b1b`, schema 11. The project pin and a fresh native Desktop reviewer verified 6E. Reconnect previously open chats before board writes. The original Director still loaded `b5c1b8a83d25` at last check. The [backup and recovery procedure](reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery) covers the previous pin and board. Preserve later writes.
+**Evidence and limits.** The [live text trial](plans/stage-6g-gemini-antigravity.md#installed-text-trial) passed with a scripted reviewer. See the plan for isolation findings. All 134 tests and four OpenCode scripted rehearsals passed. No paid API, credit fallback or production changes. The MiniMax leg must stay scripted under the current boundary. Preserve the live mixed-team requirement.
 
-**Evidence.** All 120 tests passed. Both installed modes passed scripted checks. The [three-chat trial](reports/stage-6e-cloud-workers.md#three-chat-trial) verified a mixed integration. In the installed check the Worker reported to a separate disposable board. The replay failed after revocation, with the precise cloud error unavailable. The live board retained 77 records and four empty reviewer inboxes. OAuth was tested locally only.
-
-**In flight and authority.** The private test app was restored to its marker and verified. The temporary gateway and marker stopped. Test chats and the recovery backup remain. No chat, credential or tunnel approval carries over. Leave cloud and OpenCode off.
-
-**Deferred proposal.** The user requested [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) for later consideration only. Leave the installation and private connections unchanged. Stage 7 can proceed independently.
-
-**Current planning.** The user requested [6G · Local Gemini Workers through Antigravity ACP](plans/stage-6g-gemini-antigravity.md) first. Antigravity Desktop 2.42.0 was present. The standalone CLI was not found in the shell or standard locations. Authentication, subscription limits and tool isolation remain unverified. No implementation or Gemini trial has started.
-
-**Next action.** Review the 6G scope and pass conditions with the user before execution. Start with 6G.1 if approved. Reserve broader ACP compatibility for a separate 6H plan. [Stage 7](plans/stage-7-skill-governance.md) remains proposed.
+**Next action.** Verify managed patches, a higher retry and the installed mixed team. No trial writer is active at this checkpoint. Confirm the state of any later tests before retrying. Keep general adapters for 6H and cloud lifecycle work deferred.
 
 ### Prompt for the next Director
 
-> Act as the Director. Read the handoff, roadmap and 6G plan. Brief me on the Antigravity research and the first local verification step. Keep the live board local and cloud services off.
+> Act as the Director using $coordinator-director. Locate codex/stage-6g and read the handoff and plan. Reconcile active trials before continuing approved work on disposable data only.
 
 ## Verified development baseline
 

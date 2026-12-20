@@ -2,10 +2,15 @@ import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
 import { isAbsolute } from "node:path";
+import type { Harness } from "./gemini-grants.js";
 import { Store } from "./store.js";
 import { AcpRuns, type RunScope } from "./acp-runs.js";
 
-export function openAcp(path = process.env.COORDINATOR_DB, scope?: RunScope) {
+export function openAcp(
+  path = process.env.COORDINATOR_DB,
+  scope?: RunScope,
+  harness?: Harness,
+) {
   if (!path || !isAbsolute(path))
     throw Error("Set COORDINATOR_DB to an explicit absolute board path.");
   return new AcpRuns(
@@ -16,6 +21,7 @@ export function openAcp(path = process.env.COORDINATOR_DB, scope?: RunScope) {
       "existing",
     ),
     scope,
+    harness,
   );
 }
 

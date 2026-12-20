@@ -256,6 +256,12 @@ The diagram follows work through review. The assigned reviewer can also call `ca
 
 The [local pilot](reports/pilot.md) illustrates why **task state and inbox state are separate**. The coordinator accepted the greeting test, so that task became **Done**. It also acknowledged a missing approval. The inbox showed zero unread messages while the approval task remained **Blocked**.
 
+## Local Antigravity pilot
+
+The [Stage 6G candidate](plans/stage-6g-gemini-antigravity.md) uses schema 12. Existing runs and runner leases retain OpenCode as their default. Both paths use the reviewer allowlist, the [run ledger](../src/acp-runs.ts), a single installed runner per reviewer, [stdio transport](../src/acp-stdio.ts) and the scoped Worker MCP server. Select one harness per foreground process. The other queue waits. A board admits one unexpired Antigravity lease at a time. [Subscription grants](../src/gemini-grants.ts) are keyed by launch UUID and cover a single reviewer, build, task, model, effort, exact data plan and one to four turns within one hour. Each queued turn consumes a slot. The MiniMax relay and its request accounting stay separate.
+
+[Antigravity](../src/antigravity.ts) uses a fresh profile, an empty working directory and a custom agent on the Mac. Google sign-in remains inside the CLI. Check the personal tier, profile, model and thought_level before delivery. Refuse requests outside the assigned MCP tools. A hook provides a second denial for built-in helpers. The MCP server rechecks the current attempt, lease, installed runner and grant on every operation. Only synthetic trials are verified. Hooks and worktrees share the operator's OS account.
+
 ## Local OpenCode pilot
 
 The [Stage 6C pilot](reports/stage-6c-opencode.md#development-checklist) established text assignments and managed worktrees. [Stage 6D](reports/stage-6d-opencode-release.md#production-upgrade-and-native-connection) supports these assignments on existing boards. Upgrading to schema 11 preserves Codex assignments and grants no OpenCode access. Desktop still owns ordinary chat delivery. The [reviewer tools](../src/server.ts) record a launch, report status, queue a follow-up or request a stop. A separate [foreground runner](../src/acp.ts) owns OpenCode across reviewer reconnects. See [operator instructions](../README.md#local-opencode-workers).

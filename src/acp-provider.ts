@@ -11,11 +11,10 @@ export const models = [
   "minimax/MiniMax-M3",
   "minimax/MiniMax-M3.1-Flash",
 ] as const;
-type Model = (typeof models)[number];
 
-export function requireProfile(model: Model, effort?: Effort | null) {
+export function requireProfile(model: string, effort?: Effort | null) {
   if (
-    !models.includes(model) ||
+    !models.some((m) => m === model) ||
     (effort &&
       !(model === models[0]
         ? effort === "none"
@@ -146,7 +145,7 @@ export class Approvals {
   authorize(
     actor: string,
     task: number,
-    model: Model,
+    model: string,
     effort: Effort | null | undefined,
     plan: string | null,
   ) {
@@ -167,7 +166,7 @@ export class Approvals {
 export function outsideScope(
   rules: Policy,
   task: number,
-  model: Model,
+  model: string,
   level: Effort | null,
   plan: string | null,
 ) {

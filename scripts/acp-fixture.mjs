@@ -95,7 +95,16 @@ export function fixtureApproval(taskIds, options = {}) {
   };
 }
 
-export const dropProviderBudgets = `
+export const dropGemini = `
+DROP TRIGGER gemini_turn;
+DROP TRIGGER gemini_launch;
+DROP TABLE gemini_grants;
+ALTER TABLE acp_runs DROP COLUMN harness;
+ALTER TABLE acp_runners DROP COLUMN harness;
+`;
+export const dropProviderBudgets =
+  dropGemini +
+  `
 DROP VIEW acp_balances;
 DROP TABLE acp_sends;
 ALTER TABLE acp_runs DROP COLUMN approval;

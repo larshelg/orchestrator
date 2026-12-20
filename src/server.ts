@@ -4,6 +4,7 @@ import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { Store } from "./store.js";
 import { AcpRuns, models } from "./acp-runs.js";
+import { geminiModels, harnesses } from "./gemini-grants.js";
 import { efforts } from "./reasoning.js";
 import { runtimeInfo, version } from "./runtime.js";
 
@@ -74,7 +75,7 @@ function setup() {
     runtime: runtimeInfo(),
   });
   function localRuns() {
-    if (!stdio) throw Error("OpenCode is unavailable in the HTTP preview.");
+    if (!stdio) throw Error("Local ACP is unavailable in the HTTP preview.");
     const project = process.env.COORDINATOR_PROJECT_ROOT;
     const build = process.env.COORDINATOR_BUILD;
     if (!build && !project) return new AcpRuns(store);
@@ -103,16 +104,17 @@ export const app = new Skybridge({
         {
           name: "launch_worker",
           description:
-            "Requires operator enablement and unexpired provider approval for this task, data, model and effort. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
+            "Requires operator enablement and unexpired provider approval for this task, data, model and effort. Choose opencode (default, MiniMax) or antigravity (Google Gemini, explicit one-launch subscription grant and effort required). For code work supply workspace with the full Git base and owned paths. Assigned contents may reach the selected provider. Reuse the same requestId on retry. Do not also assign_task.",
           inputSchema: {
             taskId: id,
             requestId: z.uuid(),
-            model: z.enum(models),
+            harness: z.enum(harnesses).optional(),
+            model: z.enum([...models, ...geminiModels]),
             effort: effort.optional(),
             instructions: text
               .optional()
               .describe(
-                "Extra guidance for this attempt only. Sent to MiniMax alongside the task criteria. Review notes stay on the board.",
+                "Extra guidance for this attempt only. Sent to the selected provider alongside the task criteria. Review notes stay on the board.",
               ),
             workspace: z
               .object({
@@ -129,23 +131,39 @@ export const app = new Skybridge({
         {
           name: "get_worker_status",
           description:
-            "Assigned reviewer only. Inspect an ACP run, turns, providerDenial, remaining provider limits and committed receipt. Ask the operator about blocked sends. Interrupted means the lease expired. Verify shutdown and effects separately before recovery.",
-          inputSchema: { runId: z.uuid() },
+            "Assigned reviewer only. Specify the launch harness (default opencode). Inspect an ACP run, turns, providerDenial, remaining provider limits and committed receipt. Ask the operator about blocked sends. Interrupted means the lease expired. Verify shutdown and effects separately before recovery.",
+          inputSchema: {
+            runId: z.uuid(),
+            harness: z.enum(harnesses).optional(),
+          },
           annotations: read,
         },
-        async ({ runId }, extra) =>
-          reply(localRuns().status(actor(extra), runId)),
+        async ({ runId, harness }, extra) =>
+          reply(localRuns().status(actor(extra), runId, harness)),
       )
       .registerTool(
         {
           name: "send_worker_message",
           description:
-            "Queue one MiniMax follow-up within the original approval and remaining budget on an idle local ACP run without a terminal report. Use a new requestId per message and reuse it on retry.",
-          inputSchema: { runId: z.uuid(), requestId: z.uuid(), message: text },
+            "Specify the original harness (default opencode). Queue one follow-up within the original approval and remaining budget on an idle local ACP run without a terminal report. Use a new requestId per message and reuse it on retry.",
+          inputSchema: {
+            runId: z.uuid(),
+            harness: z.enum(harnesses).optional(),
+            requestId: z.uuid(),
+            message: text,
+          },
           annotations: { ...write, openWorldHint: true, idempotentHint: true },
         },
-        async ({ runId, requestId, message }, extra) =>
-          reply(localRuns().message(actor(extra), runId, requestId, message)),
+        async ({ runId, requestId, message, harness }, extra) =>
+          reply(
+            localRuns().message(
+              actor(extra),
+              runId,
+              requestId,
+              message,
+              harness,
+            ),
+          ),
       )
       .registerTool(
         {

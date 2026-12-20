@@ -18,7 +18,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 11;
+export const schemaVersion = 12;
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -383,6 +383,35 @@ const providerBudgets = `
  BEGIN SELECT RAISE(ABORT,'Unauthorized MiniMax reservation.'); END;
 `;
 
+// Each subscription grant buys no API requests. It permits a single launch
+// and a bounded number of turns on one exact reviewer queue.
+const gemini = `
+ ALTER TABLE acp_runs ADD COLUMN harness TEXT NOT NULL DEFAULT 'opencode'
+   CHECK(harness IN ('opencode','antigravity'));
+ ALTER TABLE acp_runners ADD COLUMN harness TEXT NOT NULL DEFAULT 'opencode'
+   CHECK(harness IN ('opencode','antigravity'));
+ CREATE TABLE gemini_grants (
+   id TEXT PRIMARY KEY NOT NULL, reviewer TEXT NOT NULL REFERENCES sessions(id),
+   project TEXT, build TEXT, task INTEGER NOT NULL REFERENCES tasks(id),
+   model TEXT NOT NULL, effort TEXT NOT NULL, plan TEXT,
+   expires INTEGER NOT NULL, turns INTEGER NOT NULL CHECK(turns BETWEEN 1 AND 4),
+   revoked INTEGER, CHECK((project IS NULL)=(build IS NULL))
+ ) STRICT;
+ CREATE TRIGGER gemini_launch BEFORE INSERT ON acp_runs
+ WHEN NEW.harness='antigravity' AND (NEW.approval IS NOT NULL OR NOT EXISTS (
+   SELECT 1 FROM gemini_grants g JOIN attempts a ON a.task_id=g.task
+    WHERE g.id=NEW.id AND g.reviewer=NEW.reviewer AND g.project IS NEW.project
+    AND g.build IS NEW.build AND g.task=a.task_id AND a.id=NEW.attempt
+    AND g.plan IS NEW.plan AND g.model=NEW.model AND g.effort=a.requested_effort
+    AND g.revoked IS NULL AND g.expires>NEW.updated))
+ BEGIN SELECT RAISE(ABORT,'Missing Gemini launch grant.'); END;
+ CREATE TRIGGER gemini_turn BEFORE INSERT ON acp_turns
+ WHEN EXISTS(SELECT 1 FROM acp_runs WHERE id=NEW.run AND harness='antigravity')
+ AND NOT EXISTS(SELECT 1 FROM gemini_grants g WHERE g.id=NEW.run AND g.revoked IS NULL
+ AND g.turns>(SELECT count(*) FROM acp_turns WHERE run=NEW.run))
+ BEGIN SELECT RAISE(ABORT,'Unauthorized Gemini turn.'); END;
+`;
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -478,7 +507,8 @@ export class Database {
           this.db.exec(localWorkers);
         }
         if (user_version < 10) this.db.exec(managedRunners);
-        this.db.exec(providerBudgets);
+        if (user_version < 11) this.db.exec(providerBudgets);
+        this.db.exec(gemini);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);

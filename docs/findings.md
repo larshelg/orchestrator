@@ -4,6 +4,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 
 | Situation | Decision |
 | --- | --- |
+| A new ACP harness discovers the assigned MCP server | [Check actual tool authority and subscription settings](#antigravity-session-checks) |
 | A Worker reports but the harness stays busy, or a turn ends without a report | [Check the receipt before retrying or stopping work](#worker-completion-and-harness-shutdown) |
 | A local Worker prompt can trigger several provider requests | [Reserve each send at the relay](#provider-request-accounting) |
 | A fresh connection passes but a Desktop chat still has old tools | [Verify the build loaded in the target chat](#pinned-releases-and-desktop-reloads) |
@@ -122,3 +123,9 @@ This worked because the connection had no conflicting thread identity. If the ho
 The [dispatcher](../src/dispatcher.ts) uses the same UUID to select the coordinator's inbox and to address `codex queue --thread`. Pairing another chat leaves that destination unchanged. Starting the dispatcher with the second chat's UUID would select a different inbox.
 
 A future handover could keep the board owner stable and store a separate Desktop thread UUID for reminders. To verify it, submit a worker report after the handover, confirm that only the newly designated chat wakes up, and check that its acknowledgment closes the original delivery. The pairing test did not exercise that routing change.
+
+## Antigravity session checks
+
+On Antigravity 1.6.1 a clean HOME needed authentication, while a new --gemini-dir isolated settings and reused personal sign-in. The session advertised thought_level separately from mode. Check the full effective choices after setting the model. Recheck after CLI or profile changes. OpenCode uses effort and has a different permission path.
+
+[The live probes](plans/stage-6g-gemini-antigravity.md#subscription-profile) found a bundled plugin enabled in a new profile and extra helpers despite an empty custom tool list. Test a denied call and a real receipt. MCP discovery, model self-report and a terminal sandbox each leave gaps. User hooks can fail open. Keep the MCP scope independent. A subscription turn count does not measure underlying requests or charges.

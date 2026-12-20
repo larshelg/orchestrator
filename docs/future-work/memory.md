@@ -1,6 +1,6 @@
 # Organizational memory for Coordinator
 
-**Design proposal · [Stage 7C use case](../improvements.md#7c--learn-from-reviewed-outcomes) · [Proposed Stage 8 trials](#proposed-stage-8-trials)**
+**Design proposal · [Stage 7C use case](../plans/stage-7-skill-governance.md#7c--learn-from-reviewed-outcomes) · [Proposed Stage 8 trials](#proposed-stage-8-trials)**
 
 When an Orchestrator starts a new chat, it should be able to ask, “What worked the last time we did something like this, and how do we know?” The answer should survive a Desktop restart, a change of reviewer and the loss of the original conversation.
 
@@ -293,7 +293,7 @@ This would make the improvement process used in [Stage 5D](../reports/stage-5d.m
 
 ## Proposed Stage 8 trials
 
-The [roadmap](../improvements.md#open-stages) keeps reliable communication and restart recovery in Stage 6, followed by skill discovery and governance in Stage 7. Stage 7C could supply the first memory experiment. Can a fresh reviewer cite a previous assignment to reuse a helpful skill and avoid a poor fit?
+The [roadmap](../roadmap.md#open-stages) puts local OpenCode trials ahead of skill discovery and governance. Stage 7C could supply the first memory experiment. Can a fresh reviewer cite a previous assignment to reuse a helpful skill and avoid a poor fit?
 
 The following sequence is a proposal for later development. Each trial would use disposable data and record the first point where a person had to intervene.
 

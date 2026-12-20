@@ -2,7 +2,7 @@
 
 **19 December 2026 · Coordinator 1.1.0 · Build `205230c93b5c`**
 
-The [trial coordinator](codex://threads/01a29048-618d-7352-8ced-6b1d6b091fab) completed the [delegation and review workflow](../improvements.md#completed-stages). **Release remained blocked** because explicit approval for the trial board was deliberately withheld.
+The [trial coordinator](codex://threads/01a29048-618d-7352-8ced-6b1d6b091fab) completed the [delegation and review workflow](../roadmap.md#completed-stages). **Release remained blocked** because explicit approval for the trial board was deliberately withheld.
 
 ## Results
 

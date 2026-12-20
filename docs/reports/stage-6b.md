@@ -46,3 +46,11 @@ The project pin now selects `bb66a531225e` with project-only workspace access pr
 The dependency, workspace, submission and integration tables remained empty. A fresh `pnpm run verify` checked all 31 tools and both offline views. A separate synthetic board exercised the installed Medium to High retry and replayed both decisions, yielding two attempts and one acceptance. No synthetic work was submitted to the live board.
 
 At activation the Director chat still loaded `ebde56282630`. After the [Desktop restart](../../README.md#install-and-reload), native `get_server_info` reported `bb66a531225e` for the loaded, on-disk and configured builds with `reloadRequired` false. The chat exposed all 31 tools, including `record_worker_settings`, the `effort` option on `assign_task` and `nextEffort` on `review_result`.
+
+## Completed checklist
+
+Keep the Director on Astra High. Let the Coordinator choose reasoning effort for each Worker assignment. For delegated work, the Coordinator sets the permitted range and the Orchestrator selects a level within it as the assigned reviewer. Leave the current default in place when no level is specified.
+
+- [x] **At assignment**, pass the selected effort to the Worker launch or resume command. Record the model, requested level and level confirmed by the harness on each attempt. Check local and cloud support separately. Surface unsupported or unverified settings to the reviewer.
+- [x] **At review**, compare the result with the acceptance criteria. If deeper reasoning could resolve a specific gap, explain the gap and select a higher supported level. For example, a Worker at Medium might verify normal delivery but miss a race between lease expiry and acknowledgment. The reviewer could request a High retry targeting that race. Missing permissions or inputs still require a blocker.
+- [x] **On retry**, use `review_result` with `requeue`, then `assign_task` for a fresh attempt on the same task. Preserve the original evidence, reviewer, scope and criteria. Reuse the Worker chat when it supports the change, or use an authorized replacement. Require a new review before any further increase. At the highest permitted level, report the unresolved gap.

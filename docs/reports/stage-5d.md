@@ -33,4 +33,24 @@ Coordinator 1.4.0 used one disposable schema 5 database with the pilot grant tab
 
 The README fixture matched after every integration run. The Director retained the reviewed tests in the project and removed the six trial worktrees. The private app returned to its single marker tool, a native marker read passed, both temporary clients stopped and Studio remained running. No live board, release activation, push or PR was involved.
 
-This was a controlled interruption after a checkpoint. Loss of a sandbox mid-write, automated file transfer and unattended recovery remain untested. Two non-Git source copies retained different edits to the same path in a separate file isolation check. No Worker chats ran in those copies. See the [mixed team procedure](../../README.md#repeat-the-manual-5d-procedure) and [Stage 6](../improvements.md#6-make-reminder-delivery-reliable-across-restarts).
+This was a controlled interruption after a checkpoint. Loss of a sandbox mid-write, automated file transfer and unattended recovery remain untested. Two non-Git source copies retained different edits to the same path in a separate file isolation check. No Worker chats ran in those copies. See the [mixed team procedure](../../README.md#repeat-the-manual-5d-procedure) and [Stage 6](stage-6.md).
+
+## Stage 5 isolation and trial checklist
+
+- [x] Assign explicit file ownership. Use separate worktrees when available or isolated directories for projects without Git. Keep the workers connected to the intended board even if their checkout paths differ.
+- [x] Define how the Orchestrator [inspects changes and verifies integration](../architectur.md#isolate-edits-and-integrate-the-result) before submitting the result to the Coordinator.
+- [x] Exercise disjoint edits, a deliberate conflict and an interrupted worker with partial changes. Preserve unrelated user edits.
+
+**Verified in supervised trials.** Independent changes integrated cleanly. Reviewers resolved conflicting edits. The replacement worked in a separate checkout, and the interrupted Worker stopped after checking its superseded attempt.
+
+### Cloud execution option
+
+[Experiments A–C5](cloud-workers.md) informed the [Cloud Worker design](../architectur.md#cloud-workers). Keep the integration checks common to local and cloud edits.
+
+- [x] **5A · Single Worker.** Verify assignment-scoped native writes, blocker resolution and local acceptance on a disposable board. [Trial 1 evidence](stage-5a.md).
+- [x] **5B · Parallel cloud orchestration.** One Orchestrator supervised two cloud Workers, resolved a blocker and integrated both reports. Local process tests covered isolation, a recovery race, restart and lost responses. [Trial 2 evidence and limits](stage-5b.md).
+- [x] **5C · Cloud repository edits.** Verified the exact base, returned two edits, resolved a deliberate conflict and resumed a verified partial checkpoint. Full suites ran locally. [Trial 3 evidence and limits](stage-5c.md).
+- [x] **5C.1 · Reproducible cloud execution.** Both original Workers used prepared dependencies and ran the full suite after assignment. One needed the repository mount path clarified. [Evidence and limits](stage-5c-1.md).
+- [x] **5D · Local and mixed teams.** Two local Workers and two mixed pairs completed six tests. A deliberate conflict and an interrupted Worker required supervised integration and recovery. [Three trials and limits](#results).
+
+Keep live boards disconnected until account authentication, credential handling and recovery under concurrent writes have been verified.

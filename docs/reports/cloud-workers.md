@@ -2,7 +2,7 @@
 
 **20 December 2026 · Coordinator 1.4.0 · Codex CLI 0.177.4 · tunnel client 0.0.23**
 
-Two CLI-started cloud chats used the same native MCP tool through one stdio process on the Mac. Their session labels stayed distinct across turns. After reassignment, only the replacement received the current assignment marker. The [architecture](../architectur.md#cloud-workers) describes the proposed integration. These trials left [Stage 5](../improvements.md#5-isolate-parallel-edits) open.
+Two CLI-started cloud chats used the same native MCP tool through one stdio process on the Mac. Their session labels stayed distinct across turns. After reassignment, only the replacement received the current assignment marker. The [architecture](../architectur.md#cloud-workers) describes the proposed integration. These trials left [Stage 5](stage-5d.md#stage-5-isolation-and-trial-checklist) open.
 
 ## A · Start and resume through Desktop
 
@@ -41,4 +41,4 @@ The controller waited for both chats to finish, inspected A’s attempt, recover
 
 The Director stopped temporary listeners and probe processes, restored the Mac’s initial Tailscale state and left the existing Studio service running. The private environment, plugin registrations, tunnel registration and test chats remained available. The trials used no production board or repository checkout in the cloud.
 
-The next checks are [application authentication, concurrent recovery and repository isolation](../improvements.md#cloud-execution-option). A successful marker read alone cannot establish any of those outcomes.
+The next checks are [application authentication, concurrent recovery and repository isolation](stage-5d.md#cloud-execution-option). A successful marker read alone cannot establish any of those outcomes.

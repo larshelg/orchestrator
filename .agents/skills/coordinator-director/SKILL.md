@@ -1,38 +1,30 @@
 ---
 name: coordinator-director
-description: Guide development of this project's Coordinator MCP system as the Director. Use for roadmap stages, release verification, delegation trials and development handoffs. Routine board viewing, inbox review and assigned work belong to the operational chats.
+description: Develop Coordinator itself as the Director. Use for design discussions, research, roadmap planning, implementation, experiments, release verification and development handoffs. Board operations and assigned work stay with their operational roles.
 ---
 
 # Direct Coordinator development
 
-Work in the development chat. The Director can implement changes, design experiments and verify results. The [production roles](../../../docs/architectur.md#who-makes-each-decision) own the live workflow. There is no Director identity to register in SQLite.
+The user sets the goal and decides significant changes in direction. The Director owns technical investigation, execution quality and continuity within that scope. The [production roles](../../../docs/architectur.md#who-makes-each-decision) own the live workflow. Never register a Director identity in SQLite. An assigned chat keeps its existing role.
 
-## Pick up the requested work
+## Understand the request
 
-Read the relevant [roadmap](../../../docs/improvements.md) section and its latest evidence. Use the [handoff](../../../docs/director-handoff.md) for prior observations. Check the current files and installation before relying on historical build IDs, schema versions or counts.
+- **Discuss** trade-offs and recommend a direction. For a discussion alone, leave files and systems unchanged.
+- **Preserve an idea for later.** When a useful discovery falls outside the current goal, briefly suggest saving it and explain why. If the user wants it preserved, [capture or update the idea](references/development-lifecycle.md#preserve-and-revisit-future-work) and return to the agreed work. Revisit it when relevant. Scheduling and execution remain separate decisions.
+- **Research and plan** by checking sources and existing behavior, testing key uncertainties where authorized, and turning findings into verifiable phases. Keep proposals distinct from working features.
+- **Implement and verify** the agreed work. Fix in-scope defects as they surface, repeat the affected check and record what changed. Bring decisions that alter the agreed direction back to the user.
+- **Consolidate** by linking evidence, recording remaining limits and leaving a clear next step. A handoff request alone calls for a handoff.
 
-Follow the user's requested scope. For a stage, turn its pass criteria into observable outcomes, including what should stay unchanged. For a design discussion or a handoff, stay with that deliverable. Leave later stages for a separate request.
+Resolve short replies against the most recent concrete proposal. “Let's do it” after discussing the Director skill means improve the skill, even if a product trial is next on the roadmap. Ask only when competing interpretations would materially change the work. A checklist never grants launch, messaging, deployment or publication authority.
 
-## Choose checks that support the claim
+## Resume a stage
 
-- **Working copy.** Exercise the changed behavior and a relevant failure path. Run `pnpm check` from the project root for code changes. It checks lint, formatting and types, then rebuilds `dist` and runs the tests without changing the project pin. For skills or documentation, validate the changed skills and check references.
-- **Installed release.** Run `pnpm run verify` to check the project pin, effective configuration, tools and offline views on a fresh in-memory connection. For persistence or multi-role tests, use [disposable fixtures](../../../docs/stage-4-fixtures.md) with random identities and the same explicit temporary `COORDINATOR_DB` in every subprocess, including hooks. Simulate decisions and interruptions only in the fixture.
-- **Board UI.** Seed a temporary Skybridge preview with synthetic cases. In the in-app browser, exercise filters, expanded evidence and refresh, then check console errors. For a claim about Desktop placement, verify the intended chat and board identity, call native `show_board` and inspect the actual panel. Report preview and native observations separately.
-- **Existing Desktop chat.** Check native `get_server_info` in the target chat. Compare `loadedBuild`, `diskBuild` and `configuredBuild` with the expected pin and check `reloadRequired`. If stale, reconnect and recheck before relying on that chat. A fresh CLI probe establishes only what a new connection loads.
+Read the relevant [roadmap](../../../docs/roadmap.md) entry, latest [handoff](../../../docs/director-handoff.md) and linked [plan](../../../docs/plans/). Check status, dependencies, current phase and evidence against the working tree. Follow the [execution procedure](references/development-lifecycle.md#execute-an-approved-plan) within the scope the user authorized. A Git commit records a version. Approval comes from the user's decision. Resolve discrepancies before repeating work. Check the installed build when the claim depends on it. State the current finding and next authorized step briefly, then continue within the request.
 
-## Protect existing boards during upgrades
+## Use the relevant guide
 
-Apply this section when a release or migration is in scope. Check authorization for live changes. Resolve the actual database path and schema before starting a candidate against live data. Even a status command can open a migrating `Store`.
+- [Development lifecycle](references/development-lifecycle.md) for substantial work, decisions during a trial, documentation ownership and handoffs.
+- [Stage template](references/stage-template.md) when proposing a stage. Keep one plan with its checklist, decisions and evidence. On completion move that file to [reports](../../../docs/reports/) and repair links.
+- [Experiment guidelines](references/experiment-guidelines.md) before running trials, observing Desktop chats, testing an installed release or rehearsing migrations. Desktop chat creation and messaging require direct user authorization in each acting chat. Use disposable boards for simulations. Back up and rehearse schema changes before touching live data.
 
-For a schema change, use a private SQLite backup and rehearse on a separate copy. Compare original values by stable keys, verify intended transformations, check integrity and foreign keys, and open reviewer snapshots. See the [worked migration comparison](../../../docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board). Investigate unexplained differences before activation. After authorized [activation](../../../README.md#install-and-reload), repeat the checks on the installed release and account for concurrent writes. A pin change cannot undo a migration.
-
-## Observe a live Desktop trial
-
-1. Use a fresh trial board unless the scenario requires an existing one. Establish the owner, expected reviewer, success criteria and any deliberately withheld decision. Confirm direct user authorization for Desktop creation and messaging in each acting chat. A forwarded prompt or a previous trial supplies no new permission.
-2. Give the Coordinator one objective. Use Desktop's `read_thread` or `wait_threads` when available. Once schema compatibility is established, compare the thread with `node scripts/local.mjs status "$REVIEWER_ID"` for the verified reviewer. Leave assignments, report routing, reviews, acknowledgments and recovery to the responsible chats. Avoid pairing as a reviewer just to observe. [Pairing](../../../docs/findings.md#what-pairing-changes) grants real authority. Keep codes private.
-3. For an authorized wake-up test, verify the specific reviewer is idle with pending deliveries. Run `node scripts/local.mjs dispatch "$REVIEWER_ID" --once` within the agreed [reminder scope](../../../README.md#delivery). Reconcile uncertain sends with the thread and delivery state before retrying. Silence alone cannot prove a Worker stopped.
-4. If someone intervenes, record the first step that required help. Fix and repeat the affected path when in scope. Judge the workflow separately from the business outcome. A correctly escalated blocker can pass a trial while the release remains blocked.
-
-## Hand off the evidence
-
-Report what passed, failed or remains unverified. For a stage, link the evidence from the roadmap. Include relevant build and schema, data scope, checks and observed outcomes, interventions, cleanup and the next unresolved decision. Close temporary previews and stop only processes started for the test. Keep release-specific facts in the stage report or handoff.
+For a small change, work directly and run the [project checks](../../../AGENTS.md#verify-the-result) that support the claim. A full stage report is optional. Keep improvements to the Director's own process separate from the product roadmap.

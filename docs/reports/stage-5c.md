@@ -43,4 +43,4 @@ The combined full-index Git patch added only the two tests, totaling 59 lines. I
 
 The Director operated the disposable Coordinator identity and relayed authorized prompts. The Coordinator accepted integrated receipt 4. All three tasks were done, all four deliveries acknowledged and no attempts remained open. SQLite integrity and foreign keys passed. The test clients stopped, the private app returned to its original marker tool and Studio remained running.
 
-See the [integration procedure](../architectur.md#isolate-edits-and-integrate-the-result) and [next trial](../improvements.md#cloud-execution-option). This trial established a supervised workflow for small text files. It did not test automatic patch transport, cloud dependency provisioning, private repositories or mixed local and cloud teams.
+See the [integration procedure](../architectur.md#isolate-edits-and-integrate-the-result) and [next trial](stage-5c-1.md). This trial established a supervised workflow for small text files. It did not test automatic patch transport, cloud dependency provisioning, private repositories or mixed local and cloud teams.

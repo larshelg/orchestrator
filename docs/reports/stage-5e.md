@@ -53,3 +53,11 @@ The staged release upgraded a separate copy before activation. The copy and the 
 Build `ebde56282630` passed 68 tests. The project pin explicitly enables managed workspaces for this checkout. A fresh stdio connection verified all 30 allowed tools and both offline views. On a separate synthetic board the installed client created a worktree, sealed one change, built a candidate, ran its test through the installed CLI and retired both directories without applying the fixture to the project.
 
 The existing Director chat initially loaded `bf537b2cf946`. After the Desktop restart, native `get_server_info` reported `ebde56282630` for the loaded, on-disk and configured builds over stdio with `reloadRequired: false`. The chat exposed all 30 tools, including the seven workspace and integration tools.
+
+## Completed checklist
+
+- [x] **5E.1** Bind an attempt to its workspace kind, reviewer, base, owned paths and lifecycle in SQLite.
+- [x] **5E.2** Provision detached Git worktrees and independent directory copies. Return the same assignment contract for a cloud sandbox.
+- [x] **5E.3** Capture local edits and receive cloud changes through the approved attempt. Reject out-of-scope changes and preserve checksummed checkpoints.
+- [x] **5E.4** Combine reviewed changes in isolation, surface conflicts, record verification and apply only an approved result to an unchanged target.
+- [x] **5E.5** Recover into a fresh workspace, retire stopped workspaces safely and replay [5D](stage-5d.md).

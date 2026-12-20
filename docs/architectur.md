@@ -138,7 +138,7 @@ Worker 2 can start UI tests while the other two workers are still building their
 
 If authentication fails, the API and release wait while the frontend branch continues. The Orchestrator can reuse idle Workers or choose a specialist as work becomes ready. The three slots here illustrate a scheduling choice. There is no configurable team cap.
 
-Dependencies govern **when** work may start. [Stage 5](improvements.md#5-isolate-parallel-edits) addresses **where** Workers edit. Assign disjoint files in a shared checkout. Isolate overlapping changes and resolve them during integration.
+Dependencies govern **when** work may start. [Stage 5](reports/stage-5d.md#stage-5-isolation-and-trial-checklist) addresses **where** Workers edit. Assign disjoint files in a shared checkout. Isolate overlapping changes and resolve them during integration.
 
 ## Scaling to several Orchestrators
 
@@ -321,7 +321,7 @@ If the board later moves to a hosted service, move the authenticated interface a
 
 ### Managed workspaces
 
-[Stage 5E](improvements.md#5e-workspace-management-and-integration) separates board authority from file operations. SQLite binds a workspace to an attempt. A trusted local process selects the source root and creates private directories. A cloud Worker receives the base and owned paths and returns file contents through its existing attempt grant. It never chooses a path on the Mac. No workflow requires an agent to copy file bytes through the Director chat.
+[Stage 5E](reports/stage-5e.md) separates board authority from file operations. SQLite binds a workspace to an attempt. A trusted local process selects the source root and creates private directories. A cloud Worker receives the base and owned paths and returns file contents through its existing attempt grant. It never chooses a path on the Mac. No workflow requires an agent to copy file bytes through the Director chat.
 
 The [Orchestrator skill](../.agents/skills/coordinator-orchestrate/SKILL.md#manage-code-workspaces) directs review. The [workspace service](../src/workspaces.ts) checks reviewer identity, current attempts and one common base. The [filesystem layer](../src/workspace-files.ts) provisions the checkout and checks path ownership. The Orchestrator inspects and combines sealed submissions against one base. Overlaps with different content require a recorded decision. An isolated candidate is verified by a local check command chosen by the operator. Only the Coordinator applies accepted changes after comparing the destination again. For delegated code work the final candidate must cover all accepted managed attempts before the Orchestrator submits success. The Coordinator checks the reported digest and applies the full candidate while reviewing the objective. A checkpoint from a stopped attempt can seed a new local workspace. Cleanup retires the working files independently of the stored evidence.
 

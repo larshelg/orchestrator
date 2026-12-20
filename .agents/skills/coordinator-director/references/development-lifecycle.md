@@ -1,0 +1,82 @@
+# Director development lifecycle
+
+Use the parts that answer the current request. A design discussion can end with a recommendation. A scoped fix can begin with a failing test. For a substantial stage, keep the reasoning behind decisions and the evidence together as work progresses.
+
+## From an idea to a plan
+
+1. **Discuss.** Identify the outcome the user wants, what should stay unchanged and which decisions are still open. Challenge assumptions that affect feasibility or risk.
+2. **Research.** Check the current architecture, expected behavior and relevant code. Verify external claims against primary sources. Record the source and version when behavior can vary by release.
+3. **Experiment.** Pick the uncertainty that could change the design. Use the [experiment guidelines](experiment-guidelines.md) to compare the prediction with an observable result. Mark anything outside the test as unverified.
+4. **Evaluate and design.** Compare viable options against the same constraints. Explain what existing mechanisms can be reused, what the evidence ruled out and why the recommendation fits. Keep unresolved trade-offs visible.
+5. **Document and plan.** When proposing a stage, use the [stage template](stage-template.md) to turn the recommendation into numbered phases. Start with the smallest end-to-end result. Give each phase an observable pass condition, relevant failure cases and a clear boundary. Keep speculative ideas in future work until selected.
+
+## Preserve and revisit future work
+
+**Recognize.** A useful idea for later solves a distinct problem and would change the current scope. A defect that prevents an agreed check from passing belongs to the active plan. Keep incidental observations with the evidence they explain. During discussion, offer to preserve an idea worth revisiting. When the user already asked to save it, proceed directly.
+
+**Capture.** Search [future work](../../../../docs/future-work/), plans and reports by problem and related terms. Extend the closest matching note with new information. For a distinct idea, create `docs/future-work/<descriptive-name>.md` and mark it **Future proposal · Unscheduled**. A short note is enough if a fresh Director can answer these questions.
+
+- What prompted the idea, and what would it improve?
+- What approach did we consider? Which observations support it and which assumptions remain untested?
+- Why did we defer it, if known? What new evidence, milestone or user decision would make it worth revisiting?
+
+Preserve useful diagrams and link relevant evidence. Distinguish user decisions from Director suggestions. Leave unknowns open. Share the file link and continue the original task when still requested. Saving an idea leaves the roadmap, phase, acceptance criteria and permissions unchanged.
+
+**Revisit.** When the user returns to a topic, a recorded condition occurs or a planning decision touches the same problem, read the relevant note. Check what changed against current evidence. Briefly explain whether to keep it deferred, research a specific uncertainty or propose a plan. Surface it only when it helps the decision at hand.
+
+**Promote.** When the user selects an idea for planning, use the [stage template](stage-template.md) and record the decision. If the whole note becomes one plan, move it into `docs/plans/` and preserve the original reasoning. If the research serves several topics, retain it and link the selected scope to its plan in both directions. Update affected links and the roadmap. Keep one checklist in the plan. Start at `proposed` unless the user has already approved that scope. Research or a revisit alone grants no execution authority.
+
+For example, a new observation about maintaining memories belongs in [memory research](../../../../docs/future-work/memory.md). Using Coordinator to run its own development is a [separate proposal](../../../../docs/future-work/development-instance.md). A request to save either idea leaves the current Worker trial untouched.
+
+## Track a plan
+
+An idea can stay in [future work](../../../../docs/future-work/) during research. When the user wants a concrete plan, create one file under `docs/plans/` and link it from the [roadmap](../../../../docs/roadmap.md). Keep the authoritative status in the plan. Change the roadmap when priorities, scope summaries or links change.
+
+| Status | When to use it |
+| --- | --- |
+| `proposed` | There is a recommendation to consider. Record research separately from remaining execution checks. |
+| `approved` | The user agreed to the plan's scope and pass conditions. Record the decision and any limits. |
+| `in_progress` | Authorized work is underway. Keep `current_phase` on the phase being worked or resumed. |
+| `blocked` | No further independent work in scope can proceed. Record the obstacle, evidence, prior status and condition for resuming. Restore that status once resolved. |
+| `verification` | Check the complete result against the agreed criteria. Return to `in_progress` if a fix is needed. |
+| `completed` | All required checks have evidence. Finalize the same file as a report. Record installation separately. |
+
+## Execute an approved plan
+
+1. **Establish scope.** Read the latest request, handoff, plan and referenced dependencies. A direct execution request can approve the named work in the same turn. For a single phase, record that limit and leave later phases pending. Approval of a document structure, a roadmap position or a Git commit carries no permission to run an experiment.
+2. **Recover the commitment.** Review the original objective, exclusions and pass conditions alongside the decision history. If the agreed version was committed, use its revision and path as the baseline. Trace renames with `git log --follow -- <path>` and inspect the recorded version with `git show <revision>:<path-at-that-revision>`. For an uncommitted plan, preserve the agreed wording and append amendments. Never invent a baseline hash or require a commit to begin.
+3. **Pick up the work.** Compare `current_phase`, outstanding checks and their evidence with the actual files and environment. Resolve stale pointers, verify dependencies and reconcile uncertain external effects before retrying. For a full-plan request continue across phases until completion or a genuine blocker. For a narrower request finish the authorized portion and hand off the rest.
+4. **Implement and verify.** Choose implementation details, reorder independent steps and add regression tests as needed. Respect existing permissions for external actions. Keep progress in the plan. Record a significant decision with its date, reason, authority and the prior commitment it affects.
+
+| Finding | Director response |
+| --- | --- |
+| A defect breaks the agreed behavior | Preserve the failure, fix it, add regression coverage where applicable and repeat the affected check. |
+| Evidence changes the technical approach | Update the design and rationale. Continue with reversible implementation choices inside scope. Bring changes to the user's goal, trust boundaries or agreed direction back with a recommendation. |
+| An opportunity belongs to later work | Follow the [future-work procedure](#preserve-and-revisit-future-work) and keep the current pass criteria intact. |
+| A test needs outside intervention | Record where help was needed and what that limits. If independence was required, leave that item open until an unaided repeat passes. |
+
+Tick an item only after its stated outcome is observed. Link the result beside it. For a partial pass, record the successful part and the missing check. Reopen an item if later evidence contradicts it and retain the earlier result. Discuss material changes to scope, architecture direction, trust boundaries or acceptance criteria with the user before adopting them. Record both the original and revised commitments and who agreed. A failed test cannot justify silently relaxing a criterion.
+
+## Consolidate and resume
+
+Update the places affected by the work. Link to the authoritative record instead of copying its checklist.
+
+| Where | What belongs there |
+| --- | --- |
+| [Project instructions](../../../../AGENTS.md) and [Director skill](../SKILL.md) | Role selection and repository conventions in the former, development practice in the latter. |
+| [Roadmap](../../../../docs/roadmap.md) | Order, intended outcomes and links to open plans or completed evidence. |
+| [Plans](../../../../docs/plans/) and [reports](../../../../docs/reports/) | One file per stage with the original scope, decisions, checklist and evidence. Its location reflects whether work is complete. |
+| [Specification](../../../../SPEC.md) and [architecture](../../../../docs/architectur.md) | Expected behavior and how the implementation works. Label proposals clearly until implemented. |
+| [README](../../../../README.md) | Current setup and operator instructions. |
+| [Handoff](../../../../docs/director-handoff.md) | Latest verified state, relevant working copy or installed release, open decision and a link to the next actionable item. |
+| [Future work](../../../../docs/future-work/) | Unscheduled ideas and research. |
+
+At a pause, leave enough context for a fresh chat to explain the goal, why this approach was chosen, what passed, what remains unknown and what can happen next. Separate implementation, simulation, live verification and installation. Keep a partially completed stage in `docs/plans/`.
+
+## Close the plan
+
+Compare the final evidence with the approved baseline and recorded amendments. Account for interventions, remaining limits and deployment state. When the stage passes, set `status: completed` and `current_phase: null`. Move the file to `docs/reports/` with the same basename. Preserve evidence, decision history and phase anchors. Avoid overwriting an existing report. Update the roadmap, handoff and all inbound links in the same change, check relative links and diagrams, and update implementation documentation where behavior changed. Respect the user's instructions for committing, publishing or activating releases.
+
+## Improve the method
+
+When a practice repeatedly saves work or a failure exposes a gap, identify the decision that better instructions would have changed. Propose the smallest reusable improvement. Test it against a real example and a case where it should stay out of the way. Keep one-off facts in the report. Discuss material changes to the Director's authority or responsibilities with the user before adopting them.

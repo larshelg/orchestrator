@@ -4,7 +4,7 @@ Supervise local Codex Desktop sessions from a Skybridge MCP board. Independent W
 
 ## Documentation
 
-- **Plan the next stage** with the [active roadmap](docs/improvements.md). It also indexes the [completed stages and reports](docs/improvements.md#completed-stages).
+- **Plan the next stage** with the [active roadmap](docs/roadmap.md). It also indexes the [completed stages and reports](docs/roadmap.md#completed-stages).
 - **Understand the system** through the [architecture](docs/architectur.md), including [parallel scheduling](docs/architectur.md#task-readiness), and the [behavior specification](SPEC.md).
 - **Run a board** using the [instructions below](#run-one-project). For stale connections or access from another chat, see [Desktop connections and pairing](docs/findings.md).
 - **Continue development** with the [Director skill](.agents/skills/coordinator-director/SKILL.md) and [testing handoff](docs/director-handoff.md). A fresh chat can start with “Use $coordinator-director to review the latest stage evidence and explain what remains unverified.”

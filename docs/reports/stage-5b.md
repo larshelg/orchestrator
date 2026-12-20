@@ -47,4 +47,4 @@ The first full suite exposed a separate SQLite startup race. Two processes openi
 
 The Director stopped the pilot client after all chats were idle. The first marker catalog refresh failed. After a tunnel health check and a settings reload, ChatGPT confirmed the refresh. The marker client and listener then stopped, and Studio remained running. The three trial chats remain in history. No live board or cloud repository was connected.
 
-See [how to repeat this trial](../../README.md#repeat-the-two-worker-trial) and the [remaining Stage 5 checks](../improvements.md#cloud-execution-option).
+See [how to repeat this trial](../../README.md#repeat-the-two-worker-trial) and the [remaining Stage 5 checks](stage-5d.md#cloud-execution-option).

@@ -21,7 +21,7 @@ For **“Check your Coordinator inbox”**, use the current reviewer's skill. Re
 
 ## Change the project
 
-- For staged development, start with [improvements.md](docs/improvements.md) and the relevant [handoff](docs/director-handoff.md) evidence. Work on the requested stage only. Use [architectur.md](docs/architectur.md) for design decisions and [SPEC.md](SPEC.md) for expected behavior. Archived proposals are historical.
+- For staged development, use the [roadmap](docs/roadmap.md) to find the relevant plan and check the [handoff](docs/director-handoff.md) for the latest evidence. Work on the requested stage only. Use [architectur.md](docs/architectur.md) for design decisions and [SPEC.md](SPEC.md) for expected behavior. Archived proposals are historical.
 - For MCP tools and views, follow the [Skybridge skill](.agents/skills/skybridge/SKILL.md). Keep [server registration](src/server.ts) and the [tool allowlist](scripts/tools.json) aligned. Enforce permissions and state transitions in [the store](src/store.ts) and [SQLite](src/database.ts), even when the UI hides an action.
 - Edit sources and preserve unrelated changes. Build outputs in `dist/` and pinned releases in `.coordinator/releases/` are generated. Keep concurrent edits disjoint unless their workspaces are isolated.
 
@@ -32,4 +32,4 @@ Run commands from the project root with Node.js 24 or newer.
 - **Code changes** — Add or update relevant tests in `test/`. Run `pnpm check` for Biome lint and formatting checks, TypeScript, the build and tests. This rebuilds `dist/` and leaves the selected release unchanged. Use `pnpm exec biome format --write <paths>` to format only the files you own.
 - **Installed build** — `pnpm run verify` probes a fresh connection with an in-memory database. Check native `get_server_info` in the target chat to verify its loaded build.
 - **Live data** — Use [disposable fixtures](docs/stage-4-fixtures.md) for simulations. Point every participating process at the same temporary `COORDINATOR_DB`. Keep activation, live migrations and reminders within the authorized scope. Even `status` can open a migrating store. Back up SQLite and rehearse on a copy before connecting a schema-changing build to live data.
-- **Documentation** — Check changed links and diagrams. Keep setup instructions in [README.md](README.md). Record stage evidence in [reports](docs/reports/) and link it from the roadmap. Distinguish verified outcomes from untested behavior.
+- **Documentation** — Check changed links and diagrams. Keep setup instructions in [README.md](README.md). Keep one checklist and its evidence in the [stage plan](docs/plans/). On completion, move that file to [reports](docs/reports/) and update all links. Distinguish verified outcomes from untested behavior.

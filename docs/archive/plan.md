@@ -1,6 +1,6 @@
 # Original Coordinator implementation plan
 
-> **Archived design.** This document preserves the earlier proposal. Use the [current architecture](../architectur.md) for implemented behavior and the [roadmap](../improvements.md) for planned work.
+> **Archived design.** This document preserves the earlier proposal. Use the [current architecture](../architectur.md) for implemented behavior and the [roadmap](../roadmap.md) for planned work.
 
 **Decision** — Use ordinary Codex Desktop sessions for the coordinator and workers. Keep task state and messages in one local SQLite database. Give every session access through the existing Skybridge MCP server and show the same state on an inline supervision board.
 

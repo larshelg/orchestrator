@@ -2,9 +2,17 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+**Stage 6C research · 20 December 2026**
+
+The [OpenCode simulations](plans/stage-6c-opencode.md#what-ran-on-the-mac) passed with a scripted provider. The next open item is [6C.1 · One real MiniMax Worker](plans/stage-6c-opencode.md#6c1-one-real-minimax-worker). A real provider request remains unverified and awaits user approval. The installed release still uses Desktop delivery. No ACP launcher is installed.
+
+## Earlier milestones
+
+These entries describe the state at each checkpoint. Use the [roadmap](roadmap.md) for current priorities.
+
 **Stage 6B · 20 December 2026**
 
-[Worker reasoning](reports/stage-6b.md) passed the local Medium to High retry on the same Worker. Cloud effort was unavailable in Desktop metadata for both turns. Use [the reviewer procedure](../README.md#worker-reasoning) and preserve that uncertainty. The Director stays on Astra High. The next planned stage is [7A](improvements.md#7a--test-recommendations-before-enabling-installation).
+[Worker reasoning](reports/stage-6b.md) passed the local Medium to High retry on the same Worker. Cloud effort was unavailable in Desktop metadata for both turns. Use [the reviewer procedure](../README.md#worker-reasoning) and preserve that uncertainty. The Director stays on Astra High.
 
 The [installed build](reports/stage-6b.md#installation-and-live-board-verification) is `bb66a531225e` with 31 tools, schema 8 and 78 passing tests. All 77 original records matched the backup on both the rehearsal copy and the live board. The private schema 7 backup and previous project config are under `board.sqlite.stage6b-*/` beside the database. Preserve later writes before any restore. The previous binary cannot reopen schema 8.
 
@@ -26,13 +34,13 @@ After the Desktop restart, the Director chat reported the current pin for all th
 
 [Managed workspaces](reports/stage-5e.md) passed the supervised local and mixed replay. Three candidates passed 50, 52 and 54 tests. The development build `b00a82c433ec` passed 64 tests and exposed 30 local tools. The trial used the [candidate client and explicit source root](../README.md#managed-workspaces) while the project still selected the 23-tool build. The private app returned to its marker and test clients stopped.
 
-The trial used a disposable schema 6 database. The subsequent installation check found an early schema 6 layout on the live board too. [Stage 6](improvements.md#6-make-reminder-delivery-reliable-across-restarts) remains open.
+The trial used a disposable schema 6 database. The subsequent installation check found an early schema 6 layout on the live board too. [Stage 6](reports/stage-6.md) was still open at this checkpoint.
 
 **Stage 5D · 20 December 2026**
 
 [All three trials](reports/stage-5d.md) passed under supervision. One local Orchestrator reviewed two local Workers and two mixed pairs. An interrupted attempt was replaced in a fresh checkout. Both tests survived an add/add conflict. The final working copy passed 55 tests. The six temporary worktrees were removed, the marker app was restored and the Desktop pin stayed at `bf537b2cf946`.
 
-For future [mixed teams](../README.md#managed-workspaces), check the actual Git commit before registration. The saved environment served a stale checkout even with valid dependencies. The opt-in refresh from a known snapshot worked on the second launch. [Stage 6](improvements.md#6-make-reminder-delivery-reliable-across-restarts) covers reminder delivery across restarts. No dispatcher was started in 5D.
+For future [mixed teams](../README.md#managed-workspaces), check the actual Git commit before registration. The saved environment served a stale checkout even with valid dependencies. The opt-in refresh from a known snapshot worked on the second launch. [Stage 6](reports/stage-6.md) covers reminder delivery across restarts. No dispatcher was started in 5D.
 
 **Stage 5C.1 · 20 December 2026**
 
@@ -56,9 +64,11 @@ The working copy includes a fix for concurrent SQLite startup. Use [the pilot se
 
 Version 1.4.0 is active for new connections, and all 77 original records matched the backup.
 
-The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and two bundled offline views. [Supervised recovery](reports/stage-4.md) passed. [Stage 5](improvements.md#5-isolate-parallel-edits) is next and covers isolated edits using worktrees or separate directories. The record count below belongs to the upgrade snapshot. A later board may have grown.
+The selected build was `bf537b2cf946`, with SQLite schema 5, 23 MCP tools and two bundled offline views. [Supervised recovery](reports/stage-4.md) passed. [Stage 5](reports/stage-5d.md#stage-5-isolation-and-trial-checklist) followed with isolated edits using worktrees or separate directories. The record count below belongs to the upgrade snapshot. A later board may have grown.
 
 ## Start here in a fresh chat
+
+For stage work, follow the [Director lifecycle](../.agents/skills/coordinator-director/references/development-lifecycle.md). Find the current [roadmap entry](roadmap.md), open the linked plan and compare its status, current phase and next unchecked item with the evidence and the user's request. The checks below apply when verifying the installed release or reproducing recovery.
 
 1. Run `pnpm run verify` from the project root with Node.js 24 or newer. It checks the project pin, Codex configuration, installed files, tool list and both views over a fresh stdio connection using an in-memory database.
 2. Call the **native** `get_server_info` tool in the chat that will use the board. Compare `loadedBuild`, `diskBuild` and `configuredBuild`. All three should match the project pin from step 1, with `transport` set to `stdio` and `reloadRequired` false.
@@ -123,7 +133,7 @@ For a **native side panel** check, use the intended Desktop chat, verify its ide
 
 ## Earlier live delegation trials
 
-Follow the [Director's live trial procedure](../.agents/skills/coordinator-director/SKILL.md#observe-a-live-desktop-trial) for future trials. The earlier scenario combined a verifiable greeting test with deliberately withheld board approval.
+Follow the [Director's live trial procedure](../.agents/skills/coordinator-director/references/experiment-guidelines.md#observe-a-live-desktop-trial) for future trials. The earlier scenario combined a verifiable greeting test with deliberately withheld board approval.
 
 - In [Stage 2](reports/stage-2.md), one reminder to the idle Coordinator covered two direct Worker reports. The Coordinator verified the greeting and acknowledged the approval blocker.
 - In [Stage 3A](reports/stage-3a.md), the Orchestrator received both Worker reports first. A second reminder went to the Coordinator only after the combined escalation arrived. All three messages were acknowledged. The workflow passed while release approval remained withheld.

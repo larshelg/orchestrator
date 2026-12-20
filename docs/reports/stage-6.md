@@ -47,3 +47,9 @@ The final status check showed the trial job unloaded and no outstanding deliveri
 The live restart involved the dispatcher. Desktop stayed open. The unavailable consumer, duplicate delivery, lease interruption and reviewer reconnection were tested separately. No full Desktop shutdown, Mac logout or reboot was performed. The viewer exercised the stdio board tool without testing panel placement. The Director relayed initial assignments to respect Desktop chat permissions. The reminder and review ran without further relay.
 
 After signing out or rebooting, start a new session job if authorized. If Desktop was closed or the chat unloaded, reopen the original reviewer and check its inbox. A queued reminder cannot guarantee a turn. See [delivery and recovery](../../README.md#delivery).
+
+## Completed checklist
+
+- [x] Define opt-in startup, status and shutdown for dispatchers serving authorized Coordinator and Orchestrator inboxes. Keep manual operation available.
+- [x] Test restart during a delivery lease, duplicate reminders, an unavailable Desktop app, exhausted retries and recovery on reopening the coordinator chat.
+- [x] Repeat the [Stage 2 trial](stage-2.md) after a restart. Verify that a second chat viewing the board leaves [reminder routing](../findings.md#accessing-an-existing-board-from-another-chat) unchanged.

@@ -25,4 +25,4 @@ Only the assigned file appeared in each Worker’s Git status. Each `pnpm check`
 
 The Coordinator 1.4.0 working copy used a disposable schema 5 database with the pilot grant table. Both tasks finished with accepted reports, two acknowledged deliveries, an empty inbox and no open attempts. SQLite integrity and foreign keys passed. The private app returned to the single marker tool, a native marker read succeeded, and the temporary clients stopped. Studio remained running. A fresh in-memory verification confirmed the unchanged Desktop pin `bf537b2cf946`, 23 tools and both offline views.
 
-This trial covered small test additions and a supervised review. Production boards, automatic patch transport and mixed local and cloud execution remain outside the trial. See [Stage 5D](../improvements.md#cloud-execution-option).
+This trial covered small test additions and a supervised review. Production boards, automatic patch transport and mixed local and cloud execution remain outside the trial. See [Stage 5D](stage-5d.md).

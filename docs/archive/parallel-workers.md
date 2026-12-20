@@ -1,10 +1,10 @@
 # Task dependencies and parallel workers
 
-> **Archived design.** This document preserves the earlier proposal. Use the [current architecture](../architectur.md) for implemented behavior and the [roadmap](../improvements.md) for planned work.
+> **Archived design.** This document preserves the earlier proposal. Use the [current architecture](../architectur.md) for implemented behavior and the [roadmap](../roadmap.md) for planned work.
 
 **Which tasks can start now, and what is holding up the rest?**
 
-Workers can already run in parallel. In the [Stage 2 trial](../reports/stage-2.md), two workers claimed separate assignments while the coordinator was idle. In the [adopted architecture](../architectur.md), the Orchestrator manages this work for larger objectives. The Coordinator performs the same duties for small jobs. [Stage 3](../improvements.md#completed-stages) makes readiness visible on the board.
+Workers can already run in parallel. In the [Stage 2 trial](../reports/stage-2.md), two workers claimed separate assignments while the coordinator was idle. In the [adopted architecture](../architectur.md), the Orchestrator manages this work for larger objectives. The Coordinator performs the same duties for small jobs. [Stage 3](../roadmap.md#completed-stages) makes readiness visible on the board.
 
 ## When to wait
 
@@ -87,4 +87,4 @@ These are possible follow-ups once the readiness rules work.
 | Concurrency limits    | Let the user request “Build this application using up to five parallel workers.” Enforce the cap at assignment time, even if several chats are coordinating the same board. |
 | Failure isolation     | If authentication fails, the API and release must wait. Frontend and mock-based UI tests can continue if workers are available.                                             |
 
-Dependencies control **when** work can start. [Stage 5 workspace isolation](../improvements.md#5-isolate-parallel-edits) controls **where** workers edit files. Until isolated workspaces are available, assign disjoint files or serialize edits that could overwrite each other.
+Dependencies control **when** work can start. [Stage 5 workspace isolation](../reports/stage-5d.md#stage-5-isolation-and-trial-checklist) controls **where** workers edit files. Until isolated workspaces are available, assign disjoint files or serialize edits that could overwrite each other.

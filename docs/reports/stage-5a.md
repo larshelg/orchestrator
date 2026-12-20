@@ -41,4 +41,4 @@ The task ended in `done`. Both deliveries were acknowledged, the inbox was empty
 
 The Director stopped the Worker adapter, restored the private app’s original marker-only catalog, then stopped the probe client and verified its listener and child had exited. The existing Studio service remained running. No production board, project pin or account-wide permissions changed.
 
-Use the [repeat procedure](../../README.md#disposable-cloud-worker-pilot) with a new database. The [next trial](../improvements.md#cloud-execution-option) should verify concurrent cloud Workers and recovery. Production use still requires account authentication and a credential path that keeps durable secrets out of model-visible tool traffic.
+Use the [repeat procedure](../../README.md#disposable-cloud-worker-pilot) with a new database. The [next trial](stage-5b.md) should verify concurrent cloud Workers and recovery. Production use still requires account authentication and a credential path that keeps durable secrets out of model-visible tool traffic.

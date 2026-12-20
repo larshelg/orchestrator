@@ -122,4 +122,16 @@ All six phases passed for local development. A developer can [register a compati
 
 Check the verified files and receipt before retrying. A tool may never receive its arguments, or a harness may stay busy after a successful report. The new diagnostics distinguish those observations. The original 6G timeout remains unexplained. Keep use supervised and limited to approved synthetic work.
 
-Production remains on 6E, schema 11. No live board, cloud Worker, global configuration or release change. Any rollout requires separate authorization, backup, migration rehearsal on a copy and native verification in the intended chat. Older releases cannot reopen schema 13. See [upgrade and recovery](../../README.md#install-and-reload).
+Development ended with 6E still selected on schema 11. The following rollout was authorized separately.
+
+## Project upgrade and recovery
+
+20 December 2026. Rebuilt local main at `5d32679`. All 144 tests passed, including interrupted migration with an approved OpenCode delivery. Verified both release directories and staged `357ee01efbb1` without changing the 6E pin. No runner, gateway or dispatcher was active. The private recovery directory beside the board holds a consistent SQLite backup, the original project config and pin `52b455f31b1b`.
+
+On separate copies, compared the 6E reviewer snapshots with 6H after migration from schema 11 to 13 and again after reopening. Only the snapshot timestamp was excluded. Checked all 77 original records by key, including row IDs where present, all four reviewer views and inboxes, integrity and foreign keys. The new turn grant table was empty. The old binary refused the migrated copy. A deliberately changed session on a third copy failed the comparison.
+
+Rechecked the live board against the backup and confirmed the writer lock was available. Selected 6H for this project and opened the board with the installed CLI. Both live passes matched the rehearsed schema and data. Three tasks were done, four blocked and all seven deliveries acknowledged. The four reviewer inboxes stayed empty. Only the build references and managed checksum changed in the config. The workspace root was preserved.
+
+`pnpm run verify` confirmed 35 tools, both offline views and both local seven-tool cloud catalogs. A fresh Desktop chat returned `357ee01efbb1` for loaded, disk and configured builds over stdio with `reloadRequired: false`. The existing Director chat still loaded `b5c1b8a83d25` and reported a required reload. [Reconnect stale chats](../../README.md#install-and-reload) before board writes. No provider grants, tunnel, remote catalog refresh or global configuration changes.
+
+**Recovery.** A pin change alone cannot return this board to 6E. Prefer a compatible forward fix. For a separately authorized restore, stop all writers, back up the current board including committed WAL data and reconcile any later changes. Restore the matching schema 11 snapshot and 6E config together, keeping newer WAL and shared memory files separate. Check [integrity, reviewer views and fresh connections](../../README.md#install-and-reload) before resuming.

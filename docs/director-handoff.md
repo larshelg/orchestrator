@@ -10,7 +10,9 @@ Main includes e7cbceb and implementation b6db53c. Build `357ee01efbb1`, schema 1
 
 [Register an adapter](architectur.md#add-a-compatible-harness) in a trusted build. An [independent simulation](reports/stage-6h-acp-adapters.md#independent-adapter) exposed a late report during shutdown. The regression now denies it. Real [MiniMax and Gemini Workers](reports/stage-6h-acp-adapters.md#harness-checks) passed with scripted reviewers and disabled credit fallback. Usage checks do not audit invoices. OpenCode stayed busy after a valid report and stopped after grace. The earlier missing submission remains unexplained. [Inspect the receipt and files](findings.md#worker-completion-and-harness-shutdown) before retrying.
 
-Keep evaluation supervised on disposable data. Production remains at 6E, `52b455f31b1b`, schema 11. A rollout needs separate approval, a backup, a [rehearsal on a copy](../README.md#install-and-reload) and native verification in the target chat. No further stage is authorized. Keep 6F and 7 separate.
+The [6H project upgrade](reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) preserved all 77 records and four reviewer views. A fresh Desktop chat verified `357ee01efbb1`, schema 13. Before writing through an existing chat, [check its connection](../README.md#install-and-reload) and reconnect if stale. The 6E pin alone cannot restore schema 11. The private backup and matching config are beside the board.
+
+Cloud, OpenCode and Antigravity remain off. Keep provider evaluation supervised on disposable data. No further stage is authorized. Keep 6F and 7 separate.
 
 ## Verified development baseline
 

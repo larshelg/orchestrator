@@ -5,7 +5,7 @@ description: Choose and manage Codex or OpenCode Workers and integrate results f
 
 # Manage a delegated objective
 
-For the authorized disposable Gemini pilot, follow the [Gemini selection and delivery procedure](references/choose-worker.md#before-an-antigravity-launch). Use the local runner for delivery and workspace preparation. Preserve the original harness for inspection and follow-up. The installed 6E release cannot launch Gemini.
+For the authorized disposable Gemini pilot, follow the [Gemini selection and delivery procedure](references/choose-worker.md#before-an-antigravity-launch). Use the local runner for delivery and workspace preparation. Preserve the original harness for inspection and follow-up. Verify the intended build before launch. Installing 6H grants no provider access. Keep Gemini off the live board.
 
 ## Establish scope
 

@@ -44,7 +44,7 @@ The [App Server API](https://developers.openai.com/codex/app-server/) documents 
 
 **Upgrading an existing board** — Stop dispatchers, runners and other writers before changing the pin. Save the current config and build ID, make a private SQLite backup that includes committed WAL changes and [rehearse on a separate copy](docs/reports/stage-6d-opencode-release.md#rollout-rehearsal-and-recovery). Even a board status command using a newer CLI can migrate the database. Compare the records, reviewer views, inboxes, integrity and foreign keys before and after activation. Verify the new build ID and reconnect old sessions before writing.
 
-**Recovery** — Before rolling 6E back to 6D, stop the gateway and reconcile cloud attempts. Both releases use schema 11. Follow the [6E recovery procedure](docs/reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery). Stage 6B cannot reopen a schema 11 board. Preserve any later writes before considering a restore. A rollback across incompatible schemas requires a compatible database and release together. Keep old WAL and shared memory files separate from the restored database. See [rollback constraints](docs/findings.md#what-survives-rollback).
+**Recovery** — After the [6H migration](docs/reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery), 6E cannot reopen schema 13. Do not use the activation command’s rollback suggestion across incompatible schemas. Stop writers, back up the current board and reconcile later writes before restoring a matching database and release together. Keep newer WAL and shared memory files separate from the restored database. See [rollback constraints](docs/findings.md#what-survives-rollback) and the [same-schema 6E recovery procedure](docs/reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery).
 
 ## Run one project
 
@@ -198,7 +198,7 @@ Scope is enforced at collection and application. Treat local checkouts and comma
 
 ## Local ACP adapters
 
-The [6H development build](docs/reports/stage-6h-acp-adapters.md) uses schema 13. Keep tests on disposable boards. The selected 6E release uses schema 11. Older binaries cannot use the upgraded database. Follow the [upgrade and recovery procedure](#install-and-reload) before any separately approved rollout.
+The [installed 6H release](docs/reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) uses schema 13. Installation grants no provider access. Keep provider tests supervised on disposable boards. [Verify the connection](#install-and-reload) before using a previously open chat.
 
 Select the same harness on the runner and reviewer requests. The catalog currently includes the following choices.
 
@@ -215,7 +215,7 @@ For development, follow [adding a harness](docs/architectur.md#add-a-compatible-
 
 ## Local Gemini pilot
 
-The [Stage 6G](docs/reports/stage-6g-gemini-antigravity.md) pilot continues in the schema 13 candidate. Use a disposable board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
+The [Stage 6G](docs/reports/stage-6g-gemini-antigravity.md) pilot continues in 6H. Antigravity stays off on the live board. Use only a separately authorized disposable board and synthetic data for the pilot.
 
 The candidate checks the Google signature on `~/.local/bin/agy` 1.6.1 on Apple Silicon, personal Google AI Pro tier, model and thinking level. Use only the official CLI's existing personal sign-in. It creates a temporary profile with AI credit overages off. Missing sign-in, tier mismatch, changed profile or unavailable settings stop delivery. No key, model proxy or MiniMax credential is required. Task text, tool descriptions, results and assigned contents can reach Google. Only use a trusted local installation. The sandbox, hooks and worktrees provide no security boundary against malicious local software.
 
@@ -399,7 +399,7 @@ An interrupted lease cannot establish that a process stopped. Inspect OpenCode, 
 
 ## Installed cloud Worker gateway
 
-**Installed, off by default.** [Stage 6E](docs/reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) verified the selected release with a private cloud Worker on a disposable board. The live board remains local. Choose a dedicated production key and private app and agree on the permitted data before connecting it. Starting Desktop or upgrading the project never starts a tunnel.
+**Installed, off by default.** [Stage 6E](docs/reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) verified the 6E release with a private cloud Worker on a disposable board. The [6H upgrade](docs/reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) checked both catalogs locally. Remote discovery on 6H remains unverified. The live board remains local. Choose a dedicated production key and private app and agree on the permitted data before connecting it. Starting Desktop or upgrading the project never starts a tunnel.
 
 ### Run the local rehearsal
 

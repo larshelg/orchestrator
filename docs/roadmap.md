@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Stage 6E](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) is verified in a fresh Desktop reviewer on build `52b455f31b1b`, schema 11. The live board remains local. Cloud is off pending a dedicated production key and app. OpenCode remains disabled.
+**Installed** · [Stage 6H](reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) is verified in a fresh Desktop chat on build `357ee01efbb1`, schema 13. The live board remains local. Cloud is off pending a dedicated production key and app. OpenCode and Antigravity remain disabled.
 
 ## Open stages
 
@@ -17,7 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. Development only. |
+| [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |
 | [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |
 | [6E · Cloud Worker production readiness](reports/stage-6e-cloud-workers.md) | Installed the opt-in gateway and verified private Worker discovery, approval, reporting and revocation on disposable data. All 77 live records were preserved. |
 | [6D · Production readiness for local OpenCode Workers](reports/stage-6d-opencode-release.md) | Verified the installed runner and provider limits, completed a supervised mixed-team trial and preserved all 77 records in the live upgrade. |

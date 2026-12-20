@@ -9,7 +9,6 @@
 | Order | Plan | Outcome |
 | --- | --- | --- |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
-| Blocked · MiniMax Credit setting | [6G · Local Gemini Workers](plans/stage-6g-gemini-antigravity.md) | The candidate passed two installed mixed trials with real Gemini and scripted MiniMax. Included MiniMax quota is authorized once automatic Credit usage is verified off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
@@ -18,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [6G · Local Gemini Workers](reports/stage-6g-gemini-antigravity.md#live-subscription-team) | Verified a live Codex, MiniMax and Gemini integration from an isolated installation with two supervised recoveries. Candidate only. |
 | [6E · Cloud Worker production readiness](reports/stage-6e-cloud-workers.md) | Installed the opt-in gateway and verified private Worker discovery, approval, reporting and revocation on disposable data. All 77 live records were preserved. |
 | [6D · Production readiness for local OpenCode Workers](reports/stage-6d-opencode-release.md) | Verified the installed runner and provider limits, completed a supervised mixed-team trial and preserved all 77 records in the live upgrade. |
 | [6C · Local OpenCode Workers](reports/stage-6c-opencode.md#mixed-local-trial) | A Desktop reviewer coordinated Codex and OpenCode, retried Flash at High and verified a disposable integration. Development pilot only. |
@@ -33,7 +33,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 ## Exploring
 
-**6H · Compatible ACP harnesses** is reserved for a separate plan. Use the differences between OpenCode and Antigravity identified in [6G](plans/stage-6g-gemini-antigravity.md) to guide that discussion.
+**6H · Compatible ACP harnesses** is reserved for a separate plan. Use the differences between OpenCode and Antigravity identified in [6G](reports/stage-6g-gemini-antigravity.md) to guide that discussion.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience. Stage 8 remains a proposal.
 

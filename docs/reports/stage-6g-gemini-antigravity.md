@@ -1,21 +1,21 @@
 ---
 id: "6G"
 title: Local Gemini Workers through Antigravity ACP
-status: blocked
+status: completed
 owner: director
 depends_on: ["6D"]
-current_phase: "6G.7"
+current_phase: null
 ---
 
 # Stage 6G · Local Gemini Workers through Antigravity ACP
 
-**Amended verification · 20 December 2026.** The [installed repeat](#installed-repeat) used scripted MiniMax. The user has authorized included subscription quota for the live 6G.7 repeat. The remaining blocker is the [automatic Credit setting](#minimax-subscription-check). No deployment.
+**Completed in isolated development · 20 December 2026.** All 16 checks passed on the [amended scope](#decision-history). The [live subscription team](#live-subscription-team) combined Codex, MiniMax and Gemini patches for a verified total of 94 over nine inputs on candidate `b878d55f74f1`, schema 12. The MiniMax task needed two supervised recoveries. Use this candidate for supervised evaluation. Production remains on Stage 6E.
 
 ## Objective and scope
 
 Let a Coordinator or Orchestrator in Codex Desktop assign work to a Gemini Worker running through Google's official Antigravity CLI on the same Mac. The reviewer should be able to monitor progress, handle a blocker, request a retry and verify a submitted patch through the existing board.
 
-Use a single operator's Antigravity subscription. Keep SQLite, worktrees, review and integration local. Prompts, tool descriptions, tool results and assigned file contents may reach Google. Begin with synthetic text on disposable boards. No cloud gateway or [Stage 6F](stage-6f-on-demand-cloud-workers.md) setup is required.
+Use a single operator's Antigravity subscription. Keep SQLite, worktrees, review and integration local. Prompts, tool descriptions, tool results and assigned file contents may reach Google. Begin with synthetic text on disposable boards. No cloud gateway or [Stage 6F](../plans/stage-6f-on-demand-cloud-workers.md) setup is required.
 
 **Boundary with 6H.** Make the smallest changes needed for Antigravity and the existing OpenCode path to coexist. Record which assumptions differ between them. Reserve general support for other compatible ACP harnesses, adapter registration and reusable compatibility tests for 6H.
 
@@ -59,6 +59,8 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 | 2026-12-20 | Share the reviewer allowlist and keep subscription grants separate. | Each Antigravity request UUID authorizes one task and exact effort and data scope. Use a single installed foreground runner per reviewer and a single active Gemini lease per board. | Director within approved scope. |
 | 2026-12-20 | Retain 6G.7 after verification of the corrected candidate. | The existing MiniMax route requires paid API authorization. No zero-charge route was verified. The two scripted runs establish integration but cannot establish real provider participation. | Director applying the user's spending boundary and original criteria. |
 | 2026-12-20 | Amend 6G.7 to allow included MiniMax subscription quota alongside Google AI Pro. | The earlier restriction prevents extra spending. Only the saved OpenCode subscription key is approved for MiniMax, subject to independent billing and fallback verification. Keep the live mixed trial and all other boundaries. | User amendment in the acting Director chat. |
+| 2026-12-20 | Disable only Auto credit usage on the existing MiniMax subscription and leave it off. | The authenticated console showed the switch on despite zero available Credits. The user explicitly authorized this one account preference change. No plan change or purchase. | User confirmation in this chat. |
+| 2026-12-20 | Close 6G after the live repeat and cleanup. | The amended objective and all checks passed with supervised recovery. Retain the timeout evidence and keep release selection separate. | Director verification within approved scope. |
 
 ## Development checklist
 
@@ -94,7 +96,7 @@ The [plans](https://antigravity.google/docs/plans/) and [CLI credit controls](ht
 
 ### 6G.7 · Run a mixed local team
 
-- [ ] With separate chat and provider authorization, have a local reviewer coordinate Codex, OpenCode with MiniMax and Antigravity with Gemini on one synthetic objective. Record actual concurrency, costs where observable and any Director intervention.
+- [x] [Live team](#live-subscription-team) · With separate chat and provider authorization, have a local reviewer coordinate Codex, OpenCode with MiniMax and Antigravity with Gemini on one synthetic objective. Record actual concurrency, costs where observable and any Director intervention.
 - [x] [Evidence](#desktop-team) · Require separate ownership, independent review, a verified combined result and cleanup. Distinguish a queued job from one actually running.
 
 ### 6G.8 · Package and rehearse the release
@@ -166,16 +168,51 @@ Independent SQLite and Git checks on both fixtures found matching sealed patch d
 
 The candidate is ready for further isolated evaluation. Leave production at 52b455f31b1b on schema 11. Gemini is disabled without an explicit grant and selected runner. Keep the profile checks tied to 1.6.1. The [operator instructions](../../README.md#local-gemini-pilot), [review procedure](../../.agents/skills/coordinator-orchestrate/references/choose-worker.md#before-an-antigravity-launch) and [architecture](../architectur.md#local-antigravity-pilot) cover the pilot. Keep broader compatibility in 6H.
 
-At the original checkpoint the prior status was in_progress. Resume at 6G.7 only with a verified authorized live MiniMax route compatible with the user's spending decision. Rehearse the same mixed objective with independent participants on a new disposable installation. Preserve the existing criteria and recheck cleanup before stage closure. Any production rollout needs a separate decision, a backup, a migration rehearsal and a native build check.
+At the original checkpoint the stage paused at 6G.7 pending authority and a verified MiniMax billing route. The [amendment](#minimax-subscription-check) and [live repeat](#live-subscription-team) resolved that dependency. Any production rollout needs a separate decision, a backup, a migration rehearsal and a native build check.
 
 ### MiniMax subscription check
 
-**20 December 2026 · amended 6G.7.** The original assumption that the OpenCode API entry necessarily meant pay-as-you-go was too broad. The private saved MiniMax entry uses type api and the subscription key format. The new selector loaded it in memory and MiniMax's official read-only endpoint accepted it. Both general windows were active and showed 0% used at the observation. A separate pool was also returned. No secret or raw response was recorded. The sandbox initially blocked DNS. A permitted read-only repeat succeeded.
+**20 December 2026 · amended 6G.7.** The original assumption that an OpenCode API entry necessarily meant pay-as-you-go was too broad. The private saved MiniMax entry uses type api and the subscription key format. The new selector loaded it in memory and MiniMax's official read-only endpoint accepted it. Both general windows were active and showed 0% used at the observation. A separate pool was also returned. No secret or raw response was recorded. The sandbox initially blocked DNS. A permitted read-only repeat succeeded.
 
 [The provider agreement](https://platform.minimax.io/protocol/paid-agreement) distinguishes standard API and subscription keys. [OpenCode setup](https://platform.minimax.io/docs/m-plan/opencode) documents the subscription provider and compatible Anthropic endpoint. [Token Plan transition guidance](https://platform.minimax.io/docs/m-plan/token-plan-notice) preserves existing subscriptions. [Usage rules](https://platform.minimax.io/docs/m-plan/usage-rules) describe the five-hour and weekly status fields. The [FAQ](https://platform.minimax.io/docs/m-plan/faq) warns that automatic Credits may fund overages after included quota is exhausted. A successful response cannot establish that automatic consumption is disabled. The usage response contained no Credit toggle. The local mmx CLI was signed out. The account console initially required sign-in.
 
-Candidate `b878d55f74f1` passed pnpm check with 139 tests. OpenCode 1.18.18 passed both packaged acp-installed rehearsals, one with the normal credential path and one with scripted subscription credentials and quota responses. Both retained three reservations, two unconfirmed responses and one accepted report after interruption. The subscription variant checked startup and each model send. Restart used the ordinary source with no outstanding job. The added tests cover ambiguous slots, ordinary keys, source mismatch, exhaustion, malformed replies and cancellation during lookup. The runner relies on a scoped operator confirmation for the console setting. No provider preference was changed.
+Candidate `b878d55f74f1` passed pnpm check with 139 tests. OpenCode 1.18.18 passed both packaged acp-installed rehearsals, one with the normal credential path and one with scripted subscription credentials and quota responses. Both retained three reservations, two unconfirmed responses and one accepted report after interruption. The subscription variant checked startup and each model send. Restart used the ordinary source with no outstanding job. The added tests cover ambiguous slots, ordinary keys, source mismatch, exhaustion, malformed replies and cancellation during lookup. The runner relies on a scoped operator confirmation for the console setting. At that point no provider preference had changed.
 
-**Pause after fa51669.** The user authorizes included quota and no extra spending. This supersedes the original assumption that all live MiniMax usage is excluded. The prior status was in_progress. Before a live request, confirm automatic Credit usage is off in the matching account's Settings. The signed-out console and usage API could not establish it. No subscription approval was issued on a real account, no model was prompted during this amendment and no test participant is waiting.
+**Earlier pause after fa51669, resolved below.** The user authorizes included quota and no extra spending. This supersedes the original assumption that all live MiniMax usage is excluded. The prior status was in_progress. Before a live request, confirm automatic Credit usage is off in the matching account's Settings. The signed-out console and usage API could not establish it. At this checkpoint there had been no live model delivery under the amendment.
 
-Once verified, use a fresh installation and board with the original three-file synthetic objective, a Desktop reviewer, a Codex Worker, real OpenCode on an included MiniMax model and the restricted Antigravity runner. Use [the subscription-only controls](../../README.md#minimax-subscription-only) and record quota observations separately from actual billing. Review and recheck the combined files, retire the workspaces and complete the stage review only after the remaining item passes.
+The repeat below used [the subscription-only controls](../../README.md#minimax-subscription-only) and a fresh board.
+
+### Live subscription team
+
+The signed-in Yearly Plus console initially showed Auto credit usage on with a zero Credit balance. After the user approved the specific exception, the Director switched it off and verified the off state again after reload. The confirmation stated that requests may stop at the limit. The console and the saved key's general pool both showed 0% usage with matching 53-minute and 293-minute reset intervals. No other setting was changed.
+
+**First live Beta.** Existing local reviewer and Codex Worker chats used a new temporary installation of b878d55f74f1 and base `0beb3bd68127fed9dd533bd3d25dd87fa810e966`. The installed OpenCode 1.18.18 runner used the subscription selector for MiniMax M3.1 Flash Medium. The approval covered only beta.json with six model requests, 1,200,000 input bytes and 24,576 reserved output tokens, with no follow-ups. No model preload or transport substitution was used. Two HTTP exchanges ended within about three seconds each. OpenCode recorded a completed scoped read. After 180 seconds the turn timed out without a submission. The cause is unknown. The MiniMax console showed subscription API key usage for that model in the matching hour, with automatic Credits still off. These hourly totals can include other traffic.
+
+The Director confirmed runner exit, both response markers, no receipt, no seal and clean unchanged source and attempt worktrees. The original OpenCode profile was gone. The reviewer received those observations and a request to reconcile before any separate replacement. This was supervised recovery. Four of the six authorized requests remained.
+
+**Overlap and reviewer decisions.** The local Codex claim and the initial Gemini claim overlapped by 2.482 seconds until Codex completed. The Alpha submission preceded the Gemini claim, so this is overlap of open assignments, without evidence of simultaneous writes. OpenCode and the remaining Gemini tasks queued for the same serial reviewer runner. The reviewer preserved a deliberately partial Gamma submission at Medium, requested High with a specific gap, and verified a separate session and seal. The Delta Worker blocked, received a single reviewer follow-up and returned 42. Medium, the two Low turns and High reported 8,695, 3,844, 3,427 and 14,689 tokens. Both file turns showed transient failed tool activity before successful completion.
+
+**Investigating the replacement.** The reviewer recovered attempt 3 and launched a new OpenCode attempt under the same grant with a fresh UUID. The scoped read completed. The harness showed coordinator_submit_changes pending after two more complete HTTP exchanges. A separate disposable replay with synthetic MiniMax responses fragmented the submission stream into 11-byte chunks at 5 ms intervals. Medium and High both finished with three requests each and the fixture passed integration and cleanup. Fragmentation alone did not reproduce the live behavior.
+
+**Second timeout.** The replacement stayed pending for the rest of the turn. The installed runner stopped it at the same 180-second bound. The Director verified process exit, released lease, unchanged Git status and input array on the base and worktree, no submission or message on attempt 6 and four confirmed HTTP responses in total. The reviewer was authorized to reconcile and, if safe, use the two remaining sends for a separate attempt with the same model and scope. The task's scoped read had already completed. The reviewer could include the verified input values in the new guidance while leaving the calculation and patch to MiniMax.
+
+**Final supervised replacement.** The reviewer recovered the second stopped assignment and supplied the previously verified input values for the same task. The Director supplied the new request UUID and the remaining limit, without supplying a sum or writing the result. Attempt 7 computed and sealed beta.json with its report and ended normally. It reported 3,775 tokens. The two timed-out turns reported no usage to ACP. One approval covered all three MiniMax attempts. All six reserved model requests had completed HTTP responses. The ledger recorded 82,516 input bytes and 24,576 reserved output tokens. These figures measure local reservations. They cannot determine a monetary charge or exact consumed tokens.
+
+| Attempt | Path or assignment | Reviewer decision |
+| --- | --- | --- |
+| 1 · Codex | alpha.json, 18 over 3 | Accepted |
+| 2 · Gemini Medium | gamma.json, 49 with count deliberately omitted | Requeued with a specific review note |
+| 3 and 6 · MiniMax Flash Medium | beta.json, no write or terminal report | Abandoned after separate inspections |
+| 4 · Gemini Low | Delta, one blocker then 15 + 27 = 42 | Acknowledged blocker and accepted one completion |
+| 5 · Gemini High | gamma.json, 49 over 3 | Accepted |
+| 7 · MiniMax Flash Medium | beta.json, 27 over 3 | Accepted |
+
+**Independent audit.** The fresh Desktop client verified the loaded, pinned and disk build IDs. The reviewer ran the installed verification CLI on the candidate before accepting the three file reports and applying the verified digest. Source verification passed again. The Director independently checked each sealed SHA-256 digest, input attempt IDs [1, 5, 7], verified integration bytes and applied files against digest `d54e96dab73de160df8ff26bfc8245463b59878b5551cf21603cbab4a1e3b129`. Only the three assigned paths changed. Total 94, count 9. Six distinct ACP sessions, four accepted tasks, two abandoned attempts, one reviewed retry, no unacknowledged messages and no active runners. SQLite integrity and foreign keys passed. The reviewer retired six attempt workspaces and the integration workspace. Only the disposable source worktree remained.
+
+**Billing observations.** The Yearly Plus console still showed Auto credit usage off after the final request. Credits were zero before and after. Both usage bars displayed 0% at console precision. The hourly row attributed MiniMax M3.1 Flash to the subscription API key. It was an aggregate, with no per-request billing or independent cost attribution. The Google profile required g1-pro-tier and disabled credit fallback on each launch. No pay-as-you-go path, purchase, switch of provider or renewal change occurred. The approved MiniMax account preference remains off.
+
+### Closure and deployment
+
+The Director disabled the disposable reviewer, verified revocation of all test approvals, stopped the fixture operators and removed the temporary project, test board and profiles. Both Desktop test chats remain. An in-memory check of the existing pin confirmed 35 tools and two offline views on 52b455f31b1b. No live board migration, activation, cloud Worker, push or pull request occurred.
+
+The candidate is suitable for supervised synthetic work. Investigate the two OpenCode stalls before unattended use. A successful recovery does not explain the stalls. Recheck the signed CLI version, actual subscription settings and provider terms for any future trial. The isolated Desktop clients started the installed stdio server from their own chats. Native Desktop discovery on the candidate remains a deployment check. General ACP compatibility and billing abstractions remain outside this stage.

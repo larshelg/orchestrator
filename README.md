@@ -198,7 +198,7 @@ Scope is enforced at collection and application. Treat local checkouts and comma
 
 ## Local Gemini pilot
 
-[Stage 6G](docs/plans/stage-6g-gemini-antigravity.md) is an isolated development candidate. Use a disposable schema 12 board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
+[Stage 6G](docs/reports/stage-6g-gemini-antigravity.md) is an isolated development candidate. Use a disposable schema 12 board and synthetic data only. The installed 6E release remains on schema 11. A schema 11 binary cannot open a migrated board. Leave production pinned. A rollout would require separate authorization, a backup, migration rehearsal and a verified fresh connection.
 
 The candidate checks the Google signature on `~/.local/bin/agy` 1.6.1 on Apple Silicon, personal Google AI Pro tier, model and thinking level. Use only the official CLI's existing personal sign-in. It creates a temporary profile with AI credit overages off. Missing sign-in, tier mismatch, changed profile or unavailable settings stop delivery. No key, model proxy or MiniMax credential is required. Task text, tool descriptions, results and assigned contents can reach Google. Only use a trusted local installation. The sandbox, hooks and worktrees provide no security boundary against malicious local software.
 

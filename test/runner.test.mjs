@@ -1,0 +1,224 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { randomUUID, createHash } from "node:crypto";
+import {
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { AcpRuns, models } from "../dist/acp-runs.js";
+import { Store } from "../dist/store.js";
+import { probeOpenCode } from "../dist/opencode.js";
+import {
+  activate,
+  checkRelease,
+  install,
+  pinned,
+  releaseDir,
+} from "../scripts/installation.mjs";
+
+function folder(t) {
+  const dir = mkdtempSync(join(tmpdir(), "coordinator-runner-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  return dir;
+}
+
+test("release verification covers the runner and still accepts the legacy five-file digest", (t) => {
+  const project = folder(t);
+  const build = install("dist", project);
+  const dir = releaseDir(build, project);
+  checkRelease(dir, build);
+  const runner = join(dir, "acp.mjs");
+  assert(existsSync(runner));
+  appendFileSync(runner, "// changed");
+  assert.throws(() => activate(build, process.execPath, project), /contents/);
+  rmSync(runner);
+  assert.throws(() => install("dist", project), /acp.mjs/);
+  assert.equal(pinned(project), undefined);
+  // Construct the pre-runner format independently of today's digest function.
+  writeFileSync(join(dir, "cli.mjs"), "// legacy CLI");
+  const sha = (b) => createHash("sha256").update(b).digest("hex");
+  const files = [
+    "desktop.mjs",
+    "cli.mjs",
+    "assets/show-board.html",
+    "assets/show-greeting.html",
+    "tools.json",
+  ];
+  const old = sha(
+    files.map((f) => sha(readFileSync(join(dir, f)))).join(""),
+  ).slice(0, 12);
+  writeFileSync(join(dir, "build-id.txt"), old);
+  assert.equal(install(dir, project), old);
+  activate(old, process.execPath, project);
+  assert.equal(pinned(project), old);
+  assert(!existsSync(join(releaseDir(old, project), "acp.mjs")));
+});
+
+test("the capability probe distinguishes a missing executable, incompatible CLI and help on stderr", (t) => {
+  const file = join(folder(t), "fake");
+  assert.equal(probeOpenCode(file).state, "missing");
+  const fake = (help) =>
+    writeFileSync(
+      file,
+      `#!/bin/sh
+if [ "$1" = "--version" ]; then echo 1.18.18; else echo "${help}" >&2; fi
+`,
+      { mode: 0o700 },
+    );
+  fake("--cwd");
+  assert.equal(probeOpenCode(file).state, "incompatible");
+  fake("--pure --cwd");
+  const result = probeOpenCode(file);
+  assert(["available", "missing_catalog"].includes(result.state));
+  assert.equal(result.version, "1.18.18");
+});
+
+function fixture(t) {
+  const project = folder(t);
+  const path = join(project, "board.sqlite");
+  let now = 1000;
+  const scope = { project, build: "111111111111" };
+  const reviewer = randomUUID();
+  function connect(target = scope, file = path) {
+    const db = new Store(file, () => now);
+    t.after(() => db.db.close());
+    return new AcpRuns(db, target);
+  }
+  const a = connect();
+  a.db.register(reviewer, undefined, "Test");
+  a.setEnabled(reviewer, true);
+  const input = () => ({
+    ...a.db.create(reviewer, "Sum", "Return total"),
+    model: models[0],
+    requestId: randomUUID(),
+  });
+  return {
+    scope,
+    connect,
+    a,
+    reviewer,
+    input,
+    advance: () => {
+      now += 20000;
+    },
+  };
+}
+
+test("only the correct board, reviewer, project and build can take or stop installed work", (t) => {
+  const { scope, connect, a, reviewer, input } = fixture(t);
+  const other = connect({ ...scope, build: "222222222222" });
+  const elsewhere = connect({
+    ...scope,
+    project: join(scope.project, "elsewhere"),
+  });
+  const wrongBoard = connect(scope, join(scope.project, "other.sqlite"));
+  const second = randomUUID();
+  a.db.register(second, undefined, "Other");
+  a.setEnabled(second, true);
+  const scheduled = a.launch(reviewer, input());
+  assert.equal(new AcpRuns(a.db).take(reviewer), undefined);
+  assert.throws(() => wrongBoard.startRunner(reviewer), /role/);
+  for (const x of [other, elsewhere]) {
+    x.startRunner(reviewer);
+    assert.equal(x.take(reviewer), undefined);
+    x.releaseRunner(reviewer);
+  }
+  a.startRunner(reviewer);
+  other.startRunner(second);
+  assert.equal(other.take(second), undefined);
+  other.stopRunner(second);
+  assert.equal(a.runnerStatus(reviewer).state, "idle");
+  for (const x of [other, elsewhere]) {
+    assert.equal(x.runnerStatus(reviewer).state, "different_scope");
+    assert.throws(() => x.stopRunner(reviewer), /another project or build/);
+  }
+  const b = connect();
+  assert.throws(() => b.startRunner(reviewer), /Another runner/);
+  assert.throws(() => b.take(reviewer), /Inactive/);
+  const job = a.take(reviewer);
+  assert.equal(job.runId, scheduled.runId);
+  const next = a.launch(reviewer, input());
+  assert.equal(b.runnerStatus(reviewer).active, job.runId);
+  assert.equal(b.stopRunner(reviewer).state, "stopping");
+  assert.equal(a.renew(job), false);
+  assert.throws(
+    () => a.db.claim(a.identity(job, true), job.attemptId),
+    /denied/,
+  );
+  a.close(job, "cancelled");
+  a.releaseRunner(reviewer);
+  b.startRunner(reviewer);
+  assert.equal(b.take(reviewer).runId, next.runId);
+  assert.equal(a.status(reviewer, scheduled.runId).state, "stopped");
+});
+
+test("expiry after delivery fences the old runner and preserves the uncertain attempt across restart", (t) => {
+  const { connect, a, reviewer, input, advance } = fixture(t);
+  const request = input();
+  const first = a.launch(reviewer, request);
+  a.startRunner(reviewer);
+  const job = a.take(reviewer);
+  a.db.claim(a.identity(job, true), job.attemptId);
+  a.ready(job, "ses_old", job.model, "none");
+  assert.equal(a.next(job).request, request.requestId);
+  assert(a.renew(job));
+  assert(a.canSend(job));
+  advance();
+  const b = connect();
+  assert.equal(b.runnerStatus(reviewer).state, "expired");
+  b.startRunner(reviewer);
+  assert.equal(b.take(reviewer), undefined);
+  assert.equal(a.renew(job), false);
+  assert.equal(a.canSend(job), false);
+  assert.throws(
+    () =>
+      a.db.finish(a.identity(job), job.attemptId, "completed", "late", "late"),
+    /lease/,
+  );
+  a.close(job, "late");
+  a.releaseRunner(reviewer);
+  assert.equal(b.runnerStatus(reviewer).state, "idle");
+  const replay = b.launch(reviewer, request);
+  assert.equal(replay.runId, first.runId);
+  assert.equal(replay.state, "interrupted");
+  assert.equal(replay.turns.length, 1);
+  assert.equal(replay.receipt, null);
+  assert.equal(b.db.inbox(reviewer).length, 0);
+  assert.equal(b.take(reviewer), undefined);
+});
+
+test("schema 9 queues survive migration without silently assigning them to an installed release", (t) => {
+  const project = folder(t);
+  const path = join(project, "board.sqlite");
+  const owner = randomUUID();
+  const old = new Store(path);
+  const legacy = new AcpRuns(old);
+  old.register(owner, undefined, "Reviewer");
+  legacy.setEnabled(owner, true);
+  const { taskId } = old.create(owner, "Test", "Read");
+  const run = legacy.launch(owner, {
+    taskId,
+    model: models[0],
+    requestId: randomUUID(),
+  });
+  old.db.exec(
+    "DROP TABLE acp_runners; ALTER TABLE acp_runs DROP COLUMN project; ALTER TABLE acp_runs DROP COLUMN build; PRAGMA user_version=9;",
+  );
+  old.db.close();
+  const db = new Store(path);
+  t.after(() => db.db.close());
+  assert.equal(db.one("PRAGMA user_version").user_version, 10);
+  assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+  const managed = new AcpRuns(db, { project, build: "111111111111" });
+  managed.startRunner(owner);
+  assert.equal(managed.take(owner), undefined);
+  const dev = new AcpRuns(db);
+  assert.deepEqual(dev.status(owner, run.runId), run);
+  assert.equal(dev.take(owner).runId, run.runId);
+});

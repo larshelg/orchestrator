@@ -13,36 +13,18 @@ import {
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { checkRelease, releaseFiles } from "../src/release.ts";
 
 export const root = fileURLToPath(new URL("../", import.meta.url));
 const pinPattern = /^COORDINATOR_BUILD = "([0-9a-f]{12})"$/m;
 const managed =
   /^# BEGIN Coordinator ([0-9a-f]{64})\n([\s\S]*?)^# END Coordinator$/m;
 const sha = (text) => createHash("sha256").update(text).digest("hex");
-const files = [
-  "desktop.mjs",
-  "cli.mjs",
-  "assets/show-board.html",
-  "assets/show-greeting.html",
-  "tools.json",
-];
-
-export function digest(dir) {
-  return sha(
-    files.map((file) => sha(readFileSync(join(dir, file)))).join(""),
-  ).slice(0, 12);
-}
+export { checkRelease, digest } from "../src/release.ts";
 export function releaseDir(id, project = root) {
   if (!/^[a-f0-9]{12}$/.test(id))
     throw Error("Expected a 12-character build ID.");
   return join(project, ".coordinator", "releases", id);
-}
-export function checkRelease(dir, id) {
-  if (
-    readFileSync(join(dir, "build-id.txt"), "utf8").trim() !== id ||
-    digest(dir) !== id
-  )
-    throw Error(`Release contents do not match build ${id}`);
 }
 export function install(source, project = root) {
   const id = readFileSync(join(source, "build-id.txt"), "utf8").trim();
@@ -52,7 +34,7 @@ export function install(source, project = root) {
     const stage = mkdtempSync(join(dirname(target), ".stage-"));
     try {
       mkdirSync(join(stage, "assets"));
-      for (const file of [...files, "build-id.txt"])
+      for (const file of [...releaseFiles(source), "build-id.txt"])
         copyFileSync(join(source, file), join(stage, file));
       checkRelease(stage, id);
       renameSync(stage, target);

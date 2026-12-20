@@ -8,6 +8,35 @@ Check the scope of existing authorization before creating chats, incurring provi
 
 For example, a scripted provider can establish that OpenCode forwards an effort setting. A successful real model request tests account access. Neither result by itself establishes that a higher setting improved the answer.
 
+## Run isolated rehearsals
+
+Choose the smallest test that can answer the question. Replace a simulated component with a real one when its behavior is the remaining uncertainty. Keep the board and repository disposable even when the agents are real.
+
+| Question | Start here | What the result establishes |
+| --- | --- | --- |
+| Does Coordinator enforce the rule? | `pnpm check` | Automated tests exercise state transitions, permissions and failure cases on fixtures. The suite can simulate agents without OpenCode. |
+| Does the local harness behave correctly? | Pick a scripted replay below. | Real OpenCode, ACP, MCP and SQLite exercise a controlled sequence. The driver supplies reviewer decisions and model responses. |
+| Does the release work outside the checkout? | [Installed rehearsal](../../../../scripts/acp-installed.mjs) | The bundled server, runner and scoped Worker process work in a temporary project with its own pin. The driver stays in the checkout. |
+| Can agents make the decisions independently? | [Live mixed-team example](../../../../docs/reports/stage-6c-opencode.md#mixed-local-trial) | With authorization, use real chats and provider calls. Record what the fixture supplied and which decisions the reviewer made without help. |
+
+### Pick a scripted replay
+
+Run from the project root after `pnpm check`. Check the [local prerequisites](../../../../README.md#disposable-local-opencode-pilot). These commands use scripted provider responses and need no account key or Desktop chats. Adding `--live` to a script that supports it changes the authorization and data exposure.
+
+| Command | What to watch |
+| --- | --- |
+| `node scripts/acp-replay.mjs` | Reconnect mid-turn, replay the launch and reopen the board. Confirm one report and one decision. |
+| `node scripts/acp-worktrees.mjs` | Run concurrent Workers at one base. Check denied operations, separate patches and a stalled turn after reporting. |
+| `node scripts/acp-mixed.mjs` | Simulate the Codex peer. Preserve the Medium checkpoint, retry at High and check the combined result before and after application. |
+| `node scripts/acp-installed.mjs` | Disconnect the reviewer, stop a later job before it reports and restart. Check that no uncertain send repeats. |
+
+### Keep the trial separate
+
+1. **Before starting**, note the production pin and identify the intended build. For a custom fixture, create a private temporary directory and a fresh board. Give every participating server, runner, CLI and hook the same absolute `COORDINATOR_DB` for that trial. Use random identities for simulations. The Director observes without a production role.
+2. **For file edits**, point the workspace root at a disposable repository. Give each attempt its own worktree and exact owned paths. Apply verified changes only to that disposable source. These processes share the local OS account. Worktrees and scoped tools provide no OS sandbox for untrusted code.
+3. **For packaging**, install and activate inside the temporary project. Launch the installed entry points from outside the checkout. Confirm their build IDs and paths, then recheck the original pin. See the [worked rehearsal](../../../../docs/plans/stage-6d-opencode-release.md#installed-runner-rehearsal).
+4. **For interruptions**, inject a failure before and after the durable write. Inspect the [patch, report receipt, harness shutdown and review decision](../../../../docs/findings.md#worker-completion-and-harness-shutdown) separately. Turn a live surprise into a repeatable scripted case when possible.
+
 ## Choose checks that support the claim
 
 - **Working copy.** Exercise the changed behavior and a relevant failure path. Run `pnpm check` from the project root for code changes. It checks lint, formatting and types, then rebuilds `dist` and runs the tests without changing the project pin. For skills or documentation, validate the changed skills and check references.
@@ -18,6 +47,8 @@ For example, a scripted provider can establish that OpenCode forwards an effort 
 ## Protect existing boards during upgrades
 
 Apply this section when a release or migration is in scope. Check authorization for live changes. Resolve the actual database path and schema before starting a candidate against live data. Even a status command can open a migrating `Store`.
+
+First exercise a [synthetic upgrade](../../../../test/migration.test.mjs). Seed the old schema with open work, pending deliveries and reviewer settings. Interrupt the migration before commit, reopen the file to confirm rollback, then upgrade and reopen again. Compare records, reviewer snapshots, integrity and foreign keys. For compatibility with a specific release, use its binary to create the disposable board as in the [Stage 6D.1 rehearsal](../../../../docs/plans/stage-6d-opencode-release.md#schema-9-rehearsal).
 
 For a schema change, use a private SQLite backup and rehearse on a separate copy. Compare original values by stable keys, verify intended transformations, check integrity and foreign keys, and open reviewer snapshots. See the [worked migration comparison](../../../../docs/director-handoff.md#how-we-proved-the-upgrade-preserved-the-board). Investigate unexplained differences before activation. After authorized [activation](../../../../README.md#install-and-reload), repeat the checks on the installed release and account for concurrent writes. A pin change cannot undo a migration.
 
@@ -34,3 +65,4 @@ For a schema change, use a private SQLite backup and rehearse on a separate copy
 - Record the expected and observed results, version or commit, relevant build and schema, scope, interventions and remaining uncertainty. Keep credentials, pairing codes, private prompts and raw reasoning out of reports.
 - On failure, preserve the first failing observation. After a scoped fix, repeat that path and check a relevant failure case. If an external action may already have happened, reconcile its receipt and effects before retrying. Pause the affected action if uncertainty remains.
 - Close temporary previews, stop only processes started for the test and restore temporary changes within scope. Record anything that remains. Link the result beside the corresponding checklist item, including failures that keep it open.
+- After writers stop, retire the trial worktrees and remove only the temporary files created for the run. Check for leftovers after crashes. Record what was real, what was scripted, what stayed unchanged and what still needs a live check. A successful isolated installation grants no authority to promote it.

@@ -2,11 +2,33 @@
 
 Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) for the development workflow across stages. The installed baseline and the working-copy pilot have separate entry points.
 
+Before testing, use the [Director’s isolation guide](../.agents/skills/coordinator-director/references/experiment-guidelines.md#run-isolated-rehearsals) to choose a replay, separate the trial from production and identify which results still need real agents.
+
+## Resume Stage 6D.3 in a fresh Director chat
+
+**Ready to start · 20 December 2026.** Read the [roadmap](roadmap.md) and [6D.3 checklist](plans/stage-6d-opencode-release.md#6d3-control-credentials-authorization-and-spending). All three items remain open. Start from the local commit containing this handoff. It includes the Stage 6D plan, 6D.1 and 6D.2 implementation, tests, isolation guide and [unscheduled development instance proposal](future-work/development-instance.md). Check `git status -sb` before editing. The earlier Stage 6C revision `ca590da` predates this work.
+
+**Where to start.** Trace the provider key from the [runner](../src/acp.ts) to the [OpenCode relay](../src/opencode.ts). The child receives a temporary local token. [`canSend`](../src/acp-runs.ts) checks the lease, run state and reviewer grant. The relay caps output at 4,096 tokens per request. The six-request limits in the [mixed](../scripts/acp-mixed.mjs) and [worktree](../scripts/acp-worktrees.mjs) trials belong to those fixtures. None of these controls enforces an operator-approved cumulative budget.
+
+**Suggested first test.** Use a scripted transport and a disposable board. Prove that missing, expired or revoked approval produces zero outgoing provider calls. Then race two sends for one remaining allowance, restart the runner and check that a retry cannot spend it again. Preserve [committed receipts](findings.md#worker-completion-and-harness-shutdown). The accounting design and handling of unknown usage remain open. Keep estimated costs distinct from actual billing.
+
+**Boundaries.** Work on 6D.3 only when requested. Earlier approvals for credentials, paid calls and Desktop chats covered completed trials. Use synthetic data and the [scripted replays](../.agents/skills/coordinator-director/references/experiment-guidelines.md#pick-a-scripted-replay) without `--live`. Keep the schema 10 candidate away from the live schema 8 board. No activation or production migration is part of this phase. Run `pnpm check`, repeat affected replays and record evidence in the plan before advancing.
+
+## Verified development baseline
+
+**Stage 6D.2 passed in an isolated installation · 20 December 2026**
+
+The [packaged runner rehearsal](plans/stage-6d-opencode-release.md#installed-runner-rehearsal) passed on `a9fd19ef7182` with 98 tests and four scripted OpenCode replays. Schema 10 records a runner lease per reviewer and scopes installed jobs to the project and build. [Foreground controls](../README.md#manage-an-installed-runner) require an explicit existing board. Production remains on Stage 6B, schema 8. Keep the candidate on disposable data.
+
+**Stage 6D.1 passed in development · 20 December 2026**
+
+[Schema 9 and reviewer opt-in](plans/stage-6d-opencode-release.md#schema-9-rehearsal) passed on working build `f4e7ccb7d027` with 93 tests and three scripted OpenCode replays. The Stage 6B pin remains at `bb66a531225e` on schema 8. Keep new builds on disposable boards. Stage 6B cannot reopen a migrated board.
+
 **Stage 6C complete in development · 20 December 2026**
 
 The [mixed local trial](reports/stage-6c-opencode.md#mixed-local-trial) passed on `85eec79f8ec8` with 35 tools and 90 passing tests. A Desktop reviewer coordinated a waiting Codex Worker and MiniMax M3.1 Flash through a temporary client. After a timeout exposed a sealed patch with no report, the pilot gained [combined submission and reporting](architectur.md#reviewed-opencode-retries). The repeat preserved the Medium decision, verified High and applied only the two accepted results. Both fixtures were removed.
 
-The installed Stage 6B release is unchanged. [Replay the local pilot](../README.md#replay-without-a-provider-account) with scripted responses. The live approvals covered the completed runs only. [Stage 7](plans/stage-7-skill-governance.md) is the next proposal. Its implementation and production rollout of OpenCode remain separate decisions.
+The installed Stage 6B release is unchanged. [Replay the local pilot](../README.md#replay-without-a-provider-account) with scripted responses. The live approvals covered the completed runs only.
 
 **Stage 6C.3 passed in development · 20 December 2026**
 

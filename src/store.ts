@@ -117,25 +117,17 @@ export function requireValue<T>(value: T | undefined, message: string): T {
 
 export class Store extends Database {
   readonly workspaces: Workspaces;
-  readonly acpPilot: boolean;
   constructor(
     path?: string,
     now = Date.now,
     workspaceRoot = process.env.COORDINATOR_WORKSPACE_ROOT,
+    mode: "migrate" | "existing" = "migrate",
   ) {
-    super(path, now);
+    super(path, now, mode);
     this.workspaces = new Workspaces(this, workspaceRoot);
-    this.acpPilot = Boolean(
-      this.one(
-        "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='acp_runs'",
-      ),
-    );
   }
   isLocalWorker(id: string) {
-    return (
-      this.acpPilot &&
-      Boolean(this.one("SELECT 1 FROM acp_runs WHERE worker=?", id))
-    );
+    return Boolean(this.one("SELECT 1 FROM acp_runs WHERE worker=?", id));
   }
   session(id: string) {
     return this.one<Session>(
@@ -588,7 +580,7 @@ export class Store extends Database {
             }
           : {}),
         reasoningStatus: task.orchestrator ? null : effortStatus(attempt),
-        ...(this.acpPilot && actor === task.reviewer
+        ...(actor === task.reviewer
           ? this.one<{ runId: string }>(
               "SELECT id AS runId FROM acp_runs WHERE attempt=?",
               id,
@@ -616,7 +608,6 @@ export class Store extends Database {
 
   private requireStoppedRun(id: number) {
     if (
-      this.acpPilot &&
       this.one(
         "SELECT 1 FROM acp_runs WHERE attempt=? AND (state='queued' OR expires>?)",
         id,

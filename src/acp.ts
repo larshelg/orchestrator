@@ -1,34 +1,121 @@
+import { realpathSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { initAcp } from "./acp-runs.js";
 import { openAcp, serveWorker } from "./acp-worker.js";
 import { runOne } from "./acp-driver.js";
-import { openCode } from "./opencode.js";
+import { openCode, probeOpenCode } from "./opencode.js";
+import { checkRelease } from "./release.js";
+import { runtimeInfo } from "./runtime.js";
 
-const [action, actor, option] = process.argv.slice(2);
-if (action === "init") console.log(initAcp());
-else if (action === "serve") await serveWorker();
-else if (action === "run" && (!option || option === "--once")) {
+const [action, actor, option, ...extra] = process.argv.slice(2);
+const bundled = import.meta.url.endsWith(".mjs");
+
+function scope() {
+  const root = process.env.COORDINATOR_PROJECT_ROOT;
+  const build = process.env.COORDINATOR_BUILD;
+  const info = runtimeInfo();
+  if (
+    !root ||
+    !build ||
+    info.loadedBuild !== build ||
+    info.configuredBuild !== build ||
+    info.reloadRequired
+  )
+    throw Error("Expected the selected project release.");
+  const project = realpathSync(root);
+  const dir = join(project, ".coordinator", "releases", build);
+  if (fileURLToPath(import.meta.url) !== join(dir, "acp.mjs"))
+    throw Error("Wrong runner location.");
+  checkRelease(dir, build);
+  return { project, build };
+}
+
+async function main() {
+  if (action === "init" && !actor && !bundled) {
+    console.log(initAcp());
+    return;
+  }
+  if (action === "serve" && !actor) return serveWorker();
+  const run = action === (bundled ? "start" : "run");
+  if (
+    !action ||
+    (!run && !["enable", "disable", "stop", "status"].includes(action)) ||
+    (option !== undefined && (!run || option !== "--once")) ||
+    extra.length ||
+    (!bundled && (action === "status" || action === "stop"))
+  )
+    throw Error(
+      "Use enable, disable, start, status or stop with a reviewer UUID. Development uses init or run REVIEWER_UUID [--once].",
+    );
   const reviewer = z.uuid().parse(actor);
-  const key = process.env.MINIMAX_API_KEY;
-  if (!key)
-    throw Error("Provide MINIMAX_API_KEY to the foreground runner only.");
-  const runs = openAcp();
-  const controller = new AbortController();
-  for (const sig of ["SIGINT", "SIGTERM"] as const)
-    process.once(sig, () => controller.abort());
+  const target = bundled ? scope() : undefined;
+  const runs = openAcp(process.env.COORDINATOR_DB, target);
+  const output = (value: unknown) => console.log(JSON.stringify(value));
   try {
-    while (!controller.signal.aborted) {
-      const found = await runOne(
-        runs,
-        reviewer,
-        (job, activity, canSend) => openCode(job, activity, { key, canSend }),
-        controller.signal,
-      );
-      if (option) break;
-      if (!found) await delay(500);
+    if (action === "enable" || action === "disable")
+      return output(runs.setEnabled(reviewer, action === "enable"));
+    const database = runs.db.db.location();
+    if (action === "stop")
+      return output({ database, ...runs.stopRunner(reviewer) });
+    const key = process.env.MINIMAX_API_KEY;
+    delete process.env.MINIMAX_API_KEY;
+    const opencode = probeOpenCode();
+    const status = () => ({
+      database,
+      opencode,
+      ...runs.runnerStatus(reviewer),
+    });
+    if (action === "status") return output(status());
+    if (opencode.state !== "available")
+      throw Error(`OpenCode prerequisite failed: ${opencode.state}.`);
+    if (!key)
+      throw Error("Provide MINIMAX_API_KEY to the foreground runner only.");
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    const active = () => {
+      if (!target) return true;
+      return !runtimeInfo().reloadRequired && runs.pulseRunner(reviewer);
+    };
+    if (target) runs.startRunner(reviewer);
+    const pulse = target
+      ? setInterval(() => {
+          try {
+            if (!active()) abort();
+          } catch {
+            abort();
+          }
+        }, 500)
+      : undefined;
+    for (const sig of ["SIGINT", "SIGTERM"]) process.once(sig, abort);
+    try {
+      if (target) output(status());
+      while (!controller.signal.aborted && active()) {
+        const found = await runOne(
+          runs,
+          reviewer,
+          (job, activity, canSend) =>
+            openCode(job, activity, {
+              key,
+              canSend: () =>
+                !controller.signal.aborted &&
+                (!target || !runtimeInfo().reloadRequired) &&
+                canSend(),
+            }),
+          controller.signal,
+        );
+        if (option) break;
+        if (!found) await delay(500);
+      }
+    } finally {
+      clearInterval(pulse);
+      for (const sig of ["SIGINT", "SIGTERM"]) process.off(sig, abort);
+      if (target) runs.releaseRunner(reviewer);
     }
   } finally {
     runs.db.db.close();
   }
-} else throw Error("Use init or run REVIEWER_UUID [--once].");
+}
+await main();

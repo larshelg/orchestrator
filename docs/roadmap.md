@@ -8,7 +8,8 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| Next proposal | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
+| Next | [6D · Production readiness for local OpenCode Workers](plans/stage-6d-opencode-release.md) | Verify an installed mixed team and upgrade the existing board safely. |
+| Later | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
 Each plan holds its status, scope, checklist and evidence. To resume, read the [Director handoff](director-handoff.md) and follow the [execution procedure](../.agents/skills/coordinator-director/references/development-lifecycle.md#execute-an-approved-plan).
 

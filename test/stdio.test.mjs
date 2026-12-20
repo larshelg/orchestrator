@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -818,15 +819,13 @@ test("a supervised Medium to High retry survives reconnection and keeps unverifi
   assert.equal(attempts[1].evidence, "Partial");
 });
 
-test("local ACP controls require an initialized board and enforce stable request IDs over stdio", async (t) => {
-  const { initAcp, models } = await import("../dist/acp-runs.js");
-  const { dirname } = await import("node:path");
-  const db = initAcp(),
+test("local ACP controls require operator enablement and enforce stable request IDs over stdio", async (t) => {
+  const { models } = await import("../dist/acp-runs.js");
+  const db = tempDb(t),
     owner = randomUUID();
   const clients = [];
   t.after(async () => {
     await Promise.all(clients.map((c) => c.close()));
-    rmSync(dirname(db), { recursive: true, force: true });
   });
   const open = async (file, id) => {
     const { call, client } = await connect(file, id);
@@ -842,7 +841,7 @@ test("local ACP controls require an initialized board and enforce stable request
     model: models[0],
     instructions: "Check each value.",
   };
-  await assert.rejects(plain("launch_worker", input), /disposable/);
+
   const a = await open(db, owner),
     b = await open(db, owner),
     other = await open(db, randomUUID());
@@ -851,7 +850,15 @@ test("local ACP controls require an initialized board and enforce stable request
     criteria: "Text only",
   });
   input.taskId = task.taskId;
-  await assert.rejects(other("launch_worker", input), /Task not found/);
+  await assert.rejects(a("launch_worker", input), /disabled/);
+  assert.equal((await a("get_board")).attempts.length, 0);
+  const configure = (action) =>
+    execFileSync(process.execPath, ["dist/acp.js", action, owner], {
+      env: { COORDINATOR_DB: db },
+    });
+  configure("enable");
+  await assert.rejects(plain("launch_worker", input), /disabled/);
+  await assert.rejects(other("launch_worker", input), /disabled/);
   await assert.rejects(
     a("launch_worker", { ...input, effort: "medium" }),
     /Unsupported/,
@@ -880,4 +887,7 @@ test("local ACP controls require an initialized board and enforce stable request
   assert.equal((await b("stop_worker", args)).state, "stopped");
   assert.equal((await a("get_worker_status", args)).state, "stopped");
   assert.equal((await a("get_board")).attempts.length, 1);
+  configure("disable");
+  await assert.rejects(a("launch_worker", input), /disabled/);
+  assert.equal((await a("get_worker_status", args)).state, "stopped");
 });

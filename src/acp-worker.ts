@@ -1,30 +1,21 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import { z } from "zod";
-import { DatabaseSync } from "node:sqlite";
-import { isAbsolute, basename } from "node:path";
+import { isAbsolute } from "node:path";
 import { Store } from "./store.js";
-import { AcpRuns } from "./acp-runs.js";
+import { AcpRuns, type RunScope } from "./acp-runs.js";
 
-export function openAcp(path = process.env.COORDINATOR_DB) {
-  if (!path || !isAbsolute(path) || basename(path) !== "pilot.sqlite")
-    throw Error("Set COORDINATOR_DB to an absolute ACP pilot database.");
-  // Check the marker before the Store constructor can migrate anything.
-  const db = new DatabaseSync(path, { readOnly: true });
-  try {
-    if (
-      !db
-        .prepare(
-          "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='acp_runs'",
-        )
-        .get()
-    )
-      throw Error("Expected a disposable ACP pilot.");
-  } finally {
-    db.close();
-  }
+export function openAcp(path = process.env.COORDINATOR_DB, scope?: RunScope) {
+  if (!path || !isAbsolute(path))
+    throw Error("Set COORDINATOR_DB to an explicit absolute board path.");
   return new AcpRuns(
-    new Store(path, Date.now, process.env.COORDINATOR_WORKSPACE_ROOT ?? ""),
+    new Store(
+      path,
+      Date.now,
+      process.env.COORDINATOR_WORKSPACE_ROOT ?? "",
+      "existing",
+    ),
+    scope,
   );
 }
 

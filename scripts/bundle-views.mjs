@@ -1,4 +1,5 @@
 import { readFile, writeFile, copyFile } from "node:fs/promises";
+import { schemaVersion } from "../dist/database.js";
 import { digest } from "./installation.mjs";
 import { build } from "esbuild";
 import { z } from "zod";
@@ -42,7 +43,11 @@ await Promise.all(
 
 // The stdio release never starts Skybridge's Vite development server.
 await build({
-  entryPoints: { desktop: "dist/__entry.js", cli: "dist/cli.js" },
+  entryPoints: {
+    desktop: "dist/__entry.js",
+    cli: "dist/cli.js",
+    acp: "dist/acp.js",
+  },
   outdir: "dist",
   outExtension: { ".js": ".mjs" },
   bundle: true,
@@ -51,7 +56,7 @@ await build({
   target: "node24",
   external: ["vite"],
   banner: {
-    js: 'import {createRequire as _require} from "node:module"; const require=_require(import.meta.url);',
+    js: `// Coordinator schema ${schemaVersion}\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
   },
 });
 await copyFile("scripts/tools.json", "dist/tools.json");

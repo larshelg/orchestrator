@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, resolve, sep } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
@@ -18,6 +18,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
+export const schemaVersion = 10;
 const schema = `
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
@@ -297,6 +298,52 @@ BEGIN
 END;
 `;
 
+// Schema support never enables a reviewer. Only the local operator grants access.
+const localWorkers = `
+ CREATE TABLE acp_reviewers (
+ reviewer TEXT PRIMARY KEY NOT NULL REFERENCES sessions(id));
+ CREATE TABLE acp_runs (
+ id TEXT PRIMARY KEY, reviewer TEXT NOT NULL REFERENCES sessions(id), worker TEXT UNIQUE NOT NULL REFERENCES sessions(id),
+ attempt INTEGER UNIQUE NOT NULL REFERENCES attempts(id),model TEXT NOT NULL,plan TEXT,
+ state TEXT NOT NULL CHECK(state IN ('queued','starting','busy','idle','stopping','stopped','finished','failed')),
+ lease TEXT, expires INTEGER, session TEXT UNIQUE, activity TEXT, closed_reason TEXT, updated INTEGER NOT NULL,
+ CHECK ((lease IS NULL)=(expires IS NULL)));
+ CREATE TABLE acp_turns (
+ request TEXT PRIMARY KEY, run TEXT NOT NULL REFERENCES acp_runs(id), fingerprint TEXT NOT NULL,
+ body TEXT, started INTEGER, reason TEXT, tokens INTEGER);
+ CREATE UNIQUE INDEX one_pending_turn ON acp_turns(run) WHERE reason IS NULL;
+ CREATE TRIGGER acp_scope BEFORE INSERT ON workspaces
+ WHEN EXISTS (SELECT 1 FROM acp_runs WHERE attempt=NEW.attempt_id AND
+  (plan IS NULL OR state<>'starting' OR NEW.kind<>'local_worktree' OR NEW.restored_from IS NOT NULL
+  OR NEW.root IS NOT json_extract(plan,'$.root') OR NEW.base IS NOT json_extract(plan,'$.base')
+  OR NEW.paths IS NOT json_extract(plan,'$.paths')))
+ BEGIN SELECT RAISE(ABORT,'Workspace outside ACP launch scope.'); END;
+ CREATE TRIGGER acp_authorized_run BEFORE INSERT ON acp_runs
+ WHEN NOT EXISTS (
+   SELECT 1 FROM acp_reviewers r JOIN sessions s ON s.id=r.reviewer
+   JOIN tasks t ON t.reviewer=r.reviewer JOIN attempts a ON a.task_id=t.id
+   WHERE r.reviewer=NEW.reviewer AND s.role IN ('coordinator','orchestrator')
+     AND a.id=NEW.attempt AND a.worker=NEW.worker AND t.attempt_id=a.id AND t.state='assigned')
+ BEGIN SELECT RAISE(ABORT,'Unauthorized OpenCode assignment.'); END;
+ CREATE TRIGGER acp_authorized_turn BEFORE INSERT ON acp_turns
+ WHEN NOT EXISTS (SELECT 1 FROM acp_runs a JOIN acp_reviewers r ON r.reviewer=a.reviewer
+   WHERE a.id=NEW.run AND a.state IN ('queued','idle'))
+ BEGIN SELECT RAISE(ABORT,'Unauthorized OpenCode turn.'); END;
+`;
+
+// Existing development jobs have no release scope. An installed runner
+// cannot accidentally deliver one of those jobs on first startup.
+const managedRunners = `
+ ALTER TABLE acp_runs ADD COLUMN project TEXT;
+ ALTER TABLE acp_runs ADD COLUMN build TEXT;
+ CREATE TABLE acp_runners (
+   reviewer TEXT PRIMARY KEY NOT NULL REFERENCES sessions(id),
+   project TEXT NOT NULL, build TEXT NOT NULL, token TEXT NOT NULL UNIQUE,
+   expires INTEGER NOT NULL, stopping INTEGER NOT NULL CHECK(stopping IN (0,1)),
+   active TEXT REFERENCES acp_runs(id)
+ );
+`;
+
 // Two processes opening a new file can both try to change journal mode.
 // SQLite may return SQLITE_BUSY immediately during that lock upgrade.
 function enableWal(db: DatabaseSync) {
@@ -322,14 +369,33 @@ export class Database {
   constructor(
     path = defaultPath,
     readonly now = Date.now,
+    mode: "migrate" | "existing" = "migrate",
   ) {
     if (path !== ":memory:") {
       if (!isAbsolute(path))
         throw new Error("Use an absolute COORDINATOR_DB path.");
-      mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+      if (mode === "existing") {
+        if (!statSync(path, { throwIfNoEntry: false })?.isFile())
+          throw Error("Expected an existing board file.");
+      } else mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
     }
     this.db = new DatabaseSync(path);
     this.db.exec("PRAGMA busy_timeout=5000; PRAGMA foreign_keys=ON;");
+    // A runner or operator command must check the same connection it uses.
+    // Leave journal mode and schema untouched, even on a legacy file.
+    if (mode === "existing") {
+      try {
+        if (
+          this.one<{ user_version: number }>("PRAGMA user_version")
+            ?.user_version !== schemaVersion
+        )
+          throw Error("Upgrade the board before using OpenCode.");
+        return;
+      } catch (error) {
+        this.db.close();
+        throw error;
+      }
+    }
     enableWal(this.db);
     // Disable enforcement only on this connection while rebuilding tables.
     // Validate before commit under the same write lock.
@@ -341,9 +407,9 @@ export class Database {
         );
         if (!version) throw new Error("Missing SQLite schema version.");
         const { user_version } = version;
-        if (user_version > 8)
+        if (user_version > schemaVersion)
           throw new Error("Unsupported Coordinator schema.");
-        if (user_version === 8) return;
+        if (user_version === schemaVersion) return;
         // A legacy global registration can start dist from an unrelated chat.
         if (
           user_version > 0 &&
@@ -364,10 +430,18 @@ export class Database {
         if (user_version < 5) this.db.exec(recovery);
         if (user_version < 6) this.db.exec(workspaces);
         else if (user_version === 6) upgradeWorkspaces(this.db);
-        this.db.exec(reasoning);
+        if (user_version < 8) this.db.exec(reasoning);
+        if (user_version < 9) {
+          if (this.one("SELECT 1 FROM sqlite_schema WHERE name='acp_runs'"))
+            throw Error(
+              "Legacy disposable ACP pilot. Initialize a fresh fixture.",
+            );
+          this.db.exec(localWorkers);
+        }
+        this.db.exec(managedRunners);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
-        this.db.exec("PRAGMA user_version=8");
+        this.db.exec(`PRAGMA user_version=${schemaVersion}`);
       });
     } finally {
       this.db.exec("PRAGMA foreign_keys=ON");

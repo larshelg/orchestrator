@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "pair": "node scripts/local.mjs pair",
     "dispatch": "node scripts/local.mjs dispatch",
+    "runner": "node scripts/runner.mjs",
     "reminders": "node scripts/reminders.mjs",
     "status": "node scripts/local.mjs status",
     "call": "node scripts/call.mjs",

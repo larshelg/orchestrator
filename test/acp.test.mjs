@@ -29,6 +29,7 @@ function setup(t, withRoot = false) {
   const runs = new AcpRuns(db);
   const owner = randomUUID();
   db.register(owner, undefined, "Test");
+  runs.setEnabled(owner, true);
   const { taskId } = db.create(owner, "Find even values", "Count once");
   const launch = { taskId, requestId: randomUUID(), model: models[0] };
   return {
@@ -53,13 +54,8 @@ function start(t) {
   return { ...f, run, job, turn };
 }
 
-test("only disposable boards opt in, with reviewer scope and atomic model validation", (t) => {
-  const { db, file, runs, owner, launch } = setup(t);
-  const target = join(dirname(file), "ordinary.sqlite");
-  const normal = new Store(target);
-  assert.throws(() => new AcpRuns(normal), /disposable/);
-  normal.db.close();
-  assert.throws(() => openAcp(target));
+test("reviewer opt-in never widens delegation or effort scope", (t) => {
+  const { db, runs, owner, launch } = setup(t);
   const team = randomUUID();
   const { attemptId } = db.delegate(
     owner,
@@ -72,6 +68,8 @@ test("only disposable boards opt in, with reviewer scope and atomic model valida
   );
   db.claim(team, attemptId);
   const { taskId } = db.create(team, "test", "test");
+  assert.throws(() => runs.launch(team, { ...launch, taskId }), /disabled/);
+  runs.setEnabled(team, true);
   assert.throws(() => runs.launch(team, launch), /scope/);
   assert.throws(() => runs.launch(team, { ...launch, taskId }), /range/);
   assert.throws(
@@ -596,4 +594,110 @@ test("ACP rejects linked files, changed checkouts and writes after stop", (t) =>
   assert.throws(() => a.read("a"), /denied/);
   assert.throws(() => a.submit(patch), /denied/);
   assert.equal(readFileSync(join(root, "b"), "utf8"), "base");
+});
+
+test("revocation fences current leases and queued jobs across connections without granting a retry", (t) => {
+  const { runs, owner, job, run, db, file, launch } = start(t);
+  const operator = openAcp(file);
+  t.after(() => operator.db.db.close());
+  const { taskId } = db.create(owner, "Queued", "No send");
+  const queued = runs.launch(owner, {
+    ...launch,
+    taskId,
+    requestId: randomUUID(),
+  });
+  assert.throws(
+    () => operator.setEnabled(run.workerId, true),
+    /Coordinator role/,
+  );
+  assert(runs.canSend(job));
+  operator.setEnabled(owner, false);
+  operator.setEnabled(owner, false);
+  assert.equal(runs.status(owner, run.runId).state, "stopping");
+  assert.equal(runs.status(owner, queued.runId).state, "stopped");
+  assert.equal(runs.status(owner, queued.runId).turns[0].started, null);
+  assert.equal(runs.canSend(job), false);
+  assert.equal(runs.renew(job), false);
+  assert.throws(() => runs.take(owner), /disabled/);
+  assert.throws(
+    () => runs.message(owner, run.runId, randomUUID(), "no"),
+    /disabled/,
+  );
+  assert.throws(
+    () =>
+      db.finish(runs.identity(job), job.attemptId, "completed", "late", "late"),
+    /denied/,
+  );
+  assert.throws(
+    () => db.register(run.workerId, undefined, "Desktop"),
+    /reserved/,
+  );
+  assert.throws(
+    () =>
+      db.run(
+        "INSERT INTO acp_turns(request,run,fingerprint) VALUES(?,?,?)",
+        randomUUID(),
+        queued.runId,
+        "no",
+      ),
+    /Unauthorized OpenCode/,
+  );
+  operator.setEnabled(owner, true);
+  assert.equal(runs.take(owner), undefined);
+  assert.equal(runs.canSend(job), false);
+  runs.close(job, "cancelled");
+  assert.equal(runs.status(owner, run.runId).state, "stopped");
+  assert.equal(db.inbox(owner).length, 0);
+});
+
+test("disabled boards keep Codex delivery and refuse OpenCode before assignment or startup", async (t) => {
+  const { file, owner, launch } = setup(t);
+  const path = join(dirname(file), "board.sqlite");
+  const db = new Store(path);
+  t.after(() => db.db.close());
+  const runs = new AcpRuns(db);
+  db.register(owner, undefined, "Owner");
+  const { taskId } = db.create(owner, "Task", "Verify");
+  const before = db.board(owner);
+  assert.throws(() => runs.launch(owner, { ...launch, taskId }), /disabled/);
+  let calls = 0;
+  await assert.rejects(
+    runOne(
+      runs,
+      owner,
+      async () => {
+        calls++;
+        throw Error("unexpected");
+      },
+      new AbortController().signal,
+    ),
+    /disabled/,
+  );
+  assert.equal(calls, 0);
+  assert.equal(db.all("SELECT * FROM acp_runs").length, 0);
+  assert.deepEqual(db.board(owner).attempts, before.attempts);
+  const worker = randomUUID();
+  const { attemptId } = db.assign(owner, taskId, worker, "Codex");
+  assert.throws(
+    () =>
+      db.run(
+        "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,state,updated) VALUES(?,?,?,?,?,'queued',0)",
+        randomUUID(),
+        owner,
+        worker,
+        attemptId,
+        models[0],
+      ),
+    /Unauthorized OpenCode/,
+  );
+  db.claim(worker, attemptId);
+  const { messageId } = db.finish(
+    worker,
+    attemptId,
+    "completed",
+    "done",
+    "verified",
+  );
+  db.acknowledge(owner, messageId, "accept", "checked");
+  assert.equal(db.board(owner).tasks[0].state, "done");
 });

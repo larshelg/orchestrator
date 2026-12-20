@@ -3,17 +3,23 @@
 import { z } from "zod";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { rmSync } from "node:fs";
-import { dirname } from "node:path";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { connect, response } from "./acp-fixture.mjs";
-import { initAcp, models } from "../dist/acp-runs.js";
+import { Store } from "../dist/store.js";
+import { models } from "../dist/acp-runs.js";
 import { openAcp } from "../dist/acp-worker.js";
 import { runOne } from "../dist/acp-driver.js";
 import { openCode } from "../dist/opencode.js";
 
 const reviewer = randomUUID();
-const path = initAcp();
+const path = join(
+  mkdtempSync(join(tmpdir(), "coordinator-replay-")),
+  "board.sqlite",
+);
+new Store(path).db.close();
 process.env.COORDINATOR_DB = path;
 const runs = openAcp();
 const clients = [];
@@ -104,6 +110,7 @@ async function launch() {
 try {
   call = await connect(clients, path, reviewer);
   await call("register_session", { label: "Pilot reviewer" });
+  runs.setEnabled(reviewer, true);
   const { input, runId } = await launch();
   await until(() => calls === 1);
   await clients[0].close();
@@ -147,6 +154,29 @@ try {
   await call("review_result", review);
   await call("review_result", review);
   assert.equal((await status()).taskState, "done");
+  const reopened = openAcp(path);
+  try {
+    assert.equal(
+      reopened.status(reviewer, runId).receipt.messageId,
+      messages[0].id,
+    );
+    assert.equal(reopened.status(reviewer, runId).receipt.decision, "accept");
+    assert.equal(
+      reopened.db.one(
+        "SELECT count(*) n FROM messages WHERE attempt_id=?",
+        done.attemptId,
+      ).n,
+      1,
+    );
+    assert.equal(
+      reopened.db.one("SELECT count(*) n FROM events WHERE kind='accept'").n,
+      1,
+    );
+    assert.equal(reopened.take(reviewer), undefined);
+    console.log("Reopened board.sqlite with one receipt and one decision.");
+  } finally {
+    reopened.db.db.close();
+  }
   const other = await launch();
   await until(() => calls === 4);
   await call("stop_worker", { runId: other.runId });

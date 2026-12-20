@@ -160,6 +160,7 @@ try {
   const base = git("rev-parse", "HEAD");
   const call = await connect(clients, db, reviewer, root);
   await call("register_session", { label: "Reviewer" });
+  trial.setEnabled(reviewer, true);
   for (const [path, numbers] of tasks) {
     const { taskId } = await call("create_task", {
       title: `Update ${path}`,

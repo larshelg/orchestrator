@@ -1,3 +1,4 @@
+import { realpathSync } from "node:fs";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
@@ -72,14 +73,24 @@ function setup() {
     ...store.board(owner),
     runtime: runtimeInfo(),
   });
-  return { store, actor, register, snapshot };
+  function localRuns() {
+    if (!stdio) throw Error("OpenCode is unavailable in the HTTP preview.");
+    const project = process.env.COORDINATOR_PROJECT_ROOT;
+    const build = process.env.COORDINATOR_BUILD;
+    if (!build && !project) return new AcpRuns(store);
+    const info = runtimeInfo();
+    if (!project || !build || info.loadedBuild !== build || info.reloadRequired)
+      throw Error("Reconnect to the pinned Coordinator release.");
+    return new AcpRuns(store, { project: realpathSync(project), build });
+  }
+  return { store, actor, register, snapshot, localRuns };
 }
 
 export const app = new Skybridge({
   name: "coordinator",
   version,
   setup: async () => setup(),
-  handler: (server, { store, actor, register, snapshot }) => {
+  handler: (server, { store, actor, register, snapshot, localRuns }) => {
     server.mcpMiddleware("resources/read", inlineView);
     server.mcpMiddleware("tools/call", async (_request, _extra, next) => {
       const result = await next();
@@ -92,7 +103,7 @@ export const app = new Skybridge({
         {
           name: "launch_worker",
           description:
-            "Disposable local ACP pilot only. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
+            "Requires operator enablement for this reviewer on this board. Queue an authorized task for OpenCode with MiniMax. For code work supply workspace with the full Git base and owned paths. Assigned contents may reach MiniMax. Reuse the same requestId on retry. Do not also assign_task.",
           inputSchema: {
             taskId: id,
             requestId: z.uuid(),
@@ -112,8 +123,7 @@ export const app = new Skybridge({
           },
           annotations: { ...write, openWorldHint: true, idempotentHint: true },
         },
-        async (input, extra) =>
-          reply(new AcpRuns(store).launch(actor(extra), input)),
+        async (input, extra) => reply(localRuns().launch(actor(extra), input)),
       )
       .registerTool(
         {
@@ -124,7 +134,7 @@ export const app = new Skybridge({
           annotations: read,
         },
         async ({ runId }, extra) =>
-          reply(new AcpRuns(store).status(actor(extra), runId)),
+          reply(localRuns().status(actor(extra), runId)),
       )
       .registerTool(
         {
@@ -135,9 +145,7 @@ export const app = new Skybridge({
           annotations: { ...write, openWorldHint: true, idempotentHint: true },
         },
         async ({ runId, requestId, message }, extra) =>
-          reply(
-            new AcpRuns(store).message(actor(extra), runId, requestId, message),
-          ),
+          reply(localRuns().message(actor(extra), runId, requestId, message)),
       )
       .registerTool(
         {
@@ -152,7 +160,7 @@ export const app = new Skybridge({
           },
         },
         async ({ runId }, extra) =>
-          reply(new AcpRuns(store).stop(actor(extra), runId)),
+          reply(localRuns().stop(actor(extra), runId)),
       )
       .registerTool(
         {

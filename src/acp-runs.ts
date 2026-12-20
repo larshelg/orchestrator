@@ -60,40 +60,26 @@ export type Job = {
   effort: Effort | null;
   workspace?: Scope;
 };
+export type RunScope = { project: string; build: string };
+type Runner = RunScope & {
+  token: string;
+  expires: number;
+  stopping: number;
+  active: string | null;
+};
 const leaseMs = 15000;
 const digest = (v: unknown) =>
   createHash("sha256").update(JSON.stringify(v)).digest("hex");
 
-// Only a newly initialized disposable board has these tables. No release migration.
+// Create an isolated board for rehearsals. Reviewer enablement is separate.
 export function initAcp() {
   const path = join(
     mkdtempSync(join(tmpdir(), "coordinator-acp-")),
     "pilot.sqlite",
   );
   const db = new Store(path);
-  try {
-    db.db.exec(`
- CREATE TABLE acp_runs (
- id TEXT PRIMARY KEY, reviewer TEXT NOT NULL REFERENCES sessions(id), worker TEXT UNIQUE NOT NULL REFERENCES sessions(id),
- attempt INTEGER UNIQUE NOT NULL REFERENCES attempts(id),model TEXT NOT NULL,plan TEXT,
- state TEXT NOT NULL CHECK(state IN ('queued','starting','busy','idle','stopping','stopped','finished','failed')),
- lease TEXT, expires INTEGER, session TEXT UNIQUE, activity TEXT, closed_reason TEXT, updated INTEGER NOT NULL,
- CHECK ((lease IS NULL)=(expires IS NULL)));
- CREATE TABLE acp_turns (
- request TEXT PRIMARY KEY, run TEXT NOT NULL REFERENCES acp_runs(id), fingerprint TEXT NOT NULL,
- body TEXT, started INTEGER, reason TEXT, tokens INTEGER);
- CREATE UNIQUE INDEX one_pending_turn ON acp_turns(run) WHERE reason IS NULL;
- CREATE TRIGGER acp_scope BEFORE INSERT ON workspaces
- WHEN EXISTS (SELECT 1 FROM acp_runs WHERE attempt=NEW.attempt_id AND
-  (plan IS NULL OR state<>'starting' OR NEW.kind<>'local_worktree' OR NEW.restored_from IS NOT NULL
-  OR NEW.root IS NOT json_extract(plan,'$.root') OR NEW.base IS NOT json_extract(plan,'$.base')
-  OR NEW.paths IS NOT json_extract(plan,'$.paths')))
- BEGIN SELECT RAISE(ABORT,'Workspace outside ACP launch scope.'); END;
- `);
-    return path;
-  } finally {
-    db.db.close();
-  }
+  db.db.close();
+  return path;
 }
 export function requireProfile(model: Model, effort?: Effort | null) {
   if (
@@ -114,9 +100,139 @@ function scope(r: Run): Scope | undefined {
 
 // A run ID is the reviewer's stable launch request ID. It grants no access.
 export class AcpRuns {
-  constructor(readonly db: Store) {
-    if (!db.acpPilot)
-      throw Error("Local Workers require a disposable ACP pilot board.");
+  constructor(
+    readonly db: Store,
+    readonly scope?: RunScope,
+  ) {}
+  private runnerToken?: string;
+  private runner(actor: string) {
+    if (!this.scope)
+      throw Error("An installed runner requires a release scope.");
+    this.db.reviewer(actor);
+    return this.db.one<Runner>(
+      "SELECT * FROM acp_runners WHERE reviewer=?",
+      actor,
+    );
+  }
+  runnerStatus(actor: string) {
+    const row = this.runner(actor);
+    const enabled = !!this.db.one(
+      "SELECT 1 FROM acp_reviewers WHERE reviewer=?",
+      actor,
+    );
+    const queued = this.db.one<{ n: number }>(
+      "SELECT count(*) n FROM acp_runs WHERE reviewer=? AND project=? AND build=? AND state='queued'",
+      actor,
+      this.scope?.project ?? null,
+      this.scope?.build ?? null,
+    )?.n;
+    const state = !row
+      ? "stopped"
+      : row.expires <= this.db.now()
+        ? "expired"
+        : row.project !== this.scope?.project || row.build !== this.scope.build
+          ? "different_scope"
+          : row.stopping
+            ? "stopping"
+            : row.active
+              ? "working"
+              : "idle";
+    return {
+      reviewer: actor,
+      ...this.scope,
+      enabled,
+      queued,
+      state,
+      active: state === "different_scope" ? null : (row?.active ?? null),
+    };
+  }
+  startRunner(actor: string) {
+    const scope = this.scope;
+    if (!scope) throw Error("Missing release scope.");
+    const token = randomUUID();
+    this.db.transaction(() => {
+      this.requireEnabled(actor);
+      const current = this.runner(actor);
+      const now = this.db.now();
+      if (current && current.expires > now)
+        throw Error("Another runner owns this reviewer queue.");
+      this.db.run("DELETE FROM acp_runners WHERE reviewer=?", actor);
+      this.db.run(
+        "INSERT INTO acp_runners(reviewer,project,build,token,expires,stopping) VALUES(?,?,?,?,?,0)",
+        actor,
+        scope.project,
+        scope.build,
+        token,
+        now + leaseMs,
+      );
+    });
+    this.runnerToken = token;
+  }
+  pulseRunner(actor: string) {
+    const now = this.db.now();
+    return !!this.db.run(
+      "UPDATE acp_runners SET expires=? WHERE reviewer=? AND token=? AND stopping=0 AND expires>? AND reviewer IN (SELECT reviewer FROM acp_reviewers)",
+      now + leaseMs,
+      actor,
+      this.runnerToken ?? null,
+      now,
+    ).changes;
+  }
+  stopRunner(actor: string) {
+    return this.db.transaction(() => {
+      const current = this.runner(actor);
+      if (current && current.expires > this.db.now()) {
+        if (
+          current.project !== this.scope?.project ||
+          current.build !== this.scope.build
+        )
+          throw Error("Runner belongs to another project or build.");
+        this.db.run(
+          "UPDATE acp_runners SET stopping=1 WHERE reviewer=?",
+          actor,
+        );
+        if (current.active) this.stopInTransaction(actor, current.active);
+      }
+      return this.runnerStatus(actor);
+    });
+  }
+  releaseRunner(actor: string) {
+    this.db.run(
+      "DELETE FROM acp_runners WHERE reviewer=? AND token=?",
+      actor,
+      this.runnerToken ?? null,
+    );
+    this.runnerToken = undefined;
+  }
+
+  // Operator entry point only. No MCP tool can change the allowlist.
+  setEnabled(actor: string, enabled: boolean) {
+    return this.db.transaction(() => {
+      this.db.reviewer(actor);
+      if (enabled) {
+        this.db.run(
+          "INSERT INTO acp_reviewers(reviewer) VALUES(?) ON CONFLICT DO NOTHING",
+          actor,
+        );
+      } else {
+        for (const { id } of this.db.all<{ id: string }>(
+          "SELECT id FROM acp_runs WHERE reviewer=? AND (state='queued' OR lease IS NOT NULL)",
+          actor,
+        ))
+          this.stopInTransaction(actor, id);
+        this.db.run(
+          "UPDATE acp_runners SET stopping=1 WHERE reviewer=?",
+          actor,
+        );
+        this.db.run("DELETE FROM acp_reviewers WHERE reviewer=?", actor);
+      }
+      return { reviewer: actor, enabled };
+    });
+  }
+  private requireEnabled(actor: string) {
+    this.db.reviewer(actor);
+    if (!this.db.one("SELECT 1 FROM acp_reviewers WHERE reviewer=?", actor))
+      throw Error("OpenCode is disabled for this reviewer on this board.");
   }
   private read(id: string) {
     const run = this.db.one<Run>(
@@ -199,6 +315,7 @@ export class AcpRuns {
   }
   launch(actor: string, input: Launch) {
     return this.db.transaction(() => {
+      this.requireEnabled(actor);
       const { requestId: id, taskId, model, effort } = input;
       const workspace = input.workspace;
       let plan: string | null = null;
@@ -225,6 +342,7 @@ export class AcpRuns {
         effort,
         plan,
         ...(input.instructions === undefined ? [] : [input.instructions]),
+        ...(this.scope ? [this.scope.project, this.scope.build] : []),
       ]);
       const existing = this.replay(actor, id, id, fingerprint);
       if (existing) return existing;
@@ -239,7 +357,7 @@ export class AcpRuns {
       requireProfile(model, assignment.effort);
       this.db.run("UPDATE sessions SET pairing_hash=NULL WHERE id=?", worker);
       this.db.run(
-        "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated) VALUES(?,?,?,?,?,?,'queued',?)",
+        "INSERT INTO acp_runs(id,reviewer,worker,attempt,model,plan,state,updated,project,build) VALUES(?,?,?,?,?,?,'queued',?,?,?)",
         id,
         actor,
         worker,
@@ -247,6 +365,8 @@ export class AcpRuns {
         model,
         plan,
         this.db.now(),
+        this.scope?.project ?? null,
+        this.scope?.build ?? null,
       );
       this.db.run(
         "INSERT INTO acp_turns(request,run,fingerprint,body) VALUES(?,?,?,?)",
@@ -261,6 +381,7 @@ export class AcpRuns {
   message(actor: string, id: string, request: string, body: string) {
     return this.db.transaction(() => {
       const r = this.owned(actor, id);
+      this.requireEnabled(actor);
       const fingerprint = digest(["message", actor, id, body]);
       const existing = this.replay(actor, id, request, fingerprint);
       if (existing) return existing;
@@ -288,46 +409,62 @@ export class AcpRuns {
     });
   }
   stop(actor: string, id: string) {
-    return this.db.transaction(() => {
-      const r = this.owned(actor, id);
-      if (
-        !this.expired(r) &&
-        r.state !== "stopping" &&
-        (r.state === "queued" || r.lease)
-      ) {
-        this.db.run(
-          "UPDATE acp_runs SET state=?,updated=? WHERE id=?",
-          r.lease ? "stopping" : "stopped",
-          this.db.now(),
-          id,
-        );
-        this.db.run(
-          "UPDATE acp_turns SET reason='cancelled',body=NULL WHERE run=? AND started IS NULL AND reason IS NULL",
-          id,
-        );
-      }
-      return this.snapshot(this.read(id));
-    });
+    return this.db.transaction(() => this.stopInTransaction(actor, id));
+  }
+  private stopInTransaction(actor: string, id: string) {
+    const r = this.owned(actor, id);
+    if (
+      !this.expired(r) &&
+      r.state !== "stopping" &&
+      (r.state === "queued" || r.lease)
+    ) {
+      this.db.run(
+        "UPDATE acp_runs SET state=?,updated=? WHERE id=?",
+        r.lease ? "stopping" : "stopped",
+        this.db.now(),
+        id,
+      );
+      this.db.run(
+        "UPDATE acp_turns SET reason='cancelled',body=NULL WHERE run=? AND started IS NULL AND reason IS NULL",
+        id,
+      );
+    }
+    return this.snapshot(this.read(id));
   }
 
   // Only a queued run can be acquired. An expired owner may already have sent work.
   take(actor: string): Job | undefined {
     return this.db.transaction(() => {
-      this.db.reviewer(actor);
+      this.requireEnabled(actor);
+      const now = this.db.now();
+      if (this.scope && !this.pulseRunner(actor))
+        throw Error("Inactive runner.");
       const next = this.db.one<{ id: string }>(
-        "SELECT id FROM acp_runs WHERE reviewer=? AND state='queued' ORDER BY rowid LIMIT 1",
+        "SELECT id FROM acp_runs WHERE reviewer=? AND project IS ? AND build IS ? AND state='queued' ORDER BY rowid LIMIT 1",
         actor,
+        this.scope?.project ?? null,
+        this.scope?.build ?? null,
       );
       if (!next) return;
       const r = this.read(next.id);
       if (!r.current || r.outcome || r.taskState !== "assigned")
         throw Error("Inactive ACP assignment.");
+      if (
+        this.scope &&
+        !this.db.run(
+          "UPDATE acp_runners SET active=? WHERE reviewer=? AND token=? AND active IS NULL",
+          r.id,
+          actor,
+          this.runnerToken ?? null,
+        ).changes
+      )
+        throw Error("Runner has an active job.");
       const lease = randomUUID();
       this.db.run(
         "UPDATE acp_runs SET lease=?,expires=?,state='starting',updated=? WHERE id=?",
         lease,
-        this.db.now() + leaseMs,
-        this.db.now(),
+        now + leaseMs,
+        now,
         r.id,
       );
       return {
@@ -365,16 +502,21 @@ export class AcpRuns {
     return r;
   }
   renew(job: Job) {
-    const now = this.db.now();
-    return Boolean(
-      this.db.run(
-        "UPDATE acp_runs SET expires=? WHERE id=? AND lease=? AND expires>? AND state<>'stopping'",
-        now + leaseMs,
-        job.runId,
-        job.lease,
-        now,
-      ).changes,
-    );
+    // Never extend an installed job past its runner's lease.
+    return this.db.transaction(() => {
+      const now = this.db.now();
+      if (this.scope && !this.pulseRunner(this.read(job.runId).reviewer))
+        return false;
+      return Boolean(
+        this.db.run(
+          "UPDATE acp_runs SET expires=? WHERE id=? AND lease=? AND expires>? AND state<>'stopping'",
+          now + leaseMs,
+          job.runId,
+          job.lease,
+          now,
+        ).changes,
+      );
+    });
   }
   // Invoked by Store inside the same transaction as the claim or report.
   identity(job: Pick<Job, "attemptId" | "lease" | "runId">, claim = false) {
@@ -463,7 +605,7 @@ export class AcpRuns {
   canSend(job: Job) {
     return Boolean(
       this.db.one(
-        "SELECT 1 FROM acp_runs WHERE id=? AND lease=? AND expires>? AND state='busy'",
+        "SELECT 1 FROM acp_runs WHERE id=? AND lease=? AND expires>? AND state='busy' AND reviewer IN (SELECT reviewer FROM acp_reviewers)",
         job.runId,
         job.lease,
         this.db.now(),
@@ -485,7 +627,7 @@ export class AcpRuns {
   }
   activity(job: Job, activity: string) {
     this.db.run(
-      "UPDATE acp_runs SET activity=?,updated=? WHERE id=? AND lease=? AND expires>? AND state='busy'",
+      "UPDATE acp_runs SET activity=?,updated=? WHERE id=? AND lease=? AND expires>? AND state='busy' AND reviewer IN (SELECT reviewer FROM acp_reviewers)",
       activity,
       this.db.now(),
       job.runId,
@@ -520,6 +662,12 @@ export class AcpRuns {
     this.db.transaction(() => {
       const r = this.read(job.runId);
       if (r.lease !== job.lease || this.expired(r)) return;
+      if (this.scope)
+        this.db.run(
+          "UPDATE acp_runners SET active=NULL WHERE active=? AND token=?",
+          r.id,
+          this.runnerToken ?? null,
+        );
       const state =
         r.state === "stopping" ? "stopped" : r.outcome ? "finished" : "failed";
       this.db.run(

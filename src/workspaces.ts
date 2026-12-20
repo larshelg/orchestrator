@@ -639,7 +639,6 @@ export class Workspaces {
     if (actor !== c.reviewer || !c.outcome)
       throw Error("Reviewer must confirm a closed attempt.");
     if (
-      this.db.acpPilot &&
       this.db.one(
         "SELECT 1 FROM acp_runs WHERE attempt=? AND expires>?",
         id,

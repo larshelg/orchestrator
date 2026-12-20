@@ -258,11 +258,15 @@ The [local pilot](reports/pilot.md) illustrates why **task state and inbox state
 
 ## Local OpenCode pilot
 
-The [Stage 6C candidate](reports/stage-6c-opencode.md#development-checklist) supports text and managed worktrees on disposable boards. Desktop still owns ordinary chat delivery. The [reviewer tools](../src/server.ts) record a launch, report status, queue a follow-up or request a stop. A separate [foreground runner](../src/acp.ts) owns OpenCode across reviewer reconnects. See the [pilot commands](../README.md#disposable-local-opencode-pilot).
+The [Stage 6C pilot](reports/stage-6c-opencode.md#development-checklist) established text assignments and managed worktrees. [Stage 6D.1](plans/stage-6d-opencode-release.md#6d1-support-existing-boards) adds opt-in support on ordinary boards in development. Desktop still owns ordinary chat delivery. The [reviewer tools](../src/server.ts) record a launch, report status, queue a follow-up or request a stop. A separate [foreground runner](../src/acp.ts) owns OpenCode across reviewer reconnects. See the [pilot commands](../README.md#disposable-local-opencode-pilot).
+
+The [schema 9 migration](../src/database.ts) adds `acp_runs`, `acp_turns` and an empty `acp_reviewers` allowlist in the existing upgrade transaction. Schema 10 adds the managed runner records described below. Old disposable Stage 6C ACP fixtures already contain experimental tables and must be recreated. The runner and local grant commands open an explicit existing board without migrating it. Only the trusted local operator CLI exposes grant changes. Like other local commands, this assumes a trusted OS account with access to SQLite.
+
+Granting a Coordinator access leaves every Orchestrator disabled until separately enabled. The store checks the reviewer and task on launch and the grant on follow-up and acquisition. SQLite checks new runs and turns. Disabling a reviewer cancels queued turns, signals active runs to stop and removes the grant in one transaction. Status, stop, recovery and review remain available to the responsible roles. Historical Worker identities remain reserved. Approval to spend or transmit data is a separate decision.
 
 | Boundary | What it enforces |
 | --- | --- |
-| [Run and turn records](../src/acp-runs.ts) | Only a new pilot database has these tables. Launch atomically checks reviewer scope, prerequisites and requested effort, reserves a fresh Worker UUID and saves the first request. Each request UUID identifies one payload. Replays return current status and a conflicting reuse fails. |
+| [Run and turn records](../src/acp-runs.ts) | Launch atomically checks reviewer scope, prerequisites and requested effort, reserves a fresh Worker UUID and saves the first request. Each request UUID identifies one payload. While enabled, replays return current status and a conflicting reuse fails. |
 | [Delivery](../src/acp-driver.ts) | A runner takes one queued job for its reviewer. It confirms the model and effort, records the ACP session separately from the board identity and reserves each turn before sending. The run ID identifies the first turn in Coordinator. No transcript replay authorizes delivery. |
 | [OpenCode adapter](../src/opencode.ts) | One private profile, empty directory and fixed executable per run. Text assignments have four reporting tools. Managed assignments add two scoped file tools. A loopback relay holds the provider credential and accepts only the selected MiniMax model and allowed tools during a live turn. Prompt context leaves the machine when using a real provider. |
 | [Worker MCP connection](../src/acp-worker.ts) | The runner claims the assignment. The Worker can report progress, a blocker, completion or failure. The assignment, Worker and lease come from the connection. SQLite checks access under the same lock as each write. |
@@ -272,6 +276,14 @@ The runner renews a 15-second lease every half second. It bounds startup to 30 s
 A stop first revokes tool access, then the runner requests ACP cancellation and waits for exit. A report that won the race stays in the inbox. An expired lease produces `interrupted` and blocks new Worker writes. The runner never reclaims that run. An abrupt crash can leave the private profile behind. The reviewer must inspect receipts, effects and process state before [recovery](#recovery-and-competing-updates). A lost response cannot prove that the provider received nothing.
 
 After a terminal report commits, the runner gives ACP five seconds to finish. It then cancels a stalled turn and records `report_grace_elapsed`. This leaves the receipt intact for independent review. A missing report never triggers this shortcut.
+
+### Installed runner lifecycle
+
+The [6D.2 candidate](plans/stage-6d-opencode-release.md#installed-runner-rehearsal) packages the runner and the restricted MCP server in `acp.mjs`. OpenCode starts that same artifact with `serve`. The [release verifier](../src/release.ts) reads the CLI schema header to select the file list. Schema 10 includes the runner in the digest. Earlier builds keep their original five-file digest. Removing the runner from a new build fails verification.
+
+The [operator commands](../README.md#manage-an-installed-runner) use the selected release and an explicit board path. The server records the canonical project directory and build on each installed launch. The foreground process checks the project pin, installation path, contents, OpenCode command options and cached model catalog. The ACP handshake still validates protocol and model settings for each job. Development and migrated schema 9 jobs have no installed scope and remain separate.
+
+In each board, `acp_runners` records one renewable 15-second lease per reviewer. The row identifies the project, build and active run. A private token guards renewal and release so a stale process cannot displace its successor. The [queue](../src/acp-runs.ts) reserves the job and records the active run in one transaction. The job lease cannot outlive the runner lease. Stop signals the matching runner and revokes active work through the existing stop path. The process also checks for a changed pin. A restart can take queued jobs only. A lease expiring after delivery leaves the previous attempt for inspection and recovery.
 
 ### Reviewed OpenCode retries
 
@@ -285,7 +297,7 @@ Separate runners can reserve jobs from one queue. The reviewer binds the configu
 
 The model has no general filesystem or shell tools. The per-attempt server offers `read_file` and `submit_changes` only when a worktree is attached. It derives the attempt from the lease, verifies the checkout and enforces the exact path list. Submission checks the starting snapshot, writes a bounded UTF-8 patch, checks the resulting bytes and seals the receipt. If sealing fails it rolls the file writes back. Successful completion requires a sealed submission. Review and cleanup remain separate actions.
 
-This is an application-level boundary for trusted local processes. A Git worktree does not sandbox arbitrary programs running under the same OS account. The pilot uses the working build and leaves ordinary boards and services unchanged.
+This is an application-level boundary for trusted local processes. A Git worktree does not sandbox arbitrary programs running under the same OS account. The packaged runner has been exercised in an isolated installation. Live activation remains pending.
 
 ## Cloud Workers
 

@@ -1,8 +1,9 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { once } from "node:events";
 import {
   copyFileSync,
+  statSync,
   mkdirSync,
   mkdtempSync,
   rmSync,
@@ -17,6 +18,48 @@ import { z } from "zod";
 import type { Job } from "./acp-runs.js";
 import type { Agent } from "./acp-driver.js";
 import { efforts } from "./reasoning.js";
+
+const executable = "/opt/homebrew/bin/opencode";
+const catalog = join(homedir(), ".cache/opencode/models.json");
+
+// Inspect CLI capabilities without inheriting provider keys or user plugins.
+export function probeOpenCode(binary = executable) {
+  const home = mkdtempSync(join(tmpdir(), "coord-probe-"));
+  const probe = (args: string[]) =>
+    spawnSync(binary, args, {
+      encoding: "utf8",
+      timeout: 4000,
+      cwd: home,
+      env: {
+        HOME: home,
+        PATH: "/opt/homebrew/bin:/usr/bin:/bin",
+        OPENCODE_DISABLE_MODELS_FETCH: "1",
+        OPENCODE_DISABLE_AUTOUPDATE: "1",
+        OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
+      },
+    });
+  try {
+    const v = probe(["--version"]);
+    if (v.error && "code" in v.error && v.error.code === "ENOENT")
+      return { state: "missing" };
+    if (v.status !== 0 || !/^\d+\.\d+\.\d+[-+.\w]*$/.test(v.stdout.trim()))
+      return { state: "unavailable" };
+    const version = v.stdout.trim();
+    const h = probe(["acp", "--help"]);
+    // OpenCode 1.18.18 writes successful help output to stderr.
+    const help = `${h.stdout}\n${h.stderr}`;
+    if (h.status !== 0 || !help.includes("--pure") || !help.includes("--cwd"))
+      return { state: "incompatible", version };
+    return {
+      state: statSync(catalog, { throwIfNoEntry: false })?.isFile()
+        ? "available"
+        : "missing_catalog",
+      version,
+    };
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+}
 
 function permissions(job: Job) {
   return {
@@ -167,10 +210,7 @@ export async function openCode(
       "tmp",
     ])
       mkdirSync(join(root, d), { recursive: true });
-    copyFileSync(
-      join(homedir(), ".cache/opencode/models.json"),
-      join(root, "cache/opencode/models.json"),
-    );
+    copyFileSync(catalog, join(root, "cache/opencode/models.json"));
     link = await relay(
       job,
       provider,
@@ -194,31 +234,27 @@ export async function openCode(
       join(root, "config/opencode/opencode.json"),
       JSON.stringify(config),
     );
-    const child = spawn(
-      "/opt/homebrew/bin/opencode",
-      ["acp", "--pure", "--cwd", cwd],
-      {
-        cwd,
-        env: {
-          MINIMAX_API_KEY: link.token,
-          PATH: "/opt/homebrew/bin:/usr/bin:/bin",
-          HOME: join(root, "home"),
-          TMPDIR: join(root, "tmp"),
-          XDG_CONFIG_HOME: join(root, "config"),
-          XDG_DATA_HOME: join(root, "data"),
-          XDG_STATE_HOME: join(root, "state"),
-          XDG_CACHE_HOME: join(root, "cache"),
-          OPENCODE_DISABLE_MODELS_FETCH: "1",
-          OPENCODE_DISABLE_AUTOUPDATE: "1",
-          OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
-          OPENCODE_DISABLE_PROJECT_CONFIG: "1",
-          OPENCODE_DISABLE_CLAUDE_CODE: "1",
-          OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
-          OPENCODE_DISABLE_LSP_DOWNLOAD: "1",
-          OPENCODE_DISABLE_SHARE: "1",
-        },
+    const child = spawn(executable, ["acp", "--pure", "--cwd", cwd], {
+      cwd,
+      env: {
+        MINIMAX_API_KEY: link.token,
+        PATH: "/opt/homebrew/bin:/usr/bin:/bin",
+        HOME: join(root, "home"),
+        TMPDIR: join(root, "tmp"),
+        XDG_CONFIG_HOME: join(root, "config"),
+        XDG_DATA_HOME: join(root, "data"),
+        XDG_STATE_HOME: join(root, "state"),
+        XDG_CACHE_HOME: join(root, "cache"),
+        OPENCODE_DISABLE_MODELS_FETCH: "1",
+        OPENCODE_DISABLE_AUTOUPDATE: "1",
+        OPENCODE_DISABLE_DEFAULT_PLUGINS: "1",
+        OPENCODE_DISABLE_PROJECT_CONFIG: "1",
+        OPENCODE_DISABLE_CLAUDE_CODE: "1",
+        OPENCODE_DISABLE_EXTERNAL_SKILLS: "1",
+        OPENCODE_DISABLE_LSP_DOWNLOAD: "1",
+        OPENCODE_DISABLE_SHARE: "1",
       },
-    );
+    });
     child.stderr.resume();
     let id = 0,
       session = "",
@@ -307,11 +343,19 @@ export async function openCode(
           }),
         );
         const db = process.env.COORDINATOR_DB;
-        if (!db) throw Error("Missing pilot database.");
+        if (!db) throw Error("Missing explicit Coordinator database.");
         const server = {
           name: "coordinator",
           command: process.execPath,
-          args: [fileURLToPath(new URL("./acp.js", import.meta.url)), "serve"],
+          args: [
+            fileURLToPath(
+              new URL(
+                import.meta.url.endsWith(".mjs") ? "./acp.mjs" : "./acp.js",
+                import.meta.url,
+              ),
+            ),
+            "serve",
+          ],
           env: [
             { name: "COORDINATOR_DB", value: db },
             { name: "COORDINATOR_ACP_JOB", value: JSON.stringify(job) },

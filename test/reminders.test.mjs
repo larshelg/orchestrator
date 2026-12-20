@@ -173,6 +173,12 @@ test("startup rejects missing, unverified or incompatible boards and invalid rec
   assert.throws(() => run("start", team), /schemas differ/);
   assert.equal(db.one("PRAGMA user_version").user_version, 7);
   db.db.exec("PRAGMA user_version=8");
+  assert.equal(run("status", team).schema, 8);
+  assert.throws(() => run("start", team), /schemas differ/);
+  assert.equal(db.one("PRAGMA user_version").user_version, 8);
+  db.db.exec("PRAGMA user_version=9");
+  assert.throws(() => run("start", team), /schemas differ/);
+  db.db.exec("PRAGMA user_version=10");
   writeFileSync(join(releaseDir(build, project), "cli.mjs"), "changed");
   assert.throws(() => run("start", team), /contents/);
   db.db.exec("PRAGMA user_version=6");

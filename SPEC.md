@@ -54,6 +54,16 @@ Return the delivery parameters to the reviewer. Only an authorized chat operator
 
 An increase requires a terminal report, a reviewer decision to requeue with a specific reason and a higher permitted level. Bind that choice to a new attempt on the same task. Preserve the previous evidence, scope and reviewer, and reject conflicting replays. Never launch another turn from a review or raise effort in response to a blocker or a reminder alone.
 
+## Stage 6D.2 · Installed OpenCode runner
+
+Include the foreground runner and scoped Worker MCP server in one verified release artifact. Preserve verification of older releases. Reject missing or modified artifacts before activation. Report missing prerequisites and incompatible OpenCode command options before taking a job.
+
+Schema 10 binds installed launches to a project and build. One managed runner at a time owns a reviewer queue on a board. Status and stop target that scope. Keep development jobs separate, including queued work migrated from schema 9. Stop the active run on explicit shutdown or loss of the selected build. Keep queued assignments and committed reports inspectable. Expiry must fence stale updates and leave an uncertain delivery for supervised recovery.
+
+## Stage 6D.1 · Existing boards and opt-in OpenCode
+
+Schema 9 adds local run and turn records to fresh and upgraded boards. Migration must preserve Codex assignments, reviews, settings and deliveries and leave OpenCode disabled. Only a local operator can enable a registered reviewer on the selected board. An enabled reviewer still needs authority over each task. Deny the HTTP preview, other reviewers and Workers. Revocation stops queued and active runs, preserves inspection and review, and prevents old attempts from resuming when re-enabled. Opening the runner or changing a grant must never create or migrate a board. Provider approval and billing limits are separate from this grant.
+
 ## Stage 6C.2 · Local OpenCode pilot
 
 On an explicitly initialized disposable board, the assigned reviewer may launch a text-only OpenCode Worker, inspect its status, send a follow-up after a turn and request a stop. Bind each launch to a fresh Worker identity and an eligible task. Validate the MiniMax profile and any effort against the delegated range and the available harness settings. Keep reviewer controls off the HTTP preview and keep the provider key out of board records.

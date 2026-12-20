@@ -188,6 +188,7 @@ async function action(id, command, arg) {
     reviewer = id;
     call = await connect(clients, db, reviewer, root);
     await call("register_session", { label: "Mixed reviewer" });
+    runs.setEnabled(reviewer, true);
     const a = await call("create_task", {
       title: "Compute batch A",
       criteria:

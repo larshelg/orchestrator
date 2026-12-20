@@ -34,7 +34,7 @@ Use this guide when a chat sees an older build, loses its connection or needs ac
 
 **Activating a release selects the build for new connections. An open chat can keep running the previous build.** Follow the [upgrade and rollback procedure](../README.md#install-and-reload), then call `get_server_info` in the chat that will supervise workers.
 
-Desktop manages the local stdio process. The project's `.codex/config.toml` selects a tested installation and lists the allowed tools. Each directory under `.coordinator/releases/<build-id>/` contains the server and CLI with their runtime dependencies bundled, both offline views and the tool allowlist. Rebuilding the working copy leaves the pinned files alone.
+Desktop manages the local stdio process. The project's `.codex/config.toml` selects a tested installation and lists the allowed tools. Each directory under `.coordinator/releases/<build-id>/` contains the server and CLI with their runtime dependencies bundled, both offline views and the tool allowlist. Schema 10 adds the [packaged runner](architectur.md#installed-runner-lifecycle). Rebuilding the working copy leaves the pinned files alone.
 
 ### What we observed
 
@@ -51,6 +51,10 @@ After the restart, `loadedBuild`, `diskBuild` and `configuredBuild` matched. The
 ### What survives rollback
 
 SQLite lives outside the release directories. Its default path uses the project root, so switching releases keeps the same board. The [installation test](../test/installation.test.mjs) verified task persistence across an upgrade and checked that switching back marked the newer connection as stale. We tested rollback in an isolated project. Rolling back code leaves the SQLite schema in place, so the selected build must support that schema.
+
+**Check the schema before starting a dispatcher.** Stage 6C and 6D.1 advertise the same tools on different schemas. Read the schema header in the verified CLI before running it. The [reminder launcher](../scripts/reminders.mjs) retains its tool-based check for older releases without a header. The [6D.1 rehearsal](plans/stage-6d-opencode-release.md#schema-9-rehearsal) tested both directions of a version mismatch. Recheck this when changing release packaging or schema versions.
+
+**Select required files from the release format.** When adding an executable, test both a genuine older build and a new build with that file missing. In [6D.2](plans/stage-6d-opencode-release.md#installed-runner-rehearsal), the CLI header determined which bytes were required. All seven prior builds still verified and the installer rejected a missing or changed runner. Repeat the [isolated installation test](../scripts/acp-installed.mjs) when changing a subprocess entry point. A working checkout can hide a missing dependency.
 
 ## Accessing an existing board from another chat
 

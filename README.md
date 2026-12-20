@@ -34,7 +34,7 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 | `pnpm run verify`            | Checks the selected files and Codex config, then probes the selected release over a fresh connection with an in-memory database.                                                                        |
 | `pnpm run activate BUILD_ID` | Checks and selects an existing installation without rebuilding. This also supports rollback.                                                                                                            |
 
-Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Update that list when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
+Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the two offline views and the reviewed [tool allowlist](scripts/tools.json). Schema 10 releases also include the foreground runner and scoped Worker server in `acp.mjs`. Update the allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
 **Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
 
@@ -196,17 +196,35 @@ Scope is enforced at collection and application. Treat local checkouts and comma
 
 ## Disposable local OpenCode pilot
 
+**Development and isolated installations only.** The [Stage 6D candidate](docs/plans/stage-6d-opencode-release.md#6d2-ship-and-manage-the-runner) uses schema 10. Opening the candidate server on a schema 8 or 9 board can upgrade it. The installed Stage 6B release cannot reopen either newer schema. Keep rehearsals on disposable files until the backup, recovery and rollout checks pass. Recreate historical Stage 6C fixtures with `node dist/acp.js init`.
+
 The Stage 6C development pilot supports text assignments and scoped edits in disposable Git worktrees. The foreground runner uses the Apple Silicon Homebrew binary at `/opt/homebrew/bin/opencode`, its cached catalog at `~/.cache/opencode/models.json` and private loopback listeners. Tested with OpenCode 1.18.18. The installed Stage 6B release stays separate.
 
 ### Replay without a provider account
 
-Run `pnpm check`, then `node scripts/acp-replay.mjs`. The replay creates a disposable board, starts real OpenCode with a scripted model transport, reconnects the reviewer during a turn, repeats a launch and follow-up, checks the receipt and stops a second run. It cleans up the fixture. The regular suite uses simulated agents and needs no OpenCode installation.
+Run `pnpm check`, then `node scripts/acp-replay.mjs`. The replay creates a temporary `board.sqlite`, enables one reviewer, starts real OpenCode with a scripted model transport, reconnects the reviewer during a turn and repeats a launch and follow-up. It reopens the database to check for one receipt and one decision, tests cancellation and cleans up. The regular suite uses simulated agents and needs no OpenCode installation.
 
 Run `node scripts/acp-worktrees.mjs` to exercise two simultaneous OpenCode processes, denied operations, a stalled final turn and review of both patches. The default uses scripted responses. Only with explicit provider authorization, supply `MINIMAX_API_KEY` privately to `node scripts/acp-worktrees.mjs --live`. This sends two synthetic coding assignments to MiniMax M3 with a limit of six requests each. Both modes create their own temporary repository and board.
 
 Run `node scripts/acp-mixed.mjs` to rehearse a Medium checkpoint, a reviewed High retry and verified integration with a simulated Codex peer. This uses real OpenCode processes and scripted provider responses. It checks both the candidate and the disposable source, then retires the worktrees.
 
+Run `node scripts/acp-installed.mjs` to install the candidate in a temporary project, start its packaged runner and exercise the scoped Worker server. A scripted provider holds one turn open during reviewer reconnect and another until cancellation. The test checks the receipt and restart, then removes the installation. This leaves your project pin alone.
+
 For the [mixed Desktop trial](docs/reports/stage-6c-opencode.md#mixed-local-trial), obtain authorization for the two Desktop chats and two Flash attempts before using `--live`. Supply `MINIMAX_API_KEY` privately only to `node scripts/acp-mixed.mjs --live`. The driver prints a temporary client path. Run `node <client> claim` in the Worker chat and `node <client> assign` in the reviewer chat. The Worker calls `submit` with its quoted JSON. The reviewer calls `wait`, checks the checkpoint and uses `retry` with a quoted reason naming the missing field. After a second `wait`, inspect the two current files and receipts, run `verify` and use `accept` with the verified digest only if satisfied. All actions use the same client. This same-user fixture has fixed tasks, a six-request cap per Flash attempt and a fifteen-minute timeout.
+
+### Manage an installed runner
+
+Use these controls only in a project pinned to a runner-capable release. Set `COORDINATOR_DB` to the absolute path of an existing, disposable schema 10 board in both terminals. Use the registered reviewer's UUID for `REVIEWER_ID`. Submit assignments through the same project's pinned stdio server. Development assignments from `COORDINATOR_CANDIDATE=1` stay in their own queue.
+
+| Operator command | Effect |
+| --- | --- |
+| `pnpm run runner status "$REVIEWER_ID"` | Show project, board, build, enablement, queued count, active run and OpenCode availability. |
+| `pnpm run runner enable "$REVIEWER_ID"` | Enable this reviewer on the chosen board. Provider use requires separate authorization. |
+| `pnpm run runner start "$REVIEWER_ID" --once` | Take at most one queued job in the foreground. Supply `MINIMAX_API_KEY` privately to this process only. Omit `--once` only for an authorized continuous run. |
+| `pnpm run runner stop "$REVIEWER_ID"` | From a second terminal, request shutdown. Check status until stopped. Queued assignments remain available. |
+| `pnpm run runner disable "$REVIEWER_ID"` | Revoke the board grant and cancel queued sends as well as active work. |
+
+Only one installed runner can own a reviewer queue at a time. A changed pin causes the old runner to exit. An expired lease leaves uncertain work for inspection. Check the run, attempt and any saved receipt before [recovery](#recover-interrupted-work). Starting a runner again only delivers queued jobs for its own project and build. No login job is installed. Use the scripted rehearsal above for checks without provider access.
 
 ### Retry a local Worker after review
 
@@ -245,6 +263,7 @@ export COORDINATOR_DB="$(node dist/acp.js init)"
 export CODEX_THREAD_ID="$(node -p 'crypto.randomUUID()')"
 export COORDINATOR_CANDIDATE=1
 node scripts/call.mjs register_session '{"label":"Pilot reviewer"}'
+node dist/acp.js enable "$CODEX_THREAD_ID"
 node scripts/call.mjs create_task '{"title":"Addition","criteria":"Sum 4, 6 and 8. Report the total and evidence."}'
 run_id="$(node -p 'crypto.randomUUID()')"
 node scripts/call.mjs launch_worker "{\"taskId\":1,\"requestId\":\"$run_id\",\"model\":\"minimax/MiniMax-M3\"}"
@@ -259,6 +278,10 @@ Use task 1 only on that fresh board. Save the returned run ID. To inspect from a
 | `get_worker_status` | Pass `runId` to compare session, settings, activity, turns and receipt with task state. The reviewer can recover the run ID from `inspect_attempt`. Retry a lost launch with the original arguments. |
 | `send_worker_message` | On an idle session with no pending turn or terminal report, pass `runId`, a new `requestId` UUID and `message`. Reuse that request ID and text on retry. Use normal inbox review for completed or failed work. |
 | `stop_worker` | Pass `runId` to revoke further reporting and request cancellation. Wait for shutdown and inspect any committed receipt. A stop leaves the task decision with the reviewer. |
+
+Only a trusted local operator should run `enable` or `disable`. These commands require an explicit absolute `COORDINATOR_DB`, an existing database matching the build's schema and a registered reviewer. Each grant persists for that reviewer on that database. Provider use requires separate authorization. No MCP tool can enable a reviewer.
+
+Use `node dist/acp.js disable "$CODEX_THREAD_ID"` to revoke access. It cancels queued sends and requests shutdown of active runs. Inspect status and receipts before recovery. Revocation cannot recall a request already sent. Re-enabling a reviewer leaves stopped attempts stopped.
 
 An interrupted lease cannot establish that a process stopped. Inspect OpenCode, the runner and any external effects before [supervised recovery](#recover-interrupted-work). Use `cancel_task` for an unwanted open task once stopped. Never relaunch an uncertain turn blindly. Remove only your disposable board and temporary profile after checking cleanup. Close pilot shells before returning to regular Desktop work.
 

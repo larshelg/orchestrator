@@ -1,18 +1,25 @@
 import { resolve } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
-export async function connect(clients, path, reviewer, root) {
+export async function connect(clients, path, reviewer, root, release) {
   const client = new Client({ name: "local-replay", version: "1" });
   clients.push(client);
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [resolve("dist/desktop.mjs"), "--stdio"],
+      args: [release?.server ?? resolve("dist/desktop.mjs"), "--stdio"],
+      ...(release ? { cwd: release.project } : {}),
       env: {
         NODE_ENV: "production",
         COORDINATOR_DB: path,
         SKYBRIDGE_TELEMETRY_DISABLED: "1",
         CODEX_THREAD_ID: reviewer,
+        ...(release
+          ? {
+              COORDINATOR_BUILD: release.build,
+              COORDINATOR_PROJECT_ROOT: release.project,
+            }
+          : {}),
         ...(root ? { COORDINATOR_WORKSPACE_ROOT: root } : {}),
       },
     }),

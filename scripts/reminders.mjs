@@ -24,9 +24,9 @@ function inspect(path, reviewer) {
   try {
     db.exec("PRAGMA busy_timeout=5000; BEGIN");
     const schema = db.prepare("PRAGMA user_version").get().user_version;
-    if (![7, 8].includes(schema))
+    if (![7, 8, 9, 10].includes(schema))
       throw Error(
-        "Verify the schema 7 or 8 installation before starting reminders.",
+        "Verify the schema 7, 8, 9 or 10 installation before starting reminders.",
       );
     const session = db
       .prepare("SELECT role,busy_until FROM sessions WHERE id=?")
@@ -143,12 +143,20 @@ export function manage(args, path = boardPath, project = root, system = mac) {
     throw Error("Select a verified project release before starting reminders.");
   const dir = releaseDir(pin, project);
   checkRelease(dir, pin);
-  // The schema 8 release introduced record_worker_settings. A schema 7
-  // dispatcher cannot reopen that board, and a newer one would migrate it.
+  // Read the verified CLI without starting it. Releases before schema 9
+  // had no header. The Stage 6C pilot already advertised launch_worker on 8.
+  const header = readFileSync(join(dir, "cli.mjs"), "utf8").match(
+    /^\/\/ Coordinator schema (\d+)\n/,
+  );
   const tools = z
     .array(z.string())
     .parse(JSON.parse(readFileSync(join(dir, "tools.json"), "utf8")));
-  if (inbox.schema !== (tools.includes("record_worker_settings") ? 8 : 7))
+  const expected = header
+    ? Number(header[1])
+    : tools.includes("record_worker_settings")
+      ? 8
+      : 7;
+  if (inbox.schema !== expected)
     throw Error(
       "Dispatcher and board schemas differ. Complete the reviewed upgrade before starting reminders.",
     );

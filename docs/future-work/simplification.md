@@ -18,4 +18,4 @@ Start with the most expensive recurring step. Look for duplicate checks, overlap
 
 Keep a component if removing it weakens approval, loses a receipt or makes recovery harder. A smaller diff or fewer lines alone cannot establish an improvement. Return a short comparison, a reversible patch if useful and a recommendation to adopt, revise or leave the system alone.
 
-Apply the [Director's simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). This proposal grants no execution, chat, publication or release permissions.
+Apply the [Director's simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). If the review uncovers recurring overengineering, see [engineering judgment and skill selection](agent-engineering-judgment.md) for a small comparison. This proposal grants no execution, chat, publication or release permissions.

@@ -59,6 +59,14 @@ The fixture trusts local identities and code under one OS account. Revoking the 
 
 A queue acknowledgement, a claim, a verified candidate and an applied change are separate facts. [Uncertain delivery](findings.md#assignment-delivery-and-review-reminders) and [partial publication](findings.md#interrupted-file-publication) require inspection. The [8.9 writer comparison](reports/stage-8-9-concurrency.md#corrected-measurements) leaves optimized direct SQLite as the reference while service ownership and write strategy are evaluated separately.
 
+### Foreground lifecycle experiment
+
+[Stage 9.2](plans/stage-9-persistent-coordinator.md#phase-92-evidence) gives one [foreground process](../scripts/lifecycle-service.mjs) responsibility for an existing disposable implementation board's local request endpoint. The [client](../scripts/lifecycle-client.mjs) sends the requester key outside the JSON payload over a private Unix socket. Each request opens an existing direct Store and runs the original submit or status operation. The service has no queue, shared writer or authority to assign, review or apply.
+
+The owner resolves the board's real path, rejects multiple hard links and reserves a private sibling directory before listening. It checks device and inode again for each request. SIGINT or SIGTERM closes admission immediately. The directory remains reserved until connections finish, even after the socket name disappears. A five-second timer closes stalled connections. Synchronous database or filesystem work can still delay shutdown.
+
+After a hard stop the client reports `unavailable` and leaves the reservation alone. A failed connection cannot establish whether a write committed. The [rehearsal](../test/lifecycle.test.mjs) observes process death and reconciles the exact request before removing its own stale files and explicitly starting a new owner. This protects cooperating services in the trusted fixture. Other SQLite clients still have their existing direct access. Excluding older writers is an open design question.
+
 ## Trust boundaries
 
 The [trust specification](../SPEC.md#stage-81--trust-and-acceptance) separates authority from model choice. The Director can develop the product directly without acquiring a production identity. Operators control deployment, provider access and external actions. Only the designated reviewer decides a report. Only the owner can apply a verified integration within the user's authorization.

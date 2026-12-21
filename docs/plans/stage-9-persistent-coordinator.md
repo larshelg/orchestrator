@@ -4,12 +4,12 @@ title: Persistent Coordinator service
 status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.2"
+current_phase: "9.3"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 and 9.1 integrated into `main`.** [Experiment 12](#phase-91-evidence) passed on a fresh Desktop pair. Status and current phase refer to the next proposed work. Phases 9.2–9.9 remain unstarted. No service is installed by this work.
+**9.0 and 9.1 integrated into `main` · 9.2 complete on `codex/stage-9-2`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. Status and current phase refer to the next proposed work. Phases 9.3–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -63,6 +63,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run 9.1 on `codex/stage-9-1` from local main `b525af5`. | Reuse the pilot and direct Store. Preserve separate requester, reviewer, edit and application authority. Leave 9.2, integration and activation out of scope. | User authorized implementation, isolated verification and local branch commits. |
 | 2026-12-21 | Run a real pair, then a fresh pair after a discovery failure. | Bound each foreground run to one assignment and one reminder on its own disposable board. No paid providers. | Separate direct user approvals for the first live trial and the repeat. |
 | 2026-12-21 | Integrate 9.1 and publish the consolidated branch. | Fast-forward `main` to `118917b` and carry forward the [simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). Keep 9.2 a separate decision. | User authorized consolidation and push. |
+| 2026-12-21 | Limit 9.2 to one foreground owner on disposable boards. | Reuse the 9.1 channel and direct SQLite. Add only the reservation needed through drain. Defer database ownership and any writer decision. | User authorized 9.2 and local branch commits. Director selected the [small experiment](#phase-92-evidence). |
 
 ## Development checklist
 
@@ -83,8 +84,8 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 ### 9.2 · Service lifecycle
 
-- [ ] Run one foreground service for a disposable board. Refuse competing owners including aliases, reconnect a client and drain cleanly.
-- [ ] Interrupt the owner mid-request. Return unavailable until ownership is reconciled. Prove no silent fallback to direct writes.
+- [x] Run one foreground service for a disposable board. Refuse competing owners including aliases, reconnect a client and drain cleanly. [Lifecycle results](#lifecycle-results)
+- [x] Interrupt the owner mid-request. Return unavailable until ownership is reconciled. Prove no silent fallback to direct writes. [Interruption results](#lifecycle-results)
 
 ### 9.3 · Database ownership
 
@@ -180,6 +181,36 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 **Limits.** The requester processes ended and reopened. The observing Director chat remained open. This demonstrates a trusted local handoff for one request, Worker, file and check. The operator still supplied identities, grants, wrappers and foreground delivery. No authenticated service transport, per-turn fencing, isolation from same-account code, automatic crash repair, multi-file recovery, production migration or release activation was tested. The live result establishes workflow feasibility only. The scripted cases supplied the crash evidence.
 
+### Phase 9.2 evidence
+
+**21 December 2026 · `76c9b28` on `codex/stage-9-2`.** A foreground process can reserve a disposable implementation board and stop safely without changing how SQLite commits requests. The failure to prevent is a second operator starting a replacement while the first still has admitted work. The design question is whether a local listener alone suffices.
+
+**First observation.** On this Mac with Node 26.7.0, a bare Unix listener accepted a client. Calling `close()` removed the socket name immediately. A second listener bound the same name while the original peer was still connected. The first probe required local socket permission outside the filesystem sandbox. The repeat established the race. Keep ownership through the last connection, including the interval when new clients cannot reach the owner.
+
+**Smallest change tested.** The [foreground script](../../scripts/lifecycle-service.mjs) reserves a private directory next to the canonical board with one exclusive `mkdir`. It opens an existing Experiment 12 fixture read-only for startup validation. Each admitted submission or lookup uses the [same 9.1 handler](../../scripts/implementation-channel.mjs) and its own direct Store. The [managed client](../../scripts/lifecycle-client.mjs) receives only a Unix socket path and private requester key. It has no database path, Store import, launch command or retry path. No production code, dependency, schema, worker, installation or writer queue changed. The two small scripts add 132 lines, plus an export of the existing handler and 286 lines of tests.
+
+#### Lifecycle results
+
+| Scenario | Observed result |
+| --- | --- |
+| Simultaneous start | Racing the board name and a file symlink yielded one ready owner. A subsequent direct start and a directory symlink were refused. A second hard link blocked startup and requests until the ambiguity was removed. Missing boards and missing pilot grants failed without leaving new reservations. |
+| Reconnect | Each request used a new connection. Submission and subsequent status agreed. An abandoned partial upload left no request. A fresh client succeeded. A wrong key, oversized input and conflicting replay could not change the request. After a clean stop, direct status and a fresh owner reached the same record. |
+| SIGTERM during admission | HTTP `100 Continue` confirmed the first request had reached the server before the body was sent. Shutdown refused a new submission and competing owner while the first body remained outstanding. The admitted request then committed and replied, the process exited zero and the reservation disappeared. SIGINT also shut down cleanly. |
+| Stalled upload | An unfinished body was disconnected at the five-second drain deadline. No request committed and the owner exited zero. This bounds socket waiting. It cannot interrupt synchronous Store or Git work already executing. |
+| SIGKILL inside the submission update | A temporary SQLite trigger killed the foreground process during the write. The requester got `unavailable` and the original request field stayed empty. |
+| SIGKILL after commit | The [8.9 fault injector](../../scripts/concurrency/faults.mjs) killed the process after the status read committed, following the autocommitted submission and before the reply. The requester got the same `unavailable` but the original ID survived. |
+| Both interruptions | The stale directory blocked a restart. Status and submit stayed unavailable and left storage unchanged, including after cleanup before restart. The fixture observed the exact child's exit, checked the stored ID, integrity and foreign keys, then removed its stale socket and empty directory. Only the confirmed precommit case was resubmitted after explicit restart. The other recovered by status alone. |
+
+**Reproduction.** Run `pnpm check` from the worktree, then `node --test test/lifecycle.test.mjs` for the [seven lifecycle cases](../../test/lifecycle.test.mjs). They need local Unix sockets and disposable Git and SQLite fixtures. Node 26.7.0 and pnpm 11.25.0 passed 266 tests on unchanged build `541de60a428d`, schema 15. Three more focused runs of the alias race, drain and both interruptions passed all 12 checks. Processes, signals, sockets, Git and SQLite were real. Requesters, identities, fault injection and operator reconciliation were scripted. All owners exited and the fixtures removed their private directories. No production connection, Desktop launch, provider or external action.
+
+#### Operator cost and decision
+
+Three local pairs used fresh [hours repositories](../../scripts/hours-fixture.mjs), board registration, grants, one submit, one status, a stored-ID check and integrity checks. Fixture creation through grant took 206–251 ms across the six runs. The direct path required no owner management. The foreground path added a child launch to readiness of 97, 90 and 90 ms and an idle signal to exit of 4, 4 and 3 ms. Automated receipt and integrity inspection took 0–1 ms per run. These are local setup observations, excluding request latency and human review. No team or human review was needed for these synthetic submissions. There was no throughput comparison.
+
+**Benefit and limits.** The operator gains a visible refusal when another owner is active or may have crashed. Clients can reconnect without launching another owner. This did not remove the operator's board, identity, grant or recovery steps. An interruption still requires checking process exit and actual effects before manually clearing that fixture's reservation. The pilot assumes a trusted local account, stable filesystem and short absolute socket path (at most 103 bytes). It cannot exclude legacy direct writers or protect against a process that removes another owner's files. This phase exercises only implementation intake and lookup. It provides no general service transport, MCP bridge or publication recovery.
+
 ## Outcome and lessons
 
-The Director recovered a reviewed implementation without a board role or a manual relay. The setup still required an operator, a trusted launcher, board paths and foreground dispatch. The Director recommends [9.2](#92--service-lifecycle) as a separate, disposable lifecycle experiment. Demonstrate a single owner across aliases, clean drain, explicit unavailability and reconnect after interruption. Keep optimized direct SQLite as the comparison and defer the writer decision to 9.3. No approval to proceed is implied.
+**Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
+
+[9.3](#93--database-ownership) remains a proposed decision point. Before depending on managed boards, demonstrate how legacy writers are excluded and how an ambiguous command is reconciled. Revisit a writer comparison only if representative projects show repeated contention or a service requirement justifies its operating cost. The original checklist remains open for user review. No 9.3 work was started.

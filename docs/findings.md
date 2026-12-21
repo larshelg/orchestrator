@@ -5,6 +5,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | Situation | Decision |
 | --- | --- |
 | Estimating SQLite contention from team size | [Count idle write transactions and measure lock waits](#sqlite-writes-during-idle-polling) |
+| A local listener disappeared during shutdown | [Hold ownership until admitted work finishes](#foreground-ownership-during-drain) |
 | An apply process died before returning | [Compare destination bytes and the application receipt](#interrupted-file-publication) |
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
@@ -34,6 +35,12 @@ Measure idle and active traffic separately before sizing a writer queue. Disting
 **Burst traffic.** [Matched and clean trials](reports/stage-8-9-concurrency.md#clean-repeat-and-audit) showed overlapping direct pass and fail results at 25 simultaneous completions. Judge repeated latency distributions including IPC and queue time, and retain synchronized and staggered inputs. The shared writer benefit in the synchronized case needs rechecking on different hosts, transports and longer workloads.
 
 **21 December 2026 · [Independent review corrections](reports/stage-8-9-concurrency.md#phase-g-evidence).** Model dispatcher groups per reviewer before assigning client processes. The original 100-Worker idle simulation exceeded 16 targets per dispatcher. An 800 ms publication delay also exposed a missing report dependency. Bind dependencies before scheduling, retain original arrival times and count missed deadlines separately from missing replies. Check aggregate percentiles against operation counts and maxima before trusting any pass flag. Repeat [the negative tests](../test/concurrency.test.mjs) when changing the schedule or evidence format.
+
+## Foreground ownership during drain
+
+**21 December 2026 · [9.2 lifecycle experiment](plans/stage-9-persistent-coordinator.md#lifecycle-results).** On macOS with Node 26.7.0, closing a Unix listener removed its pathname while a connected peer remained active. A second listener successfully bound that name. Keep an independent reservation through drain. Canonicalize the board first and reject hard-link ambiguity before opening SQLite. Repeat the [simultaneous alias starts and mid-drain contender](../test/lifecycle.test.mjs) when changing the transport or filesystem.
+
+Killing the process during the submission update and after commit produced the same unavailable response. Only the latter stored the ID. An unreachable endpoint cannot authorize takeover or replay. Verify the old process has stopped and compare durable effects before clearing a reservation. The tested grant has a single database effect. [File publication](#interrupted-file-publication) needs separate evidence.
 
 ## Interrupted file publication
 

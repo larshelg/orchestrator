@@ -9,7 +9,7 @@ current_phase: null
 
 # Stage 9 · Persistent Coordinator service
 
-**Completed on disposable boards.** [Two Desktop teams](#phase-99-evidence) delivered verified changes without manual relays. The single-Worker service path passed separate scripted replays. The installed project remains on 6H.
+**Completed on disposable boards.** [Two Desktop teams](#phase-99-evidence) delivered verified changes without manual relays. The single-Worker service path passed separate scripted replays. The [subsequent project upgrade](#project-upgrade-and-recovery) installed the core release only.
 
 ## Objective and scope
 
@@ -412,3 +412,11 @@ At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--d
 **Limits.** The lock file must stay on a stable local filesystem. This is one grant, one attempt, one controlled retry and one simulated prompt. The owner observes the task after its startup pass. It does not restart itself, schedule other work, control Worker turns, send reviewer reminders or repair a checkout. Trust includes the operator, code and local filesystem. A hostile writer, older unguarded allocator, arbitrary direct SQL, lock file replacement, power loss, multiple boards sharing a destination and real Desktop delivery remain outside this result. Never infer absence from silence, elapsed time or an empty queue. Desktop has no demonstrated terminal rejection like the simulator. Hold unresolved sends for review. See [operational ownership](../findings.md#operational-ownership-and-interrupted-assignment).
 
 **Recommendation after 9.4.** Keep direct clients and the compatibility tests. The interruption exposed no need for a bridge or a shared writer. Revisit viewer permissions if a user needs to grant another chat read-only access.
+
+## Project upgrade and recovery
+
+**21 December 2026.** Published main through `0b33f53` and ran all 296 tests successfully. Closed the two old project stdio connections. Saved the project configuration and 6H pin privately. With no open board handles, rehearsed the schema 13 to 15 migration on a SQLite backup before selecting build `541de60a428d`. The [upgrade command](../operator.md#upgrade-an-existing-board) took a second backup and rehearsed again before applying. Project workspace access stayed enabled. The experimental service, cloud gateway and external providers remained off.
+
+Both backups, rehearsals and the upgraded board passed integrity and foreign key checks. All 77 rows across the original 17 tables matched. Seven activity entries matched the latest events. The other four new tables were empty. The live result matched the rehearsal. On private copies the old and new releases returned the same three Coordinator views and one Orchestrator view after checking the snapshot times separately.
+
+Board check confirmed the pin and database both use schema 15. Installed verification passed for 29 tools, offline resources and 12 dedicated Worker tools. A fresh Desktop chat confirmed the loaded and configured builds matched without registration. Reconnect older chats before using them. To roll back, stop writers, preserve newer changes and restore the matching private schema 13 backup, config and build `357ee01efbb1` together. Changing only the pin leaves the board incompatible.

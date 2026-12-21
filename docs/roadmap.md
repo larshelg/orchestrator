@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Stage 6H](reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) is verified in a fresh Desktop chat on build `357ee01efbb1`, schema 13. The live board remains local. Cloud is off pending a dedicated production key and app. OpenCode and Antigravity remain disabled.
+**Installed** · [Core release after Stage 9](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) runs build `541de60a428d`, schema 15. A fresh Desktop chat verified the build. The experimental service remains off. The live board remains local. Cloud is off pending a dedicated production key and app. OpenCode and Antigravity remain disabled.
 
 ## Open stages
 
@@ -17,7 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs. Development only. |
+| [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs and remains experimental. |
 | [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [8.9G corrections](reports/stage-8-9-concurrency.md#phase-g-evidence) integrated locally with 205 passing tests. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). No rollout. |
 | [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |
 | [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |

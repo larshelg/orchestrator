@@ -4,13 +4,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9 complete on disposable boards · Integrated into local main**
+**21 December 2026 · Stage 9 complete · Core release installed**
 
 **Goal and scope.** [9.9 acceptance](reports/stage-9-persistent-coordinator.md#phase-99-evidence) closed the development pilot. Two teams delivered the ms objective through direct MCP. Both Coordinators verified and applied the change without Director relays. One dispatcher resumed after a forced stop. The single-Worker supervisor passed two separate scripted replays.
 
-**Baseline.** Start on local `main`. Stage 9.9 adds the report, test fixtures and documentation on top of `9ffdbca`. All 296 checks passed on build `541de60a428d`, schema 15. The installed project remains on 6H `357ee01efbb1`, schema 13. Cloud is off.
+**Baseline.** Start on local `main`. Stage 9.9 adds the report, test fixtures and documentation on top of `9ffdbca`. All 296 checks passed on build `541de60a428d`, schema 15. The [project upgrade](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) from 6H preserved all 77 records and four reviewer views. A fresh Desktop chat verified the installed build from published revision `0b33f53`. Cloud, external providers and the experimental service remain off.
 
-**Closeout.** Six chats are idle. Both dispatchers stopped, all deliveries were acknowledged and disposable state was removed. No uncertain effects remain. The trial permission is spent. No rollout, migration, publication or new work is authorized.
+**Closeout.** Six chats are idle. Both dispatchers stopped, all deliveries were acknowledged and disposable state was removed. No uncertain effects remain. The trial and release permissions are spent. Older chats may have closed transports. Reconnect before use and check native `get_server_info` in the intended chat.
 
 **Next action.** Review the [Stage 9 results](reports/stage-9-persistent-coordinator.md#phase-99-evidence) before choosing the next objective. The [simplification challenge](future-work/simplification.md) remains an option. Keep operator setup and ambiguous delivery recovery visible in any comparison.
 

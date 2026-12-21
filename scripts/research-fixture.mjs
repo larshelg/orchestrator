@@ -17,8 +17,8 @@ export function fixture(t) {
   const path = join(dir, "board.sqlite");
   const clients = [],
     stores = [];
-  const open = () => {
-    const store = new Store(path, Date.now, "");
+  const open = (root = "") => {
+    const store = new Store(path, Date.now, root);
     stores.push(store);
     return store;
   };
@@ -135,7 +135,7 @@ export async function deliverReserved(
   );
 }
 
-export async function workerClient({ dir, path, clients, worker }) {
+export async function workerClient({ dir, path, clients, worker, root }) {
   const client = new Client({ name: "research-pilot", version: "1" });
   clients.push(client);
   await client.connect(
@@ -147,6 +147,7 @@ export async function workerClient({ dir, path, clients, worker }) {
         NODE_ENV: "production",
         COORDINATOR_DB: path,
         CODEX_THREAD_ID: worker,
+        ...(root ? { COORDINATOR_WORKSPACE_ROOT: root } : {}),
         SKYBRIDGE_TELEMETRY_DISABLED: "1",
       },
     }),

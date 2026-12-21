@@ -647,3 +647,27 @@ test("failure to record the review decision rolls back the retry reservation", a
   assert.deepEqual(f.decisions(), []);
   assert.deepEqual(f.calls, []);
 });
+
+test("the catalog channel rejects implementation requests without creating work", async (t) => {
+  const { db, reviewer } = setup(t);
+  const ask = channel(db, reviewer, randomUUID());
+  const implementation = {
+    version: 1,
+    op: "submit",
+    kind: "implementation",
+    id: randomUUID(),
+    objective: "Support canonical whole hours.",
+    repository: "duration",
+    base: "a".repeat(40),
+    paths: ["duration.mjs"],
+    check: ["node", "--test", "duration.test.mjs"],
+    application: "source",
+  };
+  assert.deepEqual(await ask(implementation), denied);
+  assert.deepEqual(
+    await ask({ ...implementation, check: ["claim_task"] }),
+    denied,
+  );
+  for (const table of ["pilot_requests", "tasks", "attempts"])
+    assert.equal(db.all(`SELECT * FROM ${table}`).length, 0);
+});

@@ -24,7 +24,7 @@ const denied = { state: "unavailable" },
 const read = (root, file = "duration.mjs") =>
   readFileSync(join(root, file), "utf8");
 
-function setup(t) {
+function setup(t, pair, shared) {
   // Failure-path teardown only. The passing replay uses product retirement.
   const boards = [];
   t.after(() => {
@@ -36,7 +36,7 @@ function setup(t) {
         rmSync(location, { recursive: true, force: true });
   });
   const f = fixture(t);
-  const { root, scope, objective } = hours(f.dir);
+  const { root, scope, objective } = shared ?? hours(f.dir, pair);
   const db = f.open(root);
   db.register(f.reviewer, undefined, "Coordinator");
   const key = randomUUID(),
@@ -70,6 +70,7 @@ function setup(t) {
     db,
     root,
     scope,
+    objective,
     id,
     submit,
     status,
@@ -147,8 +148,8 @@ function assign(f) {
   return ref;
 }
 
-async function candidate(t, broken = false) {
-  const f = setup(t);
+async function candidate(t, broken = false, pair = false, shared) {
+  const f = setup(t, pair, shared);
   const { db, reviewer, worker, clients, path, root, scope } = f;
   const lead = await connect(clients, path, reviewer, root);
   const { session } = await lead("register_session");
@@ -205,6 +206,7 @@ async function candidate(t, broken = false) {
     );
   if (broken) solution = solution.replace("3600", "360");
   writeFileSync(join(dir, "duration.mjs"), solution);
+  if (pair) writeFileSync(join(dir, "notes.txt"), "new\n");
   if (!broken)
     assert.match(
       execFileSync(process.execPath, scope.check.slice(1), {
@@ -237,6 +239,7 @@ async function candidate(t, broken = false) {
   });
   assert.deepEqual(inspected.changes, [
     { path: "duration.mjs", content: solution },
+    ...(pair ? [{ path: "notes.txt", content: "new\n" }] : []),
   ]);
   const integration = await lead("prepare_integration", {
     attemptIds: [attemptId],
@@ -525,6 +528,12 @@ for (const fault of [
       assert.equal(read(root), f.solution);
       assert.equal(db.one("SELECT permit FROM implementation_grant").permit, 0);
     }
+    if (fault === "before" || fault === "after") {
+      const recovered = f.command("recovery");
+      assert.equal(recovered.state, fault === "after" ? "applied" : "unknown");
+      assert.equal(recovered.destinationHeld, true);
+      assert.equal(recovered.files[0].match, "reviewed");
+    }
     if (fault === "after") {
       assert.equal(ask().state, "applied");
       assert.equal(
@@ -603,4 +612,101 @@ test("portable Worker discovery uses list-tools and leaves the attempt unclaimed
       .started_at,
     null,
   );
+});
+
+test("9.7 a killed two-file publisher leaves a reviewer hold across boards", async (t) => {
+  const f = await candidate(t, false, true);
+  const other = await candidate(t, false, true, f);
+  for (const board of [f, other]) {
+    allowApplication(board.db);
+    await board.verify();
+    await board.review();
+  }
+  const child = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import fs from "node:fs";
+    import {syncBuiltinESMExports} from "node:module";
+    import {join} from "node:path";
+    import {ImplementationBoard} from "./scripts/implementation-review.mjs";
+    const {COORDINATOR_DB:path,COORDINATOR_WORKSPACE_ROOT:root,CODEX_THREAD_ID:reviewer}=process.env;
+    const board=new ImplementationBoard(path,root,reviewer);
+    const write=fs.writeFileSync;
+    fs.writeFileSync=(file,...args)=>{
+      const result=write(file,...args);
+      if(file===join(root,"duration.mjs")) process.kill(process.pid,"SIGKILL");
+      return result;
+    };
+    syncBuiltinESMExports();
+    board.publish(process.argv[1], Number(process.argv[2]), process.argv[3]);
+  `,
+      f.id,
+      String(f.integrationId),
+      f.hash,
+    ],
+    { env: f.env, encoding: "utf8" },
+  );
+  assert.equal(child.signal, "SIGKILL", child.stderr);
+  const status = f.command("recovery");
+  assert.equal(status.state, "mixed");
+  assert.equal(status.destinationHeld, true);
+  assert.deepEqual(f.command("pending"), { recovery: status });
+  assert.equal(status.reviewer, f.reviewer);
+  assert.equal(status.receipt, null);
+  assert.equal(status.digest, f.hash);
+  assert.match(status.action, /Do not replay/);
+  assert.deepEqual(
+    status.files.map((file) => file.match),
+    ["reviewed", "baseline"],
+  );
+  assert.equal(status.files[0].observed, digest(f.solution));
+  assert.equal(status.files[1].observed, digest("old\n"));
+  assert.equal(status.files[1].expected, digest("new\n"));
+  assert.deepEqual(f.ask(), attention);
+  assert.throws(f.publish, /inspection/);
+  assert.deepEqual(f.command("recovery"), status);
+  assert.throws(() => f.board(other.reviewer).recovery());
+  // Remove the content mismatch as a reason to refuse the second publisher.
+  writeFileSync(join(f.root, "duration.mjs"), f.original);
+  assert.equal(f.command("recovery").state, "unknown");
+  assert.match(other.command("recovery").action, /destination hold/);
+  assert.throws(other.publish, /EEXIST/);
+  for (const board of [f, other]) {
+    assert.equal(
+      board.db.all("SELECT * FROM events WHERE kind='applied'").length,
+      0,
+    );
+    assert.equal(
+      board.db.one("SELECT applied FROM integrations").applied,
+      null,
+    );
+  }
+  assert.equal(read(f.root), f.original);
+  assert.equal(read(f.root, "notes.txt"), "old\n");
+});
+
+test("9.7 a complete two-file receipt must still match both files", async (t) => {
+  const f = await candidate(t, false, true);
+  allowApplication(f.db);
+  await f.verify();
+  await f.review();
+  f.publish();
+  const status = f.command("recovery");
+  assert.equal(status.state, "applied");
+  assert.equal(status.destinationHeld, false);
+  assert.deepEqual(
+    status.files.map((file) => file.match),
+    ["reviewed", "reviewed"],
+  );
+  assert.equal(f.ask().evidence.receipt, status.receipt);
+  writeFileSync(join(f.root, "notes.txt"), "unrelated");
+  assert.deepEqual(f.ask(), attention);
+  const changed = f.command("recovery");
+  assert.equal(changed.state, "mixed");
+  assert.equal(changed.files[1].match, "other");
+  assert.throws(f.publish, /inspection/);
+  assert.equal(read(f.root, "notes.txt"), "unrelated");
 });

@@ -4,12 +4,12 @@ title: Persistent Coordinator service
 status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.7"
+current_phase: "9.8"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.6 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) and [Worker management](#phase-96-evidence) passed on disposable boards. The next proposal is 9.7. Phases 9.7–9.9 remain unstarted. No service is installed.
+**9.0 through 9.6 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) and [Worker management](#phase-96-evidence) passed on disposable boards. [9.7 recovery](#phase-97-evidence) passed in a separate worktree. The next proposal is 9.8. Phases 9.8 and 9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -72,6 +72,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run 9.5 on top of local 9.4 in the same isolated worktree. | Use one submitted request and one reviewer selection. Compare a post-commit wake with a missed signal. Keep uncertain sends on hold even after timeouts. Reuse the existing assignment and reminder receipts. | User requested 9.5 and approved two disposable local Codex threads with scripted loopback responses. No live board or installation. |
 | 2026-12-21 | Run 9.6 in the same isolated worktree. | Bind the 9.5 assignment to one trusted local runner. Exercise copied credentials, transfer, lease loss, checkpoint retention and spending with synthetic calls. | User requested 9.6 only. No new chats, paid calls or live changes. |
 | 2026-12-21 | Integrate 9.4–9.6 together. | Fast-forward local `main` from `05941cc` to `a99c73d`. The controller remains experimental. | User approved local commit and integration. No publication, activation or 9.7 work. |
+| 2026-12-21 | Run 9.7 on `codex/stage-9-7` from `7ac1eff`. | Reconstruct reviewer guidance from existing receipts. Kill a disposable publisher between file writes, compare both hashes and check a second board targeting the same checkout. No automatic repair. | User approved the next phase. No rollout or live data. |
 
 ## Development checklist
 
@@ -126,8 +127,8 @@ Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-w
 
 ### 9.7 · Monitoring and recovery
 
-- [ ] Route interrupted work to the responsible reviewer with the last durable receipt and next safe action. Distinguish unknown outcomes from confirmed failures.
-- [ ] Interrupt multi-file application, compare source hashes and receipts after restart and withhold automatic replay on mixed or uncertain results. Reject competing publication to the same destination.
+- [x] Route interrupted work to the responsible reviewer with the last durable receipt and next safe action. Distinguish unknown outcomes from confirmed failures. [Results](#phase-97-evidence)
+- [x] Interrupt multi-file application, compare source hashes and receipts after restart and withhold automatic replay on mixed or uncertain results. Reject competing publication to the same destination. [Results](#phase-97-evidence)
 
 ### 9.8 · Operations
 
@@ -316,6 +317,25 @@ A separate read confirmed one generation of the assignment marked `received`, on
 
 **Integration check · 21 December 2026.** On local `main` at `a99c73d`, `pnpm check` passed all 291 tests with none skipped on build `541de60a428d`. Biome reported a broken link to a removed Stage 6H fixture in the ignored pnpm store. Lint and formatting passed separately on all five changed JavaScript files. Documentation validation resolved 1,426 links and parsed 36 diagrams.
 
+### Phase 9.7 evidence
+
+**21 December 2026 · Monitoring and recovery.** On one disposable request the [reviewer adapter](../../scripts/implementation-review.mjs) returns a [recovery view](../../scripts/implementation-recovery.mjs) when the assigned reviewer polls `pending` after allocation. The reviewer can also call `recovery` directly, including after revocation. The original board, workspace and reviewer must match. The requester still receives only its scoped status. Reading the view leaves messages and reservations untouched. No extra Desktop notification or background process is involved.
+
+| Interruption or control | What a fresh reviewer connection saw |
+| --- | --- |
+| Assignment reserved without confirmation | Unknown outcome, send generation and instruction to inspect history and claim evidence before any resend |
+| Confirmed failure on the same attempt | Failed report and message ID, then the recorded escalation. Repeated reads left a single inbox delivery. |
+| Writer stopped after revocation, expiry or lost provider reply | Preserved checkpoint digest, stop time and unanswered reservation. Keep the charge and inspect provider usage. |
+| Killed between two writes | First file matched the approved content, second matched its baseline. No application receipt. The reviewer saw a mixed result and the requester saw `needs_attention`. |
+| Killed on either side of SQLite commit | Identical reviewed bytes. The pre-commit outcome was unknown. The post-commit receipt confirmed application and the remaining checkout hold still required inspection. |
+| Successful two-file application followed by an unrelated edit | Both reviewed hashes and the receipt first agreed. Changing the second file invalidated the result. No replay overwrote that edit. |
+
+**Competing publishers.** Two independent boards verified candidates for the same temporary Git checkout. The first publisher created an exclusive hold in the checkout's Git directory and committed intent before application. A child process executed the real write and received `SIGKILL` immediately after the first file. The test restored that file to its baseline on the disposable copy to remove the content mismatch as a reason for rejection. The second board still could not publish. Both application event counts remained zero.
+
+**Limits and decision.** Keep uncertain outcomes on hold. Only an uninterrupted successful publisher removes its own marker. A crash can leave the marker even after commit. Check the owner, all writers, both boards, verification, destination hashes and application receipt before deciding on manual recovery. No automatic unlock, repair or replay. This assumes cooperative pilot publishers and a stable local Git checkout. The exercise covers one or two existing UTF-8 files, process death and a competing board. It provides no power-loss guarantee or protection against unrelated programs editing the checkout.
+
+**Verification.** On Node 26.7.0 and pnpm 11.25.0, `pnpm check` passed 294 tests with none skipped. Build `541de60a428d` and schema 15 were unchanged. After building, repeat the nine focused checks with `node --test --test-name-pattern '9\.7|9\.6 managed Worker|across (before|after)$' test/implementation.test.mjs test/supervisor.test.mjs`. They passed separately in 21.64 seconds. See the [publication cases](../../test/implementation.test.mjs) and [reviewer cases](../../test/supervisor.test.mjs).
+
 ## Outcome and lessons
 
 **Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
@@ -328,4 +348,4 @@ At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--d
 
 **Recommendation after 9.4.** Keep direct clients and the compatibility tests. The interruption exposed no need for a bridge or a shared writer. Revisit viewer permissions if a user needs to grant another chat read-only access.
 
-**Later decisions, no authorization implied.** Keep 9.7 for reviewer escalation and partial publication. Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.
+**Later decisions, no authorization implied.** Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.

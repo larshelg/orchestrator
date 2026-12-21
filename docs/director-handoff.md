@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.6 integrated into local main · 9.7 proposed**
+**21 December 2026 · Stage 9.7 verified locally · 9.8 proposed**
 
-**Scope.** The [9.6 controller](plans/stage-9-persistent-coordinator.md#phase-96-evidence) binds one synthetic writer to a [9.5 assignment](plans/stage-9-persistent-coordinator.md#phase-95-evidence). The protected writes rejected stale leases. After revocation, the monitor stopped the direct child and the reviewer could inspect the saved checkpoint. A stopped writer can still have an unanswered provider reservation. Keep it charged until reconciled.
+**Scope.** The [9.7 trial](plans/stage-9-persistent-coordinator.md#phase-97-evidence) reconstructed next actions for the assigned reviewer from durable evidence. A real process kill left a partially applied two-file change. The pilot held the destination against a second board. A remaining hold requires owner inspection even after a successful commit.
 
-**Checkout.** Local `main` advanced from `05941cc` to `a99c73d` by fast-forward. The commit includes phases 9.4–9.6 and the [Worker controller](../scripts/implementation-worker.mjs). The sibling `../coordinator-stage-9-4` remains on `codex/stage-9-4`. No push or release activation. The recorded installed pin remains `357ee01efbb1` (schema 13).
+**Checkout.** Stage 9.7 is committed locally on `codex/stage-9-7` in `../coordinator-stage-9-7`, based on `7ac1eff`. The commit includes the [recovery module](../scripts/implementation-recovery.mjs), tests and documentation. Integration into main and publication are pending.
 
-**Verification.** Node 26.7.0 and pnpm 11.25.0. All 291 tests passed on development build `541de60a428d`, schema 15. After building, repeat with `node --test test/supervisor.test.mjs test/research-claims.test.mjs test/provider.test.mjs` (47 passed separately). The 9.6 trials used scripted providers and disposable boards. Test children stopped and fixtures were cleaned up. No production access, new chats, paid calls or installation. The local controller does not establish fencing for ordinary Desktop chats.
+**Verification.** All 294 tests passed in `pnpm check`. The [nine targeted checks](plans/stage-9-persistent-coordinator.md#phase-97-evidence) passed separately. Development build `541de60a428d` uses schema 15. The recorded installed pin remains `357ee01efbb1`, schema 13. Test processes stopped and fixtures were removed. No live board, new chats, provider calls, release activation or push.
 
-**Next action.** Check `git status -sb` and `git merge-base --is-ancestor a99c73d HEAD` on main. [9.7](plans/stage-9-persistent-coordinator.md#97--monitoring-and-recovery) remains a proposal. Start with what the reviewer should see when the writer stopped but a provider response is missing.
+**Next action.** Review `git diff 7ac1eff..HEAD` before integration. [9.8 operations](plans/stage-9-persistent-coordinator.md#98--operations) remains a proposal. Keep any backup, migration and rollback trials on disposable copies.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on main. Confirm a99c73d is present and read the 9.6 evidence. Brief me on the smallest useful 9.7 recovery test. Keep the briefing read-only.
+> Act as Director using $coordinator-director in the coordinator-stage-9-7 worktree. Read the 9.7 evidence and review the committed changes against 7ac1eff. Brief me on the smallest useful 9.8 rehearsal. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

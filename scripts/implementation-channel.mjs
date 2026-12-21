@@ -16,7 +16,7 @@ import {
 const scope = z.strictObject({
   repository: z.string().regex(/^[a-z][a-z0-9-]{0,63}$/),
   base: z.string().regex(/^[a-f0-9]{40}$/),
-  paths: z.tuple([z.string().max(400)]),
+  paths: z.array(z.string().max(400)).min(1).max(2),
   check: z.tuple([
     z.literal("node"),
     z.literal("--test"),
@@ -203,18 +203,19 @@ export function reviewed(db, row, integrationId, hash, policy, item) {
     }),
   );
   requireScope(proof.commandDigest === command);
-  const [change] = z
-    .tuple([
-      z.strictObject({
-        path: z.literal(policy.paths[0]),
-        content: z.string(),
-      }),
-    ])
+  const changes = z
+    .array(z.strictObject({ path: z.string(), content: z.string() }))
     .parse(JSON.parse(item.patch));
-  return { candidate, proof, change };
+  requireScope(
+    changes.length === policy.paths.length &&
+      policy.paths.every((path) =>
+        changes.some((change) => change.path === path),
+      ),
+  );
+  return { candidate, proof, changes };
 }
 
-function project(db, row) {
+export function project(db, row) {
   const policy = current(db, row);
   if (!row.task && !row.attempt)
     return row.allocating ? attention : { state: "submitted" };
@@ -249,7 +250,7 @@ function project(db, row) {
     return attention;
   }
   const { publishing: id, approved_digest: hash } = row;
-  const { candidate, proof, change } = reviewed(
+  const { candidate, proof, changes } = reviewed(
     db,
     row,
     id,
@@ -268,8 +269,15 @@ function project(db, row) {
       ),
   );
   requireScope(
-    readOwned(row.root, change.path, policy.paths) === change.content,
+    changes.every(
+      (change) =>
+        readOwned(row.root, change.path, policy.paths) === change.content,
+    ),
   );
+  const files = changes.map(({ path, content }) => ({
+    path,
+    sha256: digest(content),
+  }));
   return {
     state: "applied",
     evidence: {
@@ -280,7 +288,7 @@ function project(db, row) {
       check: policy.check,
       result: proof.result,
       receipt: row.receipt,
-      file: { path: change.path, sha256: digest(change.content) },
+      ...(files.length === 1 ? { file: files[0] } : { files }),
     },
   };
 }

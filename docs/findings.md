@@ -51,6 +51,8 @@ Git can create a checkout before the assignment transaction commits. A hard kill
 
 ## Interrupted file publication
 
+**21 December 2026 · [9.7 two-file recovery](plans/stage-9-persistent-coordinator.md#phase-97-evidence).** A killed publisher left one reviewed file and one baseline file. A second board targeting the same checkout could not see the first board’s SQLite intent. A checkout hold kept that second board from publishing even after the test restored the baseline. Inspect each destination hash alongside the application receipt. A leftover hold can also follow a successful commit. Verify the writer has stopped and reconcile the owning board before deciding whether to clear it.
+
 **21 December 2026 · [8.9 crash rehearsal](reports/stage-8-9-concurrency.md#phase-e-evidence).** A killed writer left the reviewed file on disk while the board showed no application. The restart rejected a second apply. A caught error can run the undo handler, a killed process cannot. Stop and reconcile the writer, application event, current verification, baseline and every destination hash before any retry. Preserve unrelated edits and require an owner decision for discrepancies. The rehearsal restored a known disposable file and verified again. It grants no authority to overwrite a real destination.
 
 Repeat [hard termination](../scripts/concurrency/recovery.mjs) and [caught rollback](../test/workspaces.test.mjs) when changing publication, process ownership or filesystem. A one-file kill cannot establish recovery for a partial multi-file edit or power loss.

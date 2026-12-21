@@ -23,6 +23,7 @@ import { connect } from "../scripts/acp-fixture.mjs";
 import { integrity } from "../scripts/concurrency/fixture.mjs";
 import { hours } from "../scripts/hours-fixture.mjs";
 import { grant, request, revoke } from "../scripts/implementation-channel.mjs";
+import { recovery } from "../scripts/implementation-recovery.mjs";
 import { ImplementationBoard } from "../scripts/implementation-review.mjs";
 import {
   installWorkers,
@@ -929,6 +930,16 @@ for (const scenario of ["handover", "revoked", "expired", "lost response"]) {
             assert.equal((await finished).signal, "SIGKILL");
           }
           const status = f.open(f.root).one("SELECT * FROM pilot_worker");
+          if (scenario !== "handover") {
+            const resumed = recovery(f.open(f.root), reviewer);
+            assert.equal(resumed.state, "unknown");
+            assert.equal(resumed.reviewer, reviewer);
+            assert.equal(resumed.checkpoint.digest, saved.digest);
+            assert.equal(resumed.worker.stopped, status.stopped);
+            assert.equal(resumed.worker.responded, null);
+            assert.match(resumed.action, /Keep the reservation/);
+            assert.equal(resumed.send.state, "received");
+          }
           assert(status.reserved && status.stopped >= status.reserved);
           assert.equal(status.responded !== null, scenario === "handover");
           await assert.rejects(
@@ -977,5 +988,42 @@ test(
       assert.throws(() => runner.handover(), /inspection/);
       assert.equal(db.one("SELECT reserved FROM pilot_worker").reserved, null);
     });
+  },
+);
+
+test(
+  "9.7 reviewer polling distinguishes a lost assignment from a confirmed Worker failure",
+  options,
+  async (t) => {
+    const f = setup(t);
+    await f.start({}, "reserving-after");
+    const { attempt } = f.row();
+    const { db, reviewer, worker } = f;
+    const poll = () => recovery(db, reviewer);
+    const lost = poll();
+    assert.equal(lost.state, "unknown");
+    assert.equal(lost.send.state, "sending");
+    assert.match(lost.action, /Do not resend/);
+    assert.throws(() => recovery(db, worker), /role/);
+    db.claim(worker, attempt);
+    const { messageId } = db.finish(
+      worker,
+      attempt,
+      "failed",
+      "Stopped",
+      "No files",
+    );
+    const before = db.inbox(reviewer);
+    const status = poll();
+    assert.equal(status.state, "failed");
+    assert.equal(status.report.id, messageId);
+    assert.match(status.action, /inbox/);
+    assert.deepEqual(poll(), status);
+    assert.deepEqual(db.inbox(reviewer), before);
+    assert.equal(f.count("deliveries"), 1);
+    db.acknowledge(reviewer, messageId, "escalate", "Inspect");
+    assert.equal(poll().report.decision, "escalate");
+    db.workspaces.cleanup(reviewer, { attemptId: attempt }, true);
+    integrity(db);
   },
 );

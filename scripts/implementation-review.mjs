@@ -1,6 +1,7 @@
 // Experiment 12. Trusted Coordinator side, on an already prepared pilot board.
 // All task, workspace, verification and publication rules remain in the Store.
-import { realpathSync } from "node:fs";
+import { publicationHold, recovery } from "./implementation-recovery.mjs";
+import { realpathSync, writeFileSync, unlinkSync } from "node:fs";
 import { z } from "zod";
 import { digest } from "../dist/workspace-files.js";
 import { Store } from "../dist/store.js";
@@ -53,8 +54,15 @@ export class ImplementationBoard extends Store {
     return row;
   }
 
+  recovery() {
+    return recovery(this, this.#reviewer);
+  }
+
   pending() {
     const row = this.#bound();
+    // After allocation, route this reviewer's poll to the durable outcome
+    // instead of presenting the original submission as new work.
+    if (row.allocating || row.attempt) return { recovery: this.recovery() };
     current(this, row);
     return JSON.parse(row.payload);
   }
@@ -205,6 +213,13 @@ export class ImplementationBoard extends Store {
         candidate.applied === null &&
         candidate.retired === null,
     );
+    // Separate boards cannot arbitrate through their own SQLite locks.
+    // An exclusive marker in this checkout survives a killed publisher.
+    const hold = publicationHold(row.root);
+    writeFileSync(hold, JSON.stringify({ id, integrationId, hash }), {
+      flag: "wx",
+      mode: 0o600,
+    });
     // Commit intent *before* touching the source. Even a kill before the first
     // byte leaves a hold. Only status may reconcile a completed publication.
     requireScope(
@@ -223,7 +238,9 @@ export class ImplementationBoard extends Store {
       verification: candidate.verification,
     };
     try {
-      return this.workspaces.apply(row.reviewer, integrationId, hash);
+      const result = this.workspaces.apply(row.reviewer, integrationId, hash);
+      unlinkSync(hold);
+      return result;
     } finally {
       this.#publication = undefined;
     }
@@ -243,13 +260,14 @@ if (import.meta.main) {
   try {
     const [op, id, target, hash] = process.argv.slice(2);
     if (op === "pending") console.log(JSON.stringify(board.pending()));
+    else if (op === "recovery") console.log(JSON.stringify(board.recovery()));
     else if (op === "assign")
       console.log(JSON.stringify(board.assignRequest(id, target)));
     else if (op === "verify")
       console.log(JSON.stringify(await board.check(id, Number(target))));
     else if (op === "apply")
       console.log(JSON.stringify(board.publish(id, Number(target), hash)));
-    else throw Error("Expected pending, assign, verify or apply.");
+    else throw Error("Expected pending, recovery, assign, verify or apply.");
   } finally {
     board.db.close();
   }

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { git } from "../dist/workspace-files.js";
 
-export function hours(dir) {
+export function hours(dir, pair = false) {
   const root = join(dir, "source");
   mkdirSync(root);
   writeFileSync(
@@ -40,6 +40,7 @@ test("whole hours", () => {
 });
 `,
   );
+  if (pair) writeFileSync(join(root, "notes.txt"), "old\n");
   git(root, "init", "-q", "--object-format=sha1");
   git(root, "add", ".");
   git(
@@ -61,7 +62,7 @@ test("whole hours", () => {
     scope: {
       repository: "duration",
       base: git(root, "rev-parse", "HEAD").trim(),
-      paths: ["duration.mjs"],
+      paths: pair ? ["duration.mjs", "notes.txt"] : ["duration.mjs"],
       check: ["node", "--test", "duration.test.mjs"],
       application: "source",
     },

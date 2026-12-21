@@ -283,7 +283,7 @@ function project(db, row) {
   };
 }
 
-function handle(db, key, input) {
+export function handle(db, key, input) {
   const parsed = message.safeParse(input);
   if (!parsed.success) return denied;
   const msg = parsed.data;

@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Core release after Stage 9](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) runs build `541de60a428d`, schema 15. A fresh Desktop chat verified the build. The experimental service remains off. The live board remains local. Cloud is off pending a dedicated production key and app. OpenCode and Antigravity remain disabled.
+**Installed** · [Stage 10.5](reports/stage-10-5-reminders.md#project-rollout) runs build `ecfcc6074552`, schema 16. A fresh Desktop chat verified the pin. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
 
 ## Open stages
 
@@ -17,8 +17,8 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Development only. |
-| [10 · Simplification through self-use](reports/stage-10-simplification.md) | [Schema 16 candidate](reports/stage-10-simplification.md#candidate-acceptance) delivered all research assignments with zero manual relays. Read-only attempts cannot acquire workspaces. Two extra reviewer turns. Development only. |
+| [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Installed. |
+| [10 · Simplification through self-use](reports/stage-10-simplification.md) | [Schema 16 candidate](reports/stage-10-simplification.md#candidate-acceptance) delivered all research assignments with zero manual relays. Read-only attempts cannot acquire workspaces. Two extra reviewer turns led to 10.5. Shipped with 10.5. |
 | [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs and remains experimental. |
 | [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [8.9G corrections](reports/stage-8-9-concurrency.md#phase-g-evidence) integrated locally with 205 passing tests. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). No rollout. |
 | [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |

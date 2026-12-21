@@ -45,7 +45,7 @@ Read the returned `action` alongside the code. Recheck state before repeating an
 
 ### Upgrade an existing board
 
-Stage 8.7 introduces schema 15. The new server initializes an empty database and refuses to migrate an existing board on startup. Selecting a build and upgrading data are separate operations. Use the project command below before invoking any older CLI, which may still migrate data on open.
+The installed release uses schema 16. The new server initializes an empty database and refuses to migrate an existing board on startup. Selecting a build and upgrading data are separate operations. Use the project command below before invoking any older CLI, which may still migrate data on open.
 
 1. From the checkout that owns the intended board, run `pnpm run board check`. The command reads SQLite metadata and the verified pinned CLI header. It needs no chat ID and creates no board. Confirm the reported absolute path, any `COORDINATOR_DB` override, the source schema and the pin. A missing file has a null schema. A mismatch or unknown release requires investigation before ordinary use.
 2. For an authorized upgrade, stop dispatchers, runners, gateways and other writers, including old Desktop connections. Save the project config and build ID. Run `pnpm check` and record the candidate ID from `dist/build-id.txt`. Keep enough private disk space for multiple complete copies.
@@ -54,7 +54,7 @@ Stage 8.7 introduces schema 15. The new server initializes an empty database and
 5. Run `pnpm run board upgrade "$FROM" "$BUILD"`. This requires the matching pin, makes a fresh SQLite backup including committed WAL frames, migrates a separate copy, then upgrades the source in one transaction. A changed source or pin aborts the operation. Each run creates a private `board-upgrade-*` directory beside the board. Keep the backup secure through recovery checks.
 6. Run `pnpm run board check` again and require `compatible: true`. Run `pnpm run verify`, reconnect the supervising chat and verify its native build and visible state before restarting writers. After an interruption, inspect the schema first. A committed upgrade can outlive a lost response. Preserve backups and resolve any conflicting writes before retrying.
 
-**Recovery** — After the [schema 15 upgrade](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery), 6H cannot reopen the migrated board. Changing the pin alone cannot reverse a schema change. Stop writers, back up the current board and reconcile later writes before restoring a matching database and release together. Keep newer WAL and shared memory files separate from the restored database. See [rollback constraints](findings.md#what-survives-rollback) and the [same-schema 6E recovery procedure](reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery).
+**Recovery** — After the [schema 16 upgrade](reports/stage-10-5-reminders.md#project-rollout), the previous schema 15 release cannot reopen the migrated board. Changing the pin alone cannot reverse a schema change. Stop writers, back up the current board and reconcile later writes before restoring a matching database and release together. Keep newer WAL and shared memory files separate from the restored database. See [rollback constraints](findings.md#what-survives-rollback) and the [same-schema 6E recovery procedure](reports/stage-6e-cloud-workers.md#rollout-rehearsal-and-recovery).
 
 ### Check the Restricted pilot
 
@@ -192,7 +192,7 @@ The [allowlist](../scripts/tools.json) is the union of role catalogs. An earlier
 
 #### Automatic research delivery
 
-**Schema 16 candidate only.** Use a fresh disposable board with an absolute `COORDINATOR_DB`. Keep the installed schema 15 release on its own board. Select the candidate with `COORDINATOR_CANDIDATE=1` for [the portable client](../scripts/call.mjs). Confirm the intended board and matching build in every chat. This mode is for trusted local Codex research and a direct Coordinator. It does not restrict shell access.
+**Requires schema 16.** Use the verified project pin. For rehearsals use a fresh disposable board with the same absolute `COORDINATOR_DB` for every client and the dispatcher. Confirm the intended board and matching build in every chat. This mode is for trusted local Codex research and a direct Coordinator. It does not restrict shell access.
 
 1. Obtain direct permission for the named chats, assignment messages and inbox reminders. Have Workers wait before registering. Register the Coordinator, then start the foreground dispatcher from the checked project with the same board.
 2. Use `assign_task` with `taskId`, `workerId`, `label` and `readOnlyResearch: true`. Omit effort and workspace. The ordinary dispatcher skips these assignments. The research dispatcher skips all ordinary assignments, even when a workspace is missing.
@@ -200,8 +200,10 @@ The [allowlist](../scripts/tools.json) is the union of role catalogs. An earlier
 4. Stop with Ctrl+C after review. The loop lasts up to 15 minutes. Check receipts and the actual thread before restarting. Follow the same [uncertain-send checks](#managed-desktop-delivery) as for managed delivery. Use `--research` immediately after the command for research receipts and a separately authorized, confirmed-absent retry. Changing scope requires closing the attempt and explicitly assigning a new one.
 
 ```sh
-node dist/cli.mjs dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
-node dist/cli.mjs desktop-receipts --research "$COORDINATOR_ID"
+# Run from the project root. Use the build confirmed by pnpm run board check.
+CLI=.coordinator/releases/ecfcc6074552/cli.mjs
+COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
+COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" desktop-receipts --research "$COORDINATOR_ID"
 ```
 
 #### Background reminders on macOS

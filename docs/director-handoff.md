@@ -4,19 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 10.5 verified in development · Stage 9 core installed**
+**21 December 2026 · Stage 10.5 installed and verified**
 
-**Outcome.** The [four-chat repeat](reports/stage-10-5-reminders.md#four-chat-repeat) delivered three research assignments with zero manual relays. One reminder covered A and B. The reviewer deliberately stopped before deciding C and resumed on the two-minute retry. No duplicate decisions. The [earlier trial](reports/stage-10-simplification.md#candidate-acceptance) explains why the timing matters.
+**Outcome.** The [four-chat repeat](reports/stage-10-5-reminders.md#four-chat-repeat) delivered three research assignments with zero relays. One reminder covered A and B. C recovered after a two-minute retry. Slow turns can still receive duplicate reminders.
 
-**Baseline.** Check Git status on local `main`. Candidate `ecfcc6074552` passed 306 tests on schema 16. [Installed core](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) remains `541de60a428d`, schema 15. The new timing requires no hooks. Slow turns can still receive duplicate reminders. No activation, migration or publication. Cloud and external providers remain disabled.
+**Release.** [Project rollout](reports/stage-10-5-reminders.md#project-rollout) shipped main through `73be256`. Build `ecfcc6074552`, schema 16, passed 306 tests and fresh native verification. Previous pin `541de60a428d` requires its matching schema 15 backup. Project workspace access remains enabled. No permanent dispatchers, cloud or provider activation.
 
-**Closeout.** All four chats finished their turns. The board settled, the dispatcher stopped and the fixture was removed. Trial chat permissions are spent.
-
-**Next action.** Review the 10.5 diff for commit. A rollout requires separate permission, private backups, rehearsal and verification with the new pin.
+**Next action.** Reconnect older chats before board use. The original Director connection closed during rollout. Verify the loaded ID before continuing. All trial and verification chat authorizations are spent.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the Stage 10.5 report and check current Git and installed release status. Brief me on the deployment decision without starting new chats or migrating data.
+> Act as Director using $coordinator-director. Read the Stage 10.5 rollout and roadmap. Check the installed build and brief me on next steps without starting chats or changing the board.
 
 ## Previous handoff at Stage 8.9G
 

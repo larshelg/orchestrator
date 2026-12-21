@@ -18,7 +18,7 @@ For a **new board** in a trusted project, run `pnpm run connect` to install and 
 
 ### Upgrade an existing board
 
-Run `pnpm run board check` before switching builds. Follow the [backup, rehearsal and recovery procedure](docs/operator.md#upgrade-an-existing-board) before connecting schema 15 to existing data. A code rollback alone cannot reverse a migration.
+Run `pnpm run board check` before switching builds. Follow the [backup, rehearsal and recovery procedure](docs/operator.md#upgrade-an-existing-board) before connecting schema 16 to existing data. A code rollback alone cannot reverse a migration.
 
 ## Run one project
 
@@ -60,7 +60,7 @@ node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"
 #### [Delivery](docs/operator.md#delivery)
 #### [Managed Desktop delivery](docs/operator.md#managed-desktop-delivery)
 
-The schema 16 candidate supports [automatic research delivery](docs/operator.md#automatic-research-delivery) on a disposable board. The Coordinator marks the assignment and an authorized operator starts the existing dispatcher in research mode. The installed schema 15 release still needs manual research assignments.
+The [schema 16 release](docs/reports/stage-10-5-reminders.md#project-rollout) supports [automatic research delivery](docs/operator.md#automatic-research-delivery). The Coordinator marks each assignment and an authorized operator starts the foreground dispatcher for named local Workers.
 
 #### [Desktop tool discovery](docs/operator.md#desktop-tool-discovery)
 #### [Background reminders on macOS](docs/operator.md#background-reminders-on-macos)

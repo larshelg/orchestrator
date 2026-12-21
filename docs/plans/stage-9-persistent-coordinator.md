@@ -1,15 +1,15 @@
 ---
 id: "9"
 title: Persistent Coordinator service
-status: in_progress
+status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.3"
+current_phase: "9.4"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. The revised [9.3 experiment](#93--operational-ownership-with-direct-sqlite) is authorized on a dedicated branch. Phases 9.4–9.9 remain proposals. No service is installed.
+**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. The [revised 9.3 experiment](#phase-93-evidence) passed locally on `codex/stage-9-3`. Status and phase identify the next proposal. Phases 9.4–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -66,6 +66,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Limit 9.2 to one foreground owner on disposable boards. | Reuse the 9.1 channel and direct SQLite. Add only the reservation needed through drain. Defer database ownership and any writer decision. | User authorized 9.2 and local branch commits. Director selected the [small experiment](#phase-92-evidence). |
 | 2026-12-21 | Integrate 9.2 and publish the consolidated branch. | Fast-forward `main` to `3f3f95e`. Keep the foreground adapter experimental and the original 9.3 checklist open for discussion. | User authorized integration, verification and push. |
 | 2026-12-21 | Reconsider database ownership after independent review of 9.2. | Replace the original 9.3 tests below with one authorized operational supervisor, direct MCP clients and recovery on disposable boards. Defer writer comparisons and legacy writer exclusion. A reproducible counterexample is a valid result. | User authorized revised 9.3 research, implementation, isolated checks and local commits from `a8f7e8e` only. |
+| 2026-12-21 | Keep direct SQLite and restrict the two operations that proved unsafe on a disposable board. | A lock alone left a manual allocation path and an independent dispatcher. Guard provisioning and reservation. Keep reviewer judgment, ordinary MCP clients and production schema unchanged. | Director experiment within revised 9.3. Product adoption and later phases remain user decisions. |
 
 ## Development checklist
 
@@ -91,10 +92,10 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 ### 9.3 · Operational ownership with direct SQLite
 
-- [ ] Prove one authorized supervisor can execute a reviewer-selected assignment on a disposable board. Deny missing, wrong or revoked scope and competing processes, including path aliases.
-- [ ] Keep independent stdio MCP clients reading and writing directly. Check the Worker claim, report, role denial and reviewer decision during supervision.
-- [ ] Kill and restart real processes around allocation, reservation, simulated delivery and confirmation. Recover the committed IDs. Reconcile each interruption before any retry, holding ambiguous effects for review.
-- [ ] Count assignments, checkouts, reservations, transport calls, simulated effects and receipts independently. Check integrity, cleanup, operator cost and which later work is still justified.
+- [x] Prove one authorized supervisor can execute a reviewer-selected assignment on a disposable board. Deny missing, wrong or revoked scope and competing processes, including path aliases. [Results](#supervisor-results)
+- [x] Keep independent stdio MCP clients reading and writing directly. Check the Worker claim, report, role denial and reviewer decision during supervision. [Results](#supervisor-results)
+- [x] Kill and restart real processes around allocation, reservation, simulated delivery and confirmation. Recover the committed IDs. Reconcile each interruption before any retry, holding ambiguous effects for review. [Results](#supervisor-results)
+- [x] Count assignments, checkouts, reservations, transport calls, simulated effects and receipts independently. Check integrity, cleanup, operator cost and which later work is still justified. [Results](#supervisor-results)
 
 #### Original proposal · Database ownership
 
@@ -228,8 +229,37 @@ Three local pairs used fresh [hours repositories](../../scripts/hours-fixture.mj
 
 Use the [managed allocator](../../scripts/implementation-review.mjs), [assignment reservation](../../src/desktop-delivery.ts) and [simulated transport](../../scripts/research-reconcile.mjs). Script the reviewer, Worker and operator. No Desktop, provider, live board, installation or real send. Count calls even when the receiver would deduplicate. Fail the hypothesis on overlapping owners, unauthorized work, broken ordinary MCP actions, lost committed work, blind retries or duplicates. Compare the recovery actions with 9.2 before recommending more infrastructure. Leave publication, general scheduling and compatibility work to later decisions.
 
+#### Supervisor results
+
+**Local code `4a7483e` on `codex/stage-9-3`.** The [supervisor](../../scripts/implementation-supervisor.mjs) runs one approved assignment and one simulated assignment delivery. It reads the grant and committed work at startup, then observes task changes until stopped. It works independently of the 9.2 socket. An operator launches each process explicitly. The [ten tests](../../test/supervisor.test.mjs) use real Node processes, signals, Git worktrees, direct SQLite connections and stdio MCP. The operator supplies a new key after reviewer selection. The child receives no requester key, task or attempt ID. A retry additionally needs the operator's exact ticket. No live chat, provider, service installation or production connection.
+
+| Process case | Observable result |
+| --- | --- |
+| Two authorized starts, canonical name and symlink | One process reached `queued`, the other reported `Busy`. A third start during the Worker turn also failed. Hard links, missing key, requester key, mismatched reviewer or root and revoked grants produced no work. Revoking after the assignment commit prevented dispatch on restart. |
+| Direct clients during supervision | The reviewer read the assignment. The dedicated Worker registered, was denied a board read, claimed, edited and sealed the hours change. Replaying completion returned the same receipt. The reviewer inspected the bytes, verified the integration separately and accepted it. One acknowledged inbox delivery. The owner observed assigned, running, review and done. Restart retained done and the requester saw `awaiting_authorization`. No application authority or publication. |
+| Kill just before assignment commit | SQLite rolled back the task, attempt and workspace. Git still listed a clean second worktree. The durable intent held a restart at `inspect_checkout`. Requester saw `needs_attention`. The manual adapter refused a second checkout. After confirming exit the test inspected and removed that exact orphan. No automatic repair. |
+| Kill just after assignment commit or just before send reservation commit | One bound task, attempt and Worker checkout, zero send rows, zero calls. Restart delivered once using the same IDs. A further kill after confirmation and restart preserved generation one. |
+| Kill just after reservation commit | Board said `sending`, with zero calls or effects. Unknown outcome stayed held even with a supplied ticket. After the simulator permanently closed the original ticket, absent or mismatched approval and an active send guard still blocked retry. The test aged the receipt by 61 seconds. Two approved restarts raced. One won, one generation-two call succeeded and the closed original could not arrive late. Replaying the approval caused no further call. |
+| Kill after receiver acceptance before the board update | The same `sending` state, this time with one call and one accepted ticket. Restart inspected that ticket and settled `queued` without a second call. In a separate run the Worker claimed via direct MCP while the owner was down. Restart retained `received` and running even with a retry ticket. |
+| Separate dispatcher after assignment commit | With the new trigger, an ordinary [direct dispatcher](../../src/desktop-delivery.ts) could not reserve the supervised send. Its simulated callback ran zero times. The new owner recovered and dispatched once. |
+
+**Failures and corrections.** The first run passed three of seven. An immediate SIGTERM after the first status could precede handler installation. Install both handlers before printing. The test also mistook the independent integration checkout for another Worker checkout. Count the source, Worker and candidate separately. The rerun passed seven of seven. Moving the two pilot fields into fixture creation briefly duplicated the column declaration. Removing the old setup statement restored the control. Further controls exposed two bypasses.
+
+- The requester initially showed `submitted` after a killed allocation. The 9.1 manual adapter ignored the supervisor's hold and created another checkout. The [request projection](../../scripts/implementation-channel.mjs) now reports the hold. The [allocator](../../scripts/implementation-review.mjs) checks the grant and commits intent before provisioning. The regression fails without those changes.
+- The owner lock excluded competing supervisors but the existing dispatcher could still reserve the send while the owner was dead. A disposable SQLite trigger now requires a function installed on the lock holder's connection for send insertion. An ordinary connection lacks that function. Claim updates still succeed. This is a workflow check for cooperating clients under one trusted account.
+
+**Cost and benefit.** The direct 9.1 path already deduplicated committed work. It required a separate allocator invocation, dispatcher and operator inspection after reply loss. Here the operator still prepares the board, hours repository, identities, submission and reviewer choice. It adds one explicit supervisor grant, a private key to retain, a stable empty lock file and one foreground process. Startup combines allocation and dispatch. Restart reads committed work without clearing stale files or reconstructing IDs. The simulator adds a separate transport ledger and append-only call log for testing. Two fields and a trigger live only on the disposable grant fixture. The supervisor is 195 lines, with 49 other script insertions and six deletions, plus 495 test lines. No product, dependency, build or schema version change.
+
+**Reproduce.** From this worktree on Node 26.7.0 and pnpm 11.25.0, use `pnpm install --offline --frozen-lockfile` with a populated store, then `pnpm check` (two passes including the clean code revision, 276 tests per run, build `541de60a428d`, schema 15). Run `node --test test/supervisor.test.mjs` separately. All ten passed again in 18.0 s at `4a7483e`. The alias race through scripted review, restart and cleanup took 3.32 s including setup. The approved retry case took 2.99 s including the forced aging. These are test durations, with no human review timing or throughput claim. To isolate the bypasses use `node --test --test-name-pattern 'precommit allocation|direct dispatcher' test/supervisor.test.mjs`. The tests count calls independently of receiver deduplication, verify integrity and foreign keys, wait for child exits and retire or remove disposable checkouts. Temporary boards, lock files, transport records and failed-run checkouts were removed. Documentation checks resolved 1,444 local references across 77 Markdown files and parsed 36 Mermaid diagrams.
+
 ## Outcome and lessons
 
 **Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
 
 At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--database-ownership) open for review. The user subsequently selected the narrower operational experiment above.
+
+**Recommendation after 9.3.** Keep direct SQLite and the existing MCP processes. In this one-board trial, exclusive operational ownership was sufficient **with** durable intent, guarded reservation and independent evidence. The lock alone was insufficient. Direct access remains valuable when supervision is unavailable. Retain the regression and defer a bridge, shared writer, batching and database redesign. Nothing here measures contention or requires replacing the working intake path.
+
+**Limits.** The lock file must stay on a stable local filesystem. This is one grant, one attempt, one controlled retry and one simulated prompt. The owner observes the task after its startup pass. It does not restart itself, schedule other work, control Worker turns, send reviewer reminders or repair a checkout. Trust includes the operator, code and local filesystem. A hostile writer, older unguarded allocator, arbitrary direct SQL, lock file replacement, power loss, multiple boards sharing a destination and real Desktop delivery remain outside this result. Never infer absence from silence, elapsed time or an empty queue. Desktop has no demonstrated terminal rejection like the simulator. Hold unresolved sends for review. See [operational ownership](../findings.md#operational-ownership-and-interrupted-assignment).
+
+**Later decisions, no authorization implied.** Retain 9.4 as a compatibility check on unchanged direct clients if this path is adopted. A bridge comparison would need a separate reason. Keep 9.5 for discovery of new work, real delivery evidence and reminders, 9.6 for actual Worker control and fencing, and 9.7 for reviewer escalation and partial publication. Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.

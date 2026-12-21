@@ -5,6 +5,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | Situation | Decision |
 | --- | --- |
 | Estimating SQLite contention from team size | [Count idle write transactions and measure lock waits](#sqlite-writes-during-idle-polling) |
+| A supervisor died during assignment or delivery | [Inspect the checkout and the send independently](#operational-ownership-and-interrupted-assignment) |
 | A local listener disappeared during shutdown | [Hold ownership until admitted work finishes](#foreground-ownership-during-drain) |
 | An apply process died before returning | [Compare destination bytes and the application receipt](#interrupted-file-publication) |
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
@@ -41,6 +42,12 @@ Measure idle and active traffic separately before sizing a writer queue. Disting
 **21 December 2026 · [9.2 lifecycle experiment](plans/stage-9-persistent-coordinator.md#lifecycle-results).** On macOS with Node 26.7.0, closing a Unix listener removed its pathname while a connected peer remained active. A second listener successfully bound that name. Keep an independent reservation through drain. Canonicalize the board first and reject hard-link ambiguity before opening SQLite. Repeat the [simultaneous alias starts and mid-drain contender](../test/lifecycle.test.mjs) when changing the transport or filesystem.
 
 Killing the process during the submission update and after commit produced the same unavailable response. Only the latter stored the ID. An unreachable endpoint cannot authorize takeover or replay. Verify the old process has stopped and compare durable effects before clearing a reservation. The tested grant has a single database effect. [File publication](#interrupted-file-publication) needs separate evidence.
+
+## Operational ownership and interrupted assignment
+
+**21 December 2026 · [9.3 process trials](plans/stage-9-persistent-coordinator.md#phase-93-evidence).** In the trusted local fixture a separate SQLite lock serialized supervisors without blocking direct MCP clients. A second dispatcher could still reserve a send through its own connection. Check every entry point that can cause the effect. The pilot guards the reservation itself and leaves the Worker's claim available after an owner crash. Repeat the [alias race and direct dispatcher control](../test/supervisor.test.mjs) if the launcher, database connections or reservation SQL change.
+
+Git can create a checkout before the assignment transaction commits. A hard kill left zero attempts and one worktree. The old manual path could create another. Commit intent before provisioning, hold an unmatched intent and inspect the actual worktrees and stopped writers before any repair. Separately, a durable send in `sending` can mean either side of the transport call. Check the exact generation and claim. The simulated receiver can permanently close a ticket. A missing [Desktop queue entry](#worker-turns-and-director-requests) does not provide that evidence. Reacquiring the lock alone never authorizes a retry.
 
 ## Interrupted file publication
 

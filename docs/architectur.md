@@ -65,7 +65,17 @@ A queue acknowledgement, a claim, a verified candidate and an applied change are
 
 The owner resolves the board's real path, rejects multiple hard links and reserves a private sibling directory before listening. It checks device and inode again for each request. SIGINT or SIGTERM closes admission immediately. The directory remains reserved until connections finish, even after the socket name disappears. A five-second timer closes stalled connections. Synchronous database or filesystem work can still delay shutdown.
 
-After a hard stop the client reports `unavailable` and leaves the reservation alone. A failed connection cannot establish whether a write committed. The [rehearsal](../test/lifecycle.test.mjs) observes process death and reconciles the exact request before removing its own stale files and explicitly starting a new owner. This protects cooperating services in the trusted fixture. Other SQLite clients still have their existing direct access. Excluding older writers is an open design question.
+After a hard stop the client reports `unavailable` and leaves the reservation alone. A failed connection cannot establish whether a write committed. The [rehearsal](../test/lifecycle.test.mjs) observes process death and reconciles the exact request before removing its own stale files and explicitly starting a new owner. This protects cooperating services in the trusted fixture. Other SQLite clients still have their existing direct access. The next experiment separates the right to dispatch an assignment from ordinary board access.
+
+### Operational supervision experiment
+
+[Stage 9.3](plans/stage-9-persistent-coordinator.md#phase-93-evidence) uses one foreground [supervisor](../scripts/implementation-supervisor.mjs) for one approved implementation request. It runs separately from 9.2 intake. The operator binds a fresh private key to the submitted payload, board, repository scope, reviewer and selected Worker. Reviewer and Worker stdio processes still use their own Store connections. No MCP tool changes or product migration.
+
+The supervisor holds a transaction on an empty file beside the canonical board, following the [VM supervisor](../src/verification-vm.ts) pattern. It holds no long transaction on the board. The file stays in place when a process dies. A successor must acquire the lock and inspect the grant, current attempt and receipts again. The [allocator](../scripts/implementation-review.mjs) commits intent before provisioning Git. An intent without a bound attempt blocks another checkout.
+
+On this disposable board only, a trigger requires a function registered on the owner's connection to reserve a send. Existing claims still settle the receipt directly. The [simulated receiver](../scripts/research-reconcile.mjs) can prove acceptance or permanently reject an exact ticket. An unknown outcome stays on hold. Only an explicit matching approval after rejection permits one retry through the [existing reservation checks](../src/desktop-delivery.ts). The process then watches task state until stopped. Restart is explicit.
+
+The [tests](../test/supervisor.test.mjs) assume a private stable directory, one local account and cooperative processes. A process with arbitrary SQLite or filesystem access can bypass these controls. Desktop has no demonstrated equivalent of the simulator's permanent rejection. Ordinary reminder retries, publication and Worker execution remain separate decisions.
 
 ## Trust boundaries
 

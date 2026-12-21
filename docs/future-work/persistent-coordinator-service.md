@@ -4,7 +4,7 @@
 
 **Direction agreed with the user on 21 December 2026.** Keep authorized work recoverable when a chat closes, a Worker crashes, a harness restarts or a new Director takes over. Give a persistent local service responsibility for execution and continuity. Keep planning and judgment with the people and agents who own each decision.
 
-The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. The [development pilot](../reports/development-pilot.md) supplied the first local workflow. Only research consolidation has been completed for Stage 9. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
+The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. The [development pilot](../reports/development-pilot.md) supplied the first local workflow. The [9.3 trial](../plans/stage-9-persistent-coordinator.md#phase-93-evidence) tests operational ownership on the direct path. The bridge and shared writer below remain design alternatives. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
 
 ## What we know today
 
@@ -185,7 +185,7 @@ Recovery and lifecycle supervision are independently useful even on the direct p
 
 ### Possible Stage 9 · Persistent Coordinator service
 
-The [current plan](../plans/stage-9-persistent-coordinator.md#development-checklist) supersedes the original sequence. Consolidation is 9.0. The proposed [Experiment 12](../plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would test the development request path before starting lifecycle work. The original eight service steps now correspond to 9.2–9.9.
+The [current plan](../plans/stage-9-persistent-coordinator.md#development-checklist) supersedes the original sequence. Consolidation is 9.0. The completed [Experiment 12](../plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) tested the development request path before lifecycle work. The user replaced the database ownership phase with a narrower supervision experiment. The original eight service steps now correspond to 9.2–9.9.
 
 An operator might eventually use `coordinator start`, `status`, `stop`, `restart`, `upgrade` and `doctor`. Status should identify the instance, build, schema, database health, queue depth, running Workers by harness, pending reviews, blockers and uncertain deliveries. These commands are illustrative. Use the [current runbook](../operator.md) for today's project.
 

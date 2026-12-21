@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.3 in progress | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [One foreground owner](plans/stage-9-persistent-coordinator.md#phase-92-evidence) drained on disposable boards. Test [restart and reconciliation](plans/stage-9-persistent-coordinator.md#93--operational-ownership-with-direct-sqlite) with direct SQLite and independent MCP clients. |
+| 9.3 verified locally · 9.4 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [One supervisor recovered committed work](plans/stage-9-persistent-coordinator.md#supervisor-results) with direct SQLite and independent MCP clients. Simulated delivery only. No rollout. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

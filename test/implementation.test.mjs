@@ -576,3 +576,31 @@ test("acceptance alone cannot override a failed approved check", async (t) => {
   assert.throws(f.publish, /inspection/);
   assert.equal(read(f.root), f.original);
 });
+
+test("portable Worker discovery uses list-tools and leaves the attempt unclaimed", (t) => {
+  const f = setup(t);
+  const { attemptId } = assign(f);
+  const run = (name) =>
+    spawnSync(process.execPath, ["scripts/call.mjs", "--worker", name], {
+      env: { ...f.env, COORDINATOR_CANDIDATE: "1", CODEX_THREAD_ID: f.worker },
+      encoding: "utf8",
+    });
+  const call = (name) => {
+    const result = run(name);
+    assert.equal(result.status, 0, result.stderr);
+    return JSON.parse(result.stdout);
+  };
+  call("register_session");
+  const wrong = run("list");
+  assert.equal(wrong.status, 1);
+  assert.match(wrong.stdout, /Unavailable on Worker connection/);
+  const names = z.array(z.string()).parse(call("list-tools"));
+  assert(names.includes("claim_task") && names.includes("collect_changes"));
+  assert(!names.includes("review_result"));
+  call("get_server_info");
+  assert.equal(
+    f.db.one("SELECT started_at FROM attempts WHERE id=?", attemptId)
+      .started_at,
+    null,
+  );
+});

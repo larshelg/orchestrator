@@ -9,7 +9,7 @@ current_phase: "9.2"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 integrated locally · 9.1 complete on `codex/stage-9-1`.** [Experiment 12](#phase-91-evidence) passed on a fresh Desktop pair. Status and current phase refer to the next proposed work. Phases 9.2–9.9 remain unstarted. No service is installed by this work.
+**9.0 and 9.1 integrated into `main`.** [Experiment 12](#phase-91-evidence) passed on a fresh Desktop pair. Status and current phase refer to the next proposed work. Phases 9.2–9.9 remain unstarted. No service is installed by this work.
 
 ## Objective and scope
 
@@ -62,6 +62,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Make Experiment 12 the first new milestone. | The [earlier sequence](../future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) began with lifecycle. Insert implementation intake first and shift the eight service phases to 9.2–9.9. | Director proposal for remaining work. |
 | 2026-12-21 | Run 9.1 on `codex/stage-9-1` from local main `b525af5`. | Reuse the pilot and direct Store. Preserve separate requester, reviewer, edit and application authority. Leave 9.2, integration and activation out of scope. | User authorized implementation, isolated verification and local branch commits. |
 | 2026-12-21 | Run a real pair, then a fresh pair after a discovery failure. | Bound each foreground run to one assignment and one reminder on its own disposable board. No paid providers. | Separate direct user approvals for the first live trial and the repeat. |
+| 2026-12-21 | Integrate 9.1 and publish the consolidated branch. | Fast-forward `main` to `118917b` and carry forward the [simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). Keep 9.2 a separate decision. | User authorized consolidation and push. |
 
 ## Development checklist
 

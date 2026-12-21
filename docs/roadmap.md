@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.1 complete locally · 9.2 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Experiment 12](plans/stage-9-persistent-coordinator.md#live-desktop-results) recovered a verified implementation after reconnect on a disposable board. Service lifecycle remains proposed. |
+| 9.1 integrated · 9.2 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Experiment 12](plans/stage-9-persistent-coordinator.md#live-desktop-results) recovered a verified implementation after reconnect on a disposable board. Service lifecycle remains proposed. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -36,6 +36,8 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 | 1 · Direct roles | [Coordinator](../.agents/skills/coordinator-supervise/SKILL.md) and [Worker](../.agents/skills/coordinator-worker/SKILL.md) skills validated. Nine tests passed on build `205230c93b5c`. |
 
 ## Exploring
+
+[Simplification after Stage 9](future-work/simplification.md) would give a fresh Director the same objective and ask which setup steps and components can be removed safely.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience.
 

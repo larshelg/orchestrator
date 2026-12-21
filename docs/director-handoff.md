@@ -4,11 +4,11 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.1 complete on its local branch · 9.2 proposed**
+**21 December 2026 · Stage 9.1 integrated into main · 9.2 proposed**
 
 **Goal and scope.** The user authorized [Experiment 12](plans/stage-9-persistent-coordinator.md#phase-91-evidence), including separate permissions for the initial Desktop pair and a fresh repeat. Prove implementation intake and verified retrieval after the requester disconnects. Stage 9 remains open. No service lifecycle work has started.
 
-**Baseline.** Use the sibling checkout `/Users/larshelg/comfyui/another/coordinator-stage-9-1` on `codex/stage-9-1`. Local main was `b525af5`, including the Stage 9.0 merge `b16bdc9`. Implementation `7c0962b` and the verified discovery test at `f931048` are branch-only. Use the branch tip for this handoff. A different clone or the primary checkout lacks this work. Development build `541de60a428d`, schema 15, remains unchanged. The primary project's recorded pin is `357ee01efbb1`, schema 13. No live board connection was needed.
+**Baseline.** Start from current `main`. It advanced from `b525af5` to the verified 9.1 tip `118917b`, including implementation `7c0962b` and the discovery test at `f931048`. Commit `32392b8` adds the [Director's simplicity guidance](../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). The earlier 9.1 worktree lacks that guidance. Development build `541de60a428d` uses schema 15. The primary project's pin remains `357ee01efbb1`, schema 13. No live board connection was needed.
 
 **Evidence.** [Scripted checks](plans/stage-9-persistent-coordinator.md#scripted-results) passed 259 tests with `pnpm check` and 54 focused checks separately. The [first live Worker](plans/stage-9-persistent-coordinator.md#live-desktop-results) stopped at discovery before claiming. The fresh pair used the exact [portable command](findings.md#worker-turns-and-director-requests), one assignment and one reminder. No manual objective or result relays or Director session. Independent inspection matched the accepted input, applied event and file. Three source tests and 390 oracle cases passed.
 
@@ -16,13 +16,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **In flight.** Both dispatchers exited. Both trial boards, wrappers, repositories and managed worktrees were removed. Four idle Desktop chats remain. The first prompt arrived but had no claim or report. Its grant was revoked and the clean workspace retired. The repeat's assignment and reviewer delivery were settled. No uncertain sends, active writers or fixture cleanup remain.
 
-**Authority.** The approved work ends at 9.1 and local branch commits. No merge, push, PR, paid provider, service activation, release change or production data access. Further trials, messaging and 9.2 require their own authorization. Preserve unrelated edits in the primary checkout.
+**Authority.** The user authorized integrating 9.1, preserving the [future simplification challenge](future-work/simplification.md) and pushing the consolidated work to `main`. This grants no ongoing permission for new trials, chats, providers, activation, live board access or further publication. The user's next request determines whether to execute 9.2.
 
-**Next action.** Confirm `git status -sb`, `git log -3 --oneline` and `git merge-base --is-ancestor f931048 HEAD` in the sibling checkout. If missing, locate the local branch before proceeding. Review the [9.2 proposal](plans/stage-9-persistent-coordinator.md#92--service-lifecycle) with the user. Recommend proving exclusive ownership across path aliases, explicit unavailability, reconnect and drain on one disposable board before choosing any shared writer.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor 32392b8 main`. Read the current skill and [9.2 proposal](plans/stage-9-persistent-coordinator.md#92--service-lifecycle) on `main`. If authorized, create a fresh sibling worktree from that branch. Prove one foreground owner across path aliases, explicit unavailability after interruption, reconnect and clean drain on a disposable board. Keep the writer decision in 9.3.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in /Users/larshelg/comfyui/another/coordinator-stage-9-1 on codex/stage-9-1. Verify f931048 is present and read docs/director-handoff.md and the Stage 9 plan. Review Experiment 12 and brief me on the proposed 9.2 lifecycle checks. Do not implement, launch, merge or touch live data.
+> Act as Director using $coordinator-director. Read the current skill, docs/director-handoff.md and Stage 9 plan from main. Verify that main contains 32392b8. Brief me on the smallest experiment that could prove 9.2 and how it would reduce operator effort. Keep this briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

@@ -17,6 +17,8 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |
+| [11 · Simplify Coordinator itself](reports/stage-11-simplification.md) | Corrected the research board example and removed a redundant trial command on a prechecked client. Runtime unchanged. |
 | [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Installed. |
 | [10 · Simplification through self-use](reports/stage-10-simplification.md) | [Schema 16 candidate](reports/stage-10-simplification.md#candidate-acceptance) delivered all research assignments with zero manual relays. Read-only attempts cannot acquire workspaces. Two extra reviewer turns led to 10.5. Shipped with 10.5. |
 | [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs and remains experimental. |

@@ -200,10 +200,14 @@ The [allowlist](../scripts/tools.json) is the union of role catalogs. An earlier
 4. Stop with Ctrl+C after review. The loop lasts up to 15 minutes. Check receipts and the actual thread before restarting. Follow the same [uncertain-send checks](#managed-desktop-delivery) as for managed delivery. Use `--research` immediately after the command for research receipts and a separately authorized, confirmed-absent retry. Changing scope requires closing the attempt and explicitly assigning a new one.
 
 ```sh
-# Run from the project root. Use the build confirmed by pnpm run board check.
+# In the project root, set BOARD to the existing board shared by the team.
+BOARD=/absolute/path/to/board.sqlite
+COORDINATOR_DB="$BOARD" pnpm run board check
+# Confirm the path, compatible: true and the intended build before continuing.
 CLI=.coordinator/releases/ecfcc6074552/cli.mjs
-COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
-COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" desktop-receipts --research "$COORDINATOR_ID"
+COORDINATOR_DB="$BOARD" COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
+# After stopping the dispatcher, inspect receipts on the same board.
+COORDINATOR_DB="$BOARD" COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" desktop-receipts --research "$COORDINATOR_ID"
 ```
 
 #### Background reminders on macOS

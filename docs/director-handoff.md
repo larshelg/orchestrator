@@ -4,17 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 10.5 installed and verified**
+**21 December 2026 · Stage 12 complete · Stage 10.5 installed**
 
-**Outcome.** The [four-chat repeat](reports/stage-10-5-reminders.md#four-chat-repeat) delivered three research assignments with zero relays. One reminder covered A and B. C recovered after a two-minute retry. Slow turns can still receive duplicate reminders.
+**Outcome.** [Stage 11](reports/stage-11-simplification.md#closeout) corrected operator documentation and Director trial guidance. [Stage 12](reports/stage-12-minimal-instructions.md#repeat) demonstrated verified delivery twice with no procedural coaching. The repeat eliminated the Worker field mistakes and source lookups. It retained two team errors, grew from 58 to 61 client invocations and tripled discovery output. The Director removed the signature candidate and its temporary test.
 
-**Release.** [Project rollout](reports/stage-10-5-reminders.md#project-rollout) shipped main through `73be256`. Build `ecfcc6074552`, schema 16, passed 306 tests and fresh native verification. Previous pin `541de60a428d` requires its matching schema 15 backup. Project workspace access remains enabled. No permanent dispatchers, cloud or provider activation.
+**Baseline.** Both stages used `8da6c46` as the product baseline. The restored checkout passed 306 tests. Installed build `ecfcc6074552`, schema 16 and live data are unchanged. The three repeat chats finished, the dispatcher stopped, worktrees retired and temporary fixtures were removed. All trial authorizations are spent.
 
-**Next action.** Reconnect older chats before board use. The original Director connection closed during rollout. Verify the loaded ID before continuing. All trial and verification chat authorizations are spent.
+**Next action.** Discuss the next project objective with the user. No further trial, implementation or release is scheduled. [Discovery findings](findings.md#portable-client-discovery) explain why field names alone did not justify changing the client.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the Stage 10.5 rollout and roadmap. Check the installed build and brief me on next steps without starting chats or changing the board.
+> Act as Director using $coordinator-director. Read the Stage 12 decision and the roadmap, check local Git status and brief me on the next decision. Do not start chats or change the board.
 
 ## Previous handoff at Stage 8.9G
 

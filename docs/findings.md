@@ -127,6 +127,12 @@ Prepare the store and registry metadata together. Test in a fresh guest with no 
 
 **20 December 2026.** In [8.2B](reports/stage-8-system-review.md#bounded-runner-results), pnpm 11.25.0 automatically installed before running a script and created a lockfile. The host profile now runs the approved check script with automatic dependency installation disabled. [Regression test](../test/verification.test.mjs) checks the candidate remains unchanged.
 
+## Portable client discovery
+
+**21 December 2026.** In the [minimal-instruction trial](reports/stage-12-minimal-instructions.md#knowledge-and-effort) both Workers guessed the same incorrect progress field and recovered from validation feedback. The Coordinator inspected tool definitions in source. The [portable client](../scripts/call.mjs) receives tool schemas but displays names only. Check what a role can actually see before adding parameter recipes to skills. Recheck separately on native clients or if the portable listing changes.
+
+In the [signature repeat](reports/stage-12-minimal-instructions.md#repeat) both Workers supplied the correct field. The reviewer twice combined incompatible board options. Showing field names alone omits relationships expressed in descriptions. Count failures, calls and output across the whole team. Retained the original client.
+
 ## Worker connections and host isolation
 
 A scoped connection controls what the Worker can request through that interface. Check both discovery and direct calls, then repeat after grant expiry, replacement and reconnect. Test host access independently before giving the Worker or verifier untrusted code.

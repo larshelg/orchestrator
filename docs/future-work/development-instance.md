@@ -1,6 +1,6 @@
 # Separate development management from the Coordinator product
 
-**Future proposal · Development management** · [Stage 9](../plans/stage-9-persistent-coordinator.md) takes up the request and recovery work. Multiple Directors and a lasting development installation remain open.
+**Future proposal · Development management** · [Stage 9](../reports/stage-9-persistent-coordinator.md) takes up the request and recovery work. Multiple Directors and a lasting development installation remain open.
 
 **Use the stable release of Coordinator to help build its successor.** The user and the [Director](../../.agents/skills/coordinator-director/SKILL.md) continue to work together in their usual conversation. When a team would help, the Director gives a dedicated development Coordinator an objective. That Coordinator manages the work while the team builds and tests a separate candidate.
 
@@ -164,13 +164,13 @@ The [6C.4 timeout](../reports/stage-6c-opencode.md#first-high-timeout) is a work
 
 ## Scripted research handoff
 
-The [research report](../reports/development-pilot.md) preserves all eleven experiments, including scripted failures, live trials and limits. The [Stage 9 plan](../plans/stage-9-persistent-coordinator.md) owns the implementation checklist.
+The [research report](../reports/development-pilot.md) preserves all eleven experiments, including scripted failures, live trials and limits. The [Stage 9 plan](../reports/stage-9-persistent-coordinator.md) owns the implementation checklist.
 
 ## When to revisit
 
 We have already exercised [managed workspaces](../reports/stage-5e.md), [mixed-team review](../reports/stage-6c-opencode.md#mixed-local-trial) and an [isolated installation](../reports/stage-6d-opencode-release.md#installed-runner-rehearsal). The live pilots now cover research intake and a separately prompted implementation. A persistent development board and a single request path covering both remain untested. The stable release can delegate only through capabilities it already supports.
 
-[Experiment 12](../plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would connect implementation intake to reviewed evidence. Keep authorization for edits and application separate from the request. Defer a persistent service until the repeated setup cost justifies it. Evaluate each use independently.
+[Experiment 12](../reports/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would connect implementation intake to reviewed evidence. Keep authorization for edits and application separate from the request. Defer a persistent service until the repeated setup cost justifies it. Evaluate each use independently.
 
 1. **Research delegation.** Give the Coordinator one read-only investigation. Compare the reviewed answer with a Director-only baseline. Record useful new evidence, errors caught, elapsed time, cost and manual interventions.
 2. **Planning assistance.** Ask a team to challenge a draft plan, identify missing failure cases and propose alternatives. The Director and user retain the decision.

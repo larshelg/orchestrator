@@ -1,15 +1,15 @@
 ---
 id: "9"
 title: Persistent Coordinator service
-status: proposed
+status: completed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.9"
+current_phase: null
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.8 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence), [Worker management](#phase-96-evidence), [recovery](#phase-97-evidence) and [operations](#phase-98-evidence) passed on disposable boards. Phase 9.9 remains proposed and requires separate authorization. No service is installed.
+**Completed on disposable boards.** [Two Desktop teams](#phase-99-evidence) delivered verified changes without manual relays. The single-Worker service path passed separate scripted replays. The installed project remains on 6H.
 
 ## Objective and scope
 
@@ -26,12 +26,12 @@ Start with a disposable local board and synthetic repository. Keep existing MCP 
 
 ## Findings and proposed design
 
-[Stage 8.9G](../reports/stage-8-9-concurrency.md#corrected-measurements) compared database access patterns. [Experiments 1–11](../reports/development-pilot.md) tested delegation, recovery evidence and execution ownership. They answer different questions.
+[Stage 8.9G](stage-8-9-concurrency.md#corrected-measurements) compared database access patterns. [Experiments 1–11](development-pilot.md) tested delegation, recovery evidence and execution ownership. They answer different questions.
 
 | Decision | Evidence and consequence |
 | --- | --- |
 | Keep optimized direct SQLite as the reference. | [Idle polling](../findings.md#sqlite-writes-during-idle-polling) fell from 35 write attempts to two. A bounded writer helped synchronized bursts, but all strategies missed deadlines with an 800 ms hold. Repeat measurements through the actual service before selecting a writer. |
-| Test the request path first. | [Research](../reports/development-pilot.md#experiment-10--live-research-delegation) returned four reviewed answers. [Implementation](../reports/development-pilot.md#experiment-11--live-implementation-and-verification) still required a manually supplied objective. Test that gap on the existing Store before adding a daemon. |
+| Test the request path first. | [Research](development-pilot.md#experiment-10--live-research-delegation) returned four reviewed answers. [Implementation](development-pilot.md#experiment-11--live-implementation-and-verification) still required a manually supplied objective. Test that gap on the existing Store before adding a daemon. |
 | Treat delivery, action and review as separate facts. | [Harness observations](../findings.md#worker-turns-and-director-requests) show that repeated submissions with one client ID can produce distinct turns. A matched turn can still lack a claim. Inspect an uncertain send before retrying. |
 | Reconcile the filesystem as well as SQLite. | [Interrupted publication](../findings.md#interrupted-file-publication) can leave changed bytes without a committed application receipt. Stop for inspection on any mismatch. |
 
@@ -76,12 +76,13 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Integrate 9.7 into local `main`. | Fast-forward from `7ac1eff` to `e8d59e5`. Keep recovery in the disposable pilot. | User authorized integration. No push, activation or 9.8 work. |
 | 2026-12-21 | Run 9.8 from `13cd9ed` on `codex/stage-9-8`. | Rehearse active WAL backup, drain, migration and paired release rollback in temporary projects. Check client compatibility and read-only health. | User requested 9.8. No production pin or live board changes. |
 | 2026-12-21 | Integrate 9.8 into local `main`. | Fast-forward from `13cd9ed` to `9f6412c`. Keep the listener and operations rehearsal experimental. | User authorized commit and integration. No push, activation or 9.9 trials. |
+| 2026-12-21 | Run 9.9 on `codex/stage-9-9` from `9ffdbca`. | Two local teams repeat the ms objective on independent boards. Interrupt one foreground dispatcher after a recorded assignment and reconcile before restart. | User authorized six Desktop chats, follow-ups, disposable edits, tests, application and temporary dispatchers. No live changes or publication. |
 
 ## Development checklist
 
 ### 9.0 · Research consolidation and prototype adoption
 
-- [x] [Integrate the pilot](#phase-90-evidence) as experimental code and preserve [all eleven experiments](../reports/development-pilot.md).
+- [x] [Integrate the pilot](#phase-90-evidence) as experimental code and preserve [all eleven experiments](development-pilot.md).
 - [x] Combine [8.9 and pilot findings](#findings-and-proposed-design) and record the [component decisions](#component-review).
 - [x] Establish [40 regression checks](#phase-90-evidence) on the merged build and verify the saved benchmark evidence.
 - [x] Link the plan from the [roadmap](../roadmap.md), [architecture](../architectur.md#development-requests-and-service-ownership) and [handoff](../director-handoff.md#current-handoff). Keep unverified behavior explicit.
@@ -90,7 +91,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 - [x] Record the baseline in [the scripted handoff tests](../../test/director-handoff.test.mjs). The current catalog-only channel must reject a synthetic implementation objective without creating a task. Add a failing test for the new implementation path and preserve the research contract. [Scripted evidence](#scripted-results)
 - [x] Introduce a distinct request type. Bind the requester and reviewer outside the payload. Resolve the repository, base, allowed paths, approved checks and application scope against an independent grant. Reject unauthorized scope, a conflicting replay and another requester's lookup. [Scripted evidence](#scripted-results)
-- [x] Reuse the [hours fixture](../reports/development-pilot.md#experiment-11--live-implementation-and-verification). Disconnect after submission, lose a reply and retry the same ID. Recover one task and attempt, execute through a managed worktree, and withhold application until review and authorization both pass. [Scripted evidence](#scripted-results)
+- [x] Reuse the [hours fixture](development-pilot.md#experiment-11--live-implementation-and-verification). Disconnect after submission, lose a reply and retry the same ID. Recover one task and attempt, execute through a managed worktree, and withhold application until review and authorization both pass. [Scripted evidence](#scripted-results)
 - [x] Reconnect and verify the result against the accepted attempt, integration digest, successful check and application receipt. Verify the source independently. Return only scoped evidence. With a stale base, revoked scope or uncertain publication, require attention and leave the destination untouched by retries. [Scripted evidence](#scripted-results)
 - [x] With separate authorization, repeat with one real Desktop Coordinator and Worker. Keep the objective out of the setup prompt. Count launches, queued sends, manual relays, decisions and cleanup separately. Require zero manual objective or result relays and no Director board session. [Live results](#live-desktop-results)
 
@@ -108,9 +109,9 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 #### Original proposal · Database ownership
 
-Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-work/persistent-coordinator-service.md#proposed-service-boundary) would route clients through a bridge to centralize enforcement. Older writers could bypass it. [8.9G](../reports/stage-8-9-concurrency.md#corrected-measurements) also showed a burst advantage for one writer. Neither that advantage nor the [9.2 stale reservation](#lifecycle-results) establishes that supervision requires controlling all writes. Revisit these tests if representative contention or a concrete bypass warrants the operating cost.
+Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-work/persistent-coordinator-service.md#proposed-service-boundary) would route clients through a bridge to centralize enforcement. Older writers could bypass it. [8.9G](stage-8-9-concurrency.md#corrected-measurements) also showed a burst advantage for one writer. Neither that advantage nor the [9.2 stale reservation](#lifecycle-results) establishes that supervision requires controlling all writes. Revisit these tests if representative contention or a concrete bypass warrants the operating cost.
 
-- Compare direct and bounded writes with the [corrected workload](../reports/stage-8-9-concurrency.md#corrected-measurements), realistic transport, slow publication and bounded admission. Record latency, fairness, overload and recovery before choosing.
+- Compare direct and bounded writes with the [corrected workload](stage-8-9-concurrency.md#corrected-measurements), realistic transport, slow publication and bounded admission. Record latency, fairness, overload and recovery before choosing.
 - Recover a committed command after reply loss, reject changed payloads under the same ID and demonstrate how older direct writers are excluded from managed boards.
 
 ### 9.4 · MCP compatibility
@@ -139,8 +140,8 @@ Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-w
 
 ### 9.9 · Acceptance
 
-- [ ] Under separate authorization, repeat the [external objective](../reports/stage-8-system-review.md#external-objective-repeat) with several teams and a controlled interruption. Compare setup, interventions, uncertain effects and cleanup with earlier trials.
-- [ ] Independently verify the resulting files, accepted inputs and receipts. Reconcile all outstanding effects and document remaining operator responsibilities before proposing rollout.
+- [x] Under separate authorization, repeat the [external objective](stage-8-system-review.md#external-objective-repeat) with several teams and a controlled interruption. Compare setup, interventions, uncertain effects and cleanup with earlier trials. [Results](#phase-99-evidence)
+- [x] Independently verify the resulting files, accepted inputs and receipts. Reconcile all outstanding effects and document remaining operator responsibilities before proposing rollout. [Results](#phase-99-evidence)
 
 ## Evidence
 
@@ -148,13 +149,13 @@ Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-w
 
 **21 December 2026.** Pilot commit `861706d` from `fc9a298` merged into local `main` at `b16bdc9` with `c49c324` as first parent. Both branches contributed findings. The merge added eight experimental scripts and five test files alongside the notes. Product sources, MCP registration and package dependencies were unchanged.
 
-**Checks.** Node 26.7.0 and pnpm 11.25.0. On the merged tree, `pnpm check` built `541de60a428d` (schema 15) and passed 245 tests. The [focused command](../reports/development-pilot.md#reproducing-the-scripted-checks) independently passed 40. Biome warned about a dangling local pnpm cache link to a former 6H checkout. No tracked file needed correction. `node scripts/concurrency/audit.mjs` verified eight saved files covering 254 runs and 20,296 acknowledged commands. The audit preserves measured deadline failures, including the 800 ms delay. It does not run a new benchmark. The documentation check resolved local links and parsed all 36 Mermaid diagrams.
+**Checks.** Node 26.7.0 and pnpm 11.25.0. On the merged tree, `pnpm check` built `541de60a428d` (schema 15) and passed 245 tests. The [focused command](development-pilot.md#reproducing-the-scripted-checks) independently passed 40. Biome warned about a dangling local pnpm cache link to a former 6H checkout. No tracked file needed correction. `node scripts/concurrency/audit.mjs` verified eight saved files covering 254 runs and 20,296 acknowledged commands. The audit preserves measured deadline failures, including the 800 ms delay. It does not run a new benchmark. The documentation check resolved local links and parsed all 36 Mermaid diagrams.
 
 **Limit.** The two live pairs and harness diagnostics belong to the earlier pilot. Consolidation ran scripted tests only. The project pin remained `357ee01efbb1` (schema 13). No new chats, service, provider use, live migration, activation or push.
 
 ### Phase 9.1 evidence
 
-**Experiment 12 · 21 December 2026.** Can the Director lose a submission reply, leave the conversation and recover proof that the Coordinator applied exactly the reviewed change? Fail if the initial prompt must carry the objective, a replay creates new work, evidence appears before the decision or an uncertain application is repeated. The [hours fixture](../../scripts/hours-fixture.mjs) reconstructs [Experiment 11](../reports/development-pilot.md#experiment-11--live-implementation-and-verification) from its report. Its temporary original was removed. The starting parser handles seconds and minutes but fails whole hours. Only `duration.mjs` may change. The approved host check is `node --test duration.test.mjs`.
+**Experiment 12 · 21 December 2026.** Can the Director lose a submission reply, leave the conversation and recover proof that the Coordinator applied exactly the reviewed change? Fail if the initial prompt must carry the objective, a replay creates new work, evidence appears before the decision or an uncertain application is repeated. The [hours fixture](../../scripts/hours-fixture.mjs) reconstructs [Experiment 11](development-pilot.md#experiment-11--live-implementation-and-verification) from its report. Its temporary original was removed. The starting parser handles seconds and minutes but fails whole hours. Only `duration.mjs` may change. The approved host check is `node --test duration.test.mjs`.
 
 **Boundary.** [Code at 7c0962b](../../scripts/implementation-channel.mjs) uses one private stdio invocation per request, a random requester key held outside the payload and a single-use, revocable grant on a fresh disposable board. The operator binds the board, registered Coordinator, canonical repository, base, tree, path, test and application destination. A separate switch permits application. A strict versioned submit or status message cannot choose a reviewer, supply a command outside the grant or issue a board action. The [Coordinator adapter](../../scripts/implementation-review.mjs) uses the existing Store to create and bind a task, attempt and managed checkout in one transaction. Managed delivery reserves separately against that exact assignment. No background controller, product migration or new MCP tool.
 
@@ -361,9 +362,48 @@ The rehearsal kept the upgraded board and restored a separate copy of its pre-up
 
 **Integration check · 21 December 2026.** On local `main` at `9f6412c`, `pnpm check` passed all 296 tests with none skipped on build `541de60a428d`. The two-release replay preserved the pending review across restore and blocked rollback after acceptance. Documentation checks resolved 1,442 links and parsed 36 diagrams. Biome reported the existing broken link to the Stage 6H fixture in the ignored pnpm cache. All four changed JavaScript files passed separate lint and format checks.
 
+### Phase 9.9 evidence
+
+**21 December 2026 · Accepted on disposable boards.** Two independent local teams worked concurrently on the [8.8 objective](stage-8-system-review.md#external-objective-repeat). Each Coordinator assigned two Workers, reviewed their submissions, verified a combined candidate, accepted both reports and applied the exact verified bytes. Neither team needed a Director message after setup. The Director interrupted and restarted one dispatcher.
+
+**What ran live.** One approval covered six Desktop chats, scoped edits, checks, application to two copies and temporary dispatch. For each team the Director prepared the repository, board and portable client, started two waiting Workers and a Coordinator with their identities and objective, then started a dispatcher. Same six setup groups as 8.8 per team. The wrapper selected the candidate build, Worker catalog by thread, repository and board. It inherited the caller’s identity. A foreground loop used [pollDesktop](../../src/desktop-delivery.ts) and [pollInbox](../../src/dispatcher.ts) every two seconds. Each team used a separate SQLite file and destination. Both ran Trusted under one local OS account.
+
+| Seconds from each team’s first Desktop turn, rounded | 8.4 | 8.8 | 9.9 A | 9.9 B |
+| --- | ---: | ---: | ---: | ---: |
+| Initial chats | 3 | 3 | 3 | 3 |
+| Director assignment / review prompts | 2 / 1 | 0 / 0 | 0 / 0 | 0 / 0 |
+| Both claimed by | — | 86 | 85 | 92 |
+| Last completion | — | 125 | 108 | 114 |
+| Automatic reviewer reminder | — | 119 | 105 | 108 |
+| Applied | 178 | 185 | 138 | 158 |
+| Last workspace retired | 184 | 190 | 143 | 163 |
+
+Prior trials measured from launch. Here the first turn timestamp has one-second precision. Setup before launch is excluded. These are individual observations, insufficient to infer a speedup or isolate interruption cost.
+
+**Interruption.** B recorded generation one as queued for the parser. The harness killed its own dispatcher with SIGKILL before polling the second Worker. An initial read-only SQLite open returned error 14. The same read-only error recurred after clean shutdown with the WAL sidecars absent, so it was insufficient to diagnose a crash. A normal open on the disposable board passed `quick_check` and showed exactly one queued send and both tasks assigned. The Director restarted the dispatcher after 10.1 seconds on the same board and targets. It queued only the missing test assignment. On both boards each Worker had one assignment turn, one generation-one received receipt, one claim and one final report. Each reviewer received one reminder for the first report and reconciled both reports in that turn. All four deliveries were acknowledged. No retries, uncertain effects or manual relays remained. This cut tests a committed queue receipt. For a send interrupted before recording its outcome, follow [9.5](#phase-95-evidence).
+
+**Independent audit.** Both clean ms 2.1.3 repositories matched the [four published hashes](fixtures/ms-weeks/SHA256SUMS) and tree `62ca6f16a59edd918b154f3c83fea23b4640bc86`. Syntax passed and no bundled tests ran. Before edits all 126 new inputs returned undefined and 42 compatibility checks passed. The Director inspected both parser diffs and both test files, then reconstructed each result from its sealed submissions on a fresh baseline. Against the original parser exactly four new cases failed per suite. Against both the reconstruction and applied copy A passed 9/9 and B passed 10/10. The [independent matrix](../../scripts/week-acceptance.mjs) passed all 126 alias and 42 compatibility checks on each. All five files matched byte for byte with HEAD unchanged.
+
+| SHA-256 | A | B |
+| --- | --- | --- |
+| Accepted parser submission | `2ee7e072a08800cf78591b30d3429eb7f8019ec9b950a4f85f9ba68e2e2be140` | Same |
+| Accepted test submission | `3ae409f8922f2b7d54bc7987e72118689ed82a4840eb1a9ddb2d59d92c2b67b8` | `8dc09c026adb66809c3cfd5f9e75371b791c0bab4ed5dad3905849f9541ade41` |
+| Applied index.js | `cc7f5f5b8d365e7576f432cee4244ad39d73b205b0fee0d41ccabc1f21a63c3d` | Same |
+| Verified and applied candidate | `4a64b6f1227af706605c0e0518256812167e4efc270f526c2247ef8d55c24271` | `aaa3473987c804a1688ec34b4159890f369571e4fc367247af20e3ffc3387a1b` |
+
+Both databases passed integrity and foreign key checks. Rehashing each final patch reproduced the receipt inputs for attempts 1 and 2. Their ordered union matched the candidate patch. The base, tree, integration ID, host profile for `node --test weeks.test.cjs`, exit 0, confirmed cleanup and candidate digest matched. Checks took 256 and 259 ms. Both acceptance decisions preceded application. Each board had one matching verified event and one matching applied event.
+
+**Reproduce the bytes.** From a disposable clean baseline follow the [8.8 replay](stage-8-system-review.md#reproduce-the-external-check), applying only the parser with `git apply --include=index.js` and the [same patch](fixtures/ms-weeks/weeks.patch). Copy [A](fixtures/ms-weeks/team-a.txt) or [B](fixtures/ms-weeks/team-b.txt) as `weeks.test.cjs`. Hash the UTF-8 bytes of `JSON.stringify(["index.js","weeks.test.cjs"].map(path => ({path,content:readFileSync(path,"utf8")})))` using Node’s `readFileSync` from `node:fs`. Repeat the test command and independent matrix.
+
+**Separate service check.** The [pilot grant](../../scripts/implementation-channel.mjs) binds one Worker to existing files and an approved `.test.mjs` command. It cannot express the live two-Worker split with a new CommonJS test. In two additional scripted replays the Director preloaded the reviewed suite and an ES module importing it, granted only `index.js`, submitted the objective and ran the [scheduler](../../scripts/implementation-supervisor.mjs) and [controller](../../scripts/implementation-worker.mjs). A synthetic child copied the reviewed parser and signaled its response. A scripted reviewer verified the candidate, accepted, authorized application, published and retired both checkouts. A fresh requester status returned `applied` in both cases. The single-file digest matched the live parser submission and the independent matrix passed twice. These runs exercised the service components separately from real Desktop delivery. They provide no evidence of unattended multi-Worker service execution.
+
+**Closeout.** On `9ffdbca` the candidate passed all 296 tests with none skipped. Both foreground dispatchers exited cleanly after the restart exercise. All six Desktop chats finished and remain in history. All six live trial workspaces were retired and their paths absent. Temporary boards, scripts and copies were removed. No live board, provider integration, installation or publication changed.
+
 ## Outcome and lessons
 
-**Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
+**Stage decision.** Keep direct MCP for trusted local teams. Keep service ownership experimental and defer rollout. Operators still select destinations, authorize identities and host execution, provision boards and grants, start dispatchers, inspect ambiguous effects, and verify cleanup. The next simplification opportunity is repeated setup. No new scheduler or database layer was needed for this trial.
+
+**Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
 
 At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--database-ownership) open for review. The user subsequently selected the narrower operational experiment above.
 
@@ -372,5 +412,3 @@ At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--d
 **Limits.** The lock file must stay on a stable local filesystem. This is one grant, one attempt, one controlled retry and one simulated prompt. The owner observes the task after its startup pass. It does not restart itself, schedule other work, control Worker turns, send reviewer reminders or repair a checkout. Trust includes the operator, code and local filesystem. A hostile writer, older unguarded allocator, arbitrary direct SQL, lock file replacement, power loss, multiple boards sharing a destination and real Desktop delivery remain outside this result. Never infer absence from silence, elapsed time or an empty queue. Desktop has no demonstrated terminal rejection like the simulator. Hold unresolved sends for review. See [operational ownership](../findings.md#operational-ownership-and-interrupted-assignment).
 
 **Recommendation after 9.4.** Keep direct clients and the compatibility tests. The interruption exposed no need for a bridge or a shared writer. Revisit viewer permissions if a user needs to grant another chat read-only access.
-
-**Later decisions, no authorization implied.** Keep installation separate. Require 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.

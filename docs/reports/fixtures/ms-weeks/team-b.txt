@@ -1,0 +1,30 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const ms = require('./index.js');
+
+const week = 7 * 24 * 60 * 60 * 1000;
+
+for (const [input, weeks] of [
+  ['1wk', 1],
+  ['2 wks', 2],
+  ['0.5 Wk', 0.5],
+  ['-3wKs', -3],
+  ['1w', 1],
+  ['1 week', 1],
+  ['2 weeks', 2],
+  ['-0.5 WeEkS', -0.5],
+]) {
+  test(`parses ${input} in milliseconds`, () => {
+    assert.equal(ms(input), weeks * week);
+  });
+}
+
+test('short formatting keeps week durations in days', () => {
+  assert.equal(ms(week), '7d');
+  assert.equal(ms(2 * week), '14d');
+});
+
+test('long formatting keeps week durations in days', () => {
+  assert.equal(ms(week, { long: true }), '7 days');
+  assert.equal(ms(2 * week, { long: true }), '14 days');
+});

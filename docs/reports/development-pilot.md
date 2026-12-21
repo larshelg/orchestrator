@@ -1,8 +1,8 @@
 # Development pilot · Experiments 1–11
 
-**Research report · 21 December 2026** · [Stage 9 plan](../plans/stage-9-persistent-coordinator.md) · [Development instance](../future-work/development-instance.md)
+**Research report · 21 December 2026** · [Stage 9 plan](../reports/stage-9-persistent-coordinator.md) · [Development instance](../future-work/development-instance.md)
 
-**What worked.** A Director retrieved a reviewed research answer without joining the board. A separate Coordinator and Worker verified and applied a synthetic code change. Both live trials finished without a manual relay after setup. The second trial still needed the objective in the Coordinator's initial prompt. [Experiment 12](../plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would connect those paths.
+**What worked.** A Director retrieved a reviewed research answer without joining the board. A separate Coordinator and Worker verified and applied a synthetic code change. Both live trials finished without a manual relay after setup. The second trial still needed the objective in the Coordinator's initial prompt. [Experiment 12](../reports/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would connect those paths.
 
 | Evidence | What a future Director can rely on |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 Pilot commit `861706d` was merged with local Stage 8.9G in `b16bdc9`. From a checkout with dependencies installed, run `pnpm check` to build and test, then `node --test test/director-handoff.test.mjs test/research-*.test.mjs` to isolate the 40 checks. They cover the test adapters, including simulated delivery and interrupted local processes. The diagnostic harness and live Desktop sessions used temporary setup outside this suite. Their observations below are historical. Repeating them requires separate authorization.
 
-The [component review](../plans/stage-9-persistent-coordinator.md#component-review) records what to keep, adapt or replace. Earlier next steps below describe the decision at each experiment.
+The [component review](../reports/stage-9-persistent-coordinator.md#component-review) records what to keep, adapt or replace. Earlier next steps below describe the decision at each experiment.
 
 ## Experiments
 

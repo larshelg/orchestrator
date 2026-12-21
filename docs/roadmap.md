@@ -8,7 +8,6 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.8 integrated · 9.9 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Operations](plans/stage-9-persistent-coordinator.md#phase-98-evidence) passed health, drain, restore and two-release rollback checks on disposable boards. No rollout. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -18,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs. Development only. |
 | [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [8.9G corrections](reports/stage-8-9-concurrency.md#phase-g-evidence) integrated locally with 205 passing tests. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). No rollout. |
 | [8 · System review and real-project delivery](reports/stage-8-system-review.md) | [Repeated the external objective](reports/stage-8-system-review.md#repeatability-results) with zero manual relays after setup. Verified the patch independently and passed 196 tests on schema 15. Development only. |
 | [6H · Generalized ACP harness compatibility](reports/stage-6h-acp-adapters.md) | Verified OpenCode, Antigravity and a simulated third adapter through the same local delivery and review process. The project upgrade preserved all 77 records. Provider trials remain supervised and isolated. |

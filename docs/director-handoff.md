@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.8 integrated into local main · 9.9 proposed**
+**21 December 2026 · Stage 9 complete on disposable boards · Integrated into local main**
 
-**Result.** The [operations rehearsal](plans/stage-9-persistent-coordinator.md#phase-98-evidence) verified health, drain and restoration of a path-bound request. The [two-release replay](../scripts/operations-replay.mjs) preserved pending work across migration and rollback. A later review decision blocked another rollback in the rehearsal. Operators must still reconcile later work before any real restore.
+**Goal and scope.** [9.9 acceptance](reports/stage-9-persistent-coordinator.md#phase-99-evidence) closed the development pilot. Two teams delivered the ms objective through direct MCP. Both Coordinators verified and applied the change without Director relays. One dispatcher resumed after a forced stop. The single-Worker supervisor passed two separate scripted replays.
 
-**Checkout.** Local `main` advanced from `13cd9ed` to `9f6412c` by fast-forward. The commit includes the listener changes, replay script, tests and evidence. The sibling worktree `../coordinator-stage-9-8` remains on `codex/stage-9-8`. Nothing was pushed.
+**Baseline.** Start on local `main`. Stage 9.9 adds the report, test fixtures and documentation on top of `9ffdbca`. All 296 checks passed on build `541de60a428d`, schema 15. The installed project remains on 6H `357ee01efbb1`, schema 13. Cloud is off.
 
-**Verification.** Node 26.7.0 and pnpm 11.25.0. All 296 tests passed in `pnpm check`. The 20 focused tests and two-build replay passed independently. The rehearsal copied the 6H release `357ee01efbb1` (schema 13) and the development build `541de60a428d` (schema 15) into a temporary project. Clients stopped and test data was removed. No live migration, production activation, chats, provider calls or push.
+**Closeout.** Six chats are idle. Both dispatchers stopped, all deliveries were acknowledged and disposable state was removed. No uncertain effects remain. The trial permission is spent. No rollout, migration, publication or new work is authorized.
 
-**Next action.** Check `git status -sb` and `git merge-base --is-ancestor 9f6412c HEAD` on main. [9.9 acceptance](plans/stage-9-persistent-coordinator.md#99--acceptance) requires separate authorization. Agree on the external objective, teams, interruption and permitted actions before launching anything.
+**Next action.** Review the [Stage 9 results](reports/stage-9-persistent-coordinator.md#phase-99-evidence) before choosing the next objective. The [simplification challenge](future-work/simplification.md) remains an option. Keep operator setup and ambiguous delivery recovery visible in any comparison.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on main. Confirm 9f6412c is present and read the 9.8 evidence. Brief me on the smallest credible 9.9 acceptance trial. Keep the briefing read-only.
+> Act as Director using $coordinator-director. Check Git status on main. Read the final Stage 9 report. Brief me on the smallest useful simplification without starting work.
 
 ## Previous handoff at Stage 8.9G
 

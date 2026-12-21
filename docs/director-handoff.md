@@ -4,11 +4,11 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Revised Stage 9.3 verified locally · Stop before 9.4**
+**21 December 2026 · Revised Stage 9.3 integrated into main · 9.4 proposed**
 
 **Goal and result.** The user asked whether supervision and recovery need exclusive database ownership. For one trusted disposable implementation board, direct SQLite and independent MCP clients were sufficient. The [9.3 evidence](plans/stage-9-persistent-coordinator.md#supervisor-results) covers one authorized operational owner, an interrupted assignment, delivery ambiguity, an approved retry and a verified reviewer decision. The [original proposal](plans/stage-9-persistent-coordinator.md#original-proposal--database-ownership) and user amendment remain in the plan. Stage 9 is open. The next proposal is unstarted.
 
-**Checkout.** Open `../coordinator-stage-9-3` on `codex/stage-9-3`, based on local `main` at `a8f7e8e`. The revised plan came first at `454c41e`. Code and tests are at `4a7483e`, followed by documentation only. This branch is local. A different clone or the primary checkout lacks these changes. No merge, push or PR. Development build `541de60a428d`, schema 15. The primary project configuration still selects `357ee01efbb1`, recorded schema 13. No installed connection or live database check.
+**Checkout.** Start from current `main`. It advanced from `a8f7e8e` to `b9276a6`, including the revised plan at `454c41e` and code and tests at `4a7483e`. Development build `541de60a428d` uses schema 15. The primary project still selects `357ee01efbb1`, recorded schema 13. No installed connection or live database check.
 
 **Evidence.** Node 26.7.0 and pnpm 11.25.0. The full `pnpm check` passed twice, including 276 tests with zero skipped at the verified code revision. Both builds recorded the same input fingerprint. After building, run `node --test test/supervisor.test.mjs` for the [ten process cases](../test/supervisor.test.mjs), also repeated independently. Git, signals, SQLite, host verification and stdio MCP were real. Identities, approvals, decisions and external delivery were scripted. No actual Desktop queue semantics were inferred.
 
@@ -16,13 +16,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **In flight.** None. All test children exited and disposable boards, lock files, simulated effects and checkouts were removed, including the control failures. No new chats, messages, providers, services, release changes or outstanding external actions.
 
-**Authority.** The user authorized revised 9.3 in this sibling and local commits only. No integration, publication, production access, installation, Desktop operation, provider use or 9.4 work. Later scope and adoption require a separate user decision.
+**Authority.** The user authorized integrating, verifying and pushing 9.3, then discussing compatibility. No 9.4 implementation, production access, installation, Desktop operation or provider use is authorized by this handoff.
 
-**Next action.** For a briefing, check `git status -sb`, `git log -3 --oneline` and `git merge-base --is-ancestor 4a7483e HEAD`. If missing, locate the sibling before relying on its results. Review [the recommendation](plans/stage-9-persistent-coordinator.md#outcome-and-lessons) and decide whether to retain direct clients and narrow a future compatibility check. Keep the shared writer and bridge deferred unless evidence changes that judgment.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor b9276a6 HEAD`. Discuss [9.4](plans/stage-9-persistent-coordinator.md#94--mcp-compatibility) before changing its scope. Compare the same direct clients with supervision off and on. Clarify whether viewer access means side-effect-free reads or a distinct identity denied all writes. [Pairing as Coordinator](findings.md#what-pairing-changes) grants real authority. Keep the shared writer and bridge deferred unless evidence changes that judgment.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in the coordinator-stage-9-3 sibling. Read the current handoff and Stage 9 plan. Verify 4a7483e is present. Brief me on the two bypasses, the limits of recovery with direct SQLite and the smallest useful next decision. Keep this review read-only and do not begin 9.4.
+> Act as Director using $coordinator-director on main. Verify b9276a6 is present. Read the current handoff and Stage 9 plan. Brief me on the remaining MCP compatibility checks and what a read-only viewer would require. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

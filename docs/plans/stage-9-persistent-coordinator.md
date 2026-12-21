@@ -9,7 +9,7 @@ current_phase: "9.4"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. The [revised 9.3 experiment](#phase-93-evidence) passed locally on `codex/stage-9-3`. Status and phase identify the next proposal. Phases 9.4–9.9 remain unstarted. No service is installed.
+**9.0 through 9.3 integrated into `main`.** The [foreground lifecycle checks](#phase-92-evidence) and [revised supervision experiment](#phase-93-evidence) passed on disposable boards. Status and phase identify the next proposal. Phases 9.4–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -67,6 +67,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Integrate 9.2 and publish the consolidated branch. | Fast-forward `main` to `3f3f95e`. Keep the foreground adapter experimental and the original 9.3 checklist open for discussion. | User authorized integration, verification and push. |
 | 2026-12-21 | Reconsider database ownership after independent review of 9.2. | Replace the original 9.3 tests below with one authorized operational supervisor, direct MCP clients and recovery on disposable boards. Defer writer comparisons and legacy writer exclusion. A reproducible counterexample is a valid result. | User authorized revised 9.3 research, implementation, isolated checks and local commits from `a8f7e8e` only. |
 | 2026-12-21 | Keep direct SQLite and restrict the two operations that proved unsafe on a disposable board. | A lock alone left a manual allocation path and an independent dispatcher. Guard provisioning and reservation. Keep reviewer judgment, ordinary MCP clients and production schema unchanged. | Director experiment within revised 9.3. Product adoption and later phases remain user decisions. |
+| 2026-12-21 | Integrate the 9.3 experiment into `main` at `b9276a6`. | Keep 9.4 open for discussion. The experiment used direct clients and simulated delivery. | User authorized integration, verification and push. |
 
 ## Development checklist
 
@@ -251,6 +252,10 @@ Use the [managed allocator](../../scripts/implementation-review.mjs), [assignmen
 **Cost and benefit.** The direct 9.1 path already deduplicated committed work. It required a separate allocator invocation, dispatcher and operator inspection after reply loss. Here the operator still prepares the board, hours repository, identities, submission and reviewer choice. It adds one explicit supervisor grant, a private key to retain, a stable empty lock file and one foreground process. Startup combines allocation and dispatch. Restart reads committed work without clearing stale files or reconstructing IDs. The simulator adds a separate transport ledger and append-only call log for testing. Two fields and a trigger live only on the disposable grant fixture. The supervisor is 195 lines, with 49 other script insertions and six deletions, plus 495 test lines. No product, dependency, build or schema version change.
 
 **Reproduce.** From this worktree on Node 26.7.0 and pnpm 11.25.0, use `pnpm install --offline --frozen-lockfile` with a populated store, then `pnpm check` (two passes including the clean code revision, 276 tests per run, build `541de60a428d`, schema 15). Run `node --test test/supervisor.test.mjs` separately. All ten passed again in 18.0 s at `4a7483e`. The alias race through scripted review, restart and cleanup took 3.32 s including setup. The approved retry case took 2.99 s including the forced aging. These are test durations, with no human review timing or throughput claim. To isolate the bypasses use `node --test --test-name-pattern 'precommit allocation|direct dispatcher' test/supervisor.test.mjs`. The tests count calls independently of receiver deduplication, verify integrity and foreign keys, wait for child exits and retire or remove disposable checkouts. Temporary boards, lock files, transport records and failed-run checkouts were removed. Documentation checks resolved 1,444 local references across 77 Markdown files and parsed 36 Mermaid diagrams.
+
+**Integration check · 21 December 2026.** On `main` at `b9276a6`, `pnpm check` passed 276 tests on build `541de60a428d`. All ten supervisor cases passed again separately, with no skipped tests. The [saved audit](../../scripts/concurrency/audit.mjs) reconciled 254 runs and 20,296 acknowledged commands across eight files. Product sources, dependencies and the installed pin were unchanged.
+
+**Open compatibility question.** Existing tests cover [role-based discovery](../../test/desktop-catalog.test.mjs), [paged reads without acknowledgments](../../test/board-page.test.mjs) and [lost report and review replies](../../test/stdio.test.mjs). The [supervisor trial](../../test/supervisor.test.mjs) exercises a subset with supervision active. Consider comparing the same direct clients with supervision off, active and restarted. Clarify the intended viewer guarantee first. A board read can leave state unchanged even when the caller has permission to write. [Pairing as Coordinator](../findings.md#what-pairing-changes) grants those permissions. The 9.4 checklist remains open.
 
 ## Outcome and lessons
 

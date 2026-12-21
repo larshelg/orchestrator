@@ -4,12 +4,12 @@ title: Persistent Coordinator service
 status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.1"
+current_phase: "9.2"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 complete.** The user approved consolidation and local integration. The remaining service plan is proposed. The first new work would be [Experiment 12](#91--experiment-12--implementation-requests). No service is installed by this work.
+**9.0 integrated locally · 9.1 complete on `codex/stage-9-1`.** [Experiment 12](#phase-91-evidence) passed on a fresh Desktop pair. Status and current phase refer to the next proposed work. Phases 9.2–9.9 remain unstarted. No service is installed by this work.
 
 ## Objective and scope
 
@@ -60,6 +60,8 @@ Keep the original fixtures available as regression tests. The decisions below de
 | --- | --- | --- | --- |
 | 2026-12-21 | Consolidate the pilot with 8.9G and preserve eleven experiments. | Merge experimental files locally, establish the regression baseline and prepare the plan. | User approved 9.0. |
 | 2026-12-21 | Make Experiment 12 the first new milestone. | The [earlier sequence](../future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) began with lifecycle. Insert implementation intake first and shift the eight service phases to 9.2–9.9. | Director proposal for remaining work. |
+| 2026-12-21 | Run 9.1 on `codex/stage-9-1` from local main `b525af5`. | Reuse the pilot and direct Store. Preserve separate requester, reviewer, edit and application authority. Leave 9.2, integration and activation out of scope. | User authorized implementation, isolated verification and local branch commits. |
+| 2026-12-21 | Run a real pair, then a fresh pair after a discovery failure. | Bound each foreground run to one assignment and one reminder on its own disposable board. No paid providers. | Separate direct user approvals for the first live trial and the repeat. |
 
 ## Development checklist
 
@@ -72,11 +74,11 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 ### 9.1 · Experiment 12 · Implementation requests
 
-- [ ] Record the baseline in [the scripted handoff tests](../../test/director-handoff.test.mjs). The current catalog-only channel must reject a synthetic implementation objective without creating a task. Add a failing test for the new implementation path and preserve the research contract.
-- [ ] Introduce a distinct request type. Bind the requester and reviewer outside the payload. Resolve the repository, base, allowed paths, approved checks and application scope against an independent grant. Reject unauthorized scope, a conflicting replay and another requester's lookup.
-- [ ] Reuse the [hours fixture](../reports/development-pilot.md#experiment-11--live-implementation-and-verification). Disconnect after submission, lose a reply and retry the same ID. Recover one task and attempt, execute through a managed worktree, and withhold application until review and authorization both pass.
-- [ ] Reconnect and verify the result against the accepted attempt, integration digest, successful check and application receipt. Verify the source independently. Return only scoped evidence. With a stale base, revoked scope or uncertain publication, require attention and leave the destination untouched by retries.
-- [ ] With separate authorization, repeat with one real Desktop Coordinator and Worker. Keep the objective out of the setup prompt. Count launches, queued sends, manual relays, decisions and cleanup separately. Require zero manual objective or result relays and no Director board session.
+- [x] Record the baseline in [the scripted handoff tests](../../test/director-handoff.test.mjs). The current catalog-only channel must reject a synthetic implementation objective without creating a task. Add a failing test for the new implementation path and preserve the research contract. [Scripted evidence](#scripted-results)
+- [x] Introduce a distinct request type. Bind the requester and reviewer outside the payload. Resolve the repository, base, allowed paths, approved checks and application scope against an independent grant. Reject unauthorized scope, a conflicting replay and another requester's lookup. [Scripted evidence](#scripted-results)
+- [x] Reuse the [hours fixture](../reports/development-pilot.md#experiment-11--live-implementation-and-verification). Disconnect after submission, lose a reply and retry the same ID. Recover one task and attempt, execute through a managed worktree, and withhold application until review and authorization both pass. [Scripted evidence](#scripted-results)
+- [x] Reconnect and verify the result against the accepted attempt, integration digest, successful check and application receipt. Verify the source independently. Return only scoped evidence. With a stale base, revoked scope or uncertain publication, require attention and leave the destination untouched by retries. [Scripted evidence](#scripted-results)
+- [x] With separate authorization, repeat with one real Desktop Coordinator and Worker. Keep the objective out of the setup prompt. Count launches, queued sends, manual relays, decisions and cleanup separately. Require zero manual objective or result relays and no Director board session. [Live results](#live-desktop-results)
 
 ### 9.2 · Service lifecycle
 
@@ -127,6 +129,56 @@ Keep the original fixtures available as regression tests. The decisions below de
 
 **Limit.** The two live pairs and harness diagnostics belong to the earlier pilot. Consolidation ran scripted tests only. The project pin remained `357ee01efbb1` (schema 13). No new chats, service, provider use, live migration, activation or push.
 
+### Phase 9.1 evidence
+
+**Experiment 12 · 21 December 2026.** Can the Director lose a submission reply, leave the conversation and recover proof that the Coordinator applied exactly the reviewed change? Fail if the initial prompt must carry the objective, a replay creates new work, evidence appears before the decision or an uncertain application is repeated. The [hours fixture](../../scripts/hours-fixture.mjs) reconstructs [Experiment 11](../reports/development-pilot.md#experiment-11--live-implementation-and-verification) from its report. Its temporary original was removed. The starting parser handles seconds and minutes but fails whole hours. Only `duration.mjs` may change. The approved host check is `node --test duration.test.mjs`.
+
+**Boundary.** [Code at 7c0962b](../../scripts/implementation-channel.mjs) uses one private stdio invocation per request, a random requester key held outside the payload and a single-use, revocable grant on a fresh disposable board. The operator binds the board, registered Coordinator, canonical repository, base, tree, path, test and application destination. A separate switch permits application. A strict versioned submit or status message cannot choose a reviewer, supply a command outside the grant or issue a board action. The [Coordinator adapter](../../scripts/implementation-review.mjs) uses the existing Store to create and bind a task, attempt and managed checkout in one transaction. Managed delivery reserves separately against that exact assignment. No background controller, product migration or new MCP tool.
+
+#### Scripted results
+
+| Check | Observed result |
+| --- | --- |
+| [Baseline](../../test/director-handoff.test.mjs) and [new request](../../test/implementation.test.mjs) | The original catalog route rejected both implementation shapes with zero requests, tasks and attempts. The new test first failed on the missing fixture and then the missing adapter. A fresh process recovered the same submission after stdout was discarded. Scope changes, a conflicting ID replay, another requester and a different reviewer or checkout were denied. |
+| Assignment and delivery | A forced failure attaching the workspace rolled back the task, attempt and binding and discarded the new checkout. Dropping the committed assignment reply recovered the original IDs. Two polling connections produced one simulated prompt. A lost send response stayed uncertain. Revocation blocked delivery and claim. |
+| Review and application | Real stdio clients claimed, sealed, reported, reviewed and retired both workspaces. The scripted Coordinator verified a separate candidate. Neither authorization alone nor acceptance alone allowed publication. Direct MCP application without the private transaction permit failed. The requester recovered one receipt after a lost apply reply. The applied source passed three tests and an independent 390 cases. |
+| Stale or invalid evidence | Requeue, revoked scope, changed HEAD, failed check, superseded verification, missing receipt or later source edit returned `needs_attention`. Retries preserved the destination. The status projection checks the accepted current input, sealed patch, integration digest, current bound host verification, applied event and destination bytes. It omits raw reports, notes, credentials, absolute paths and routing identities. |
+| [Hard termination](../../scripts/concurrency/faults.mjs) | Both kills left the new bytes on disk. Immediately before SQLite commit there was no application receipt. The separately committed intent held retries, even after the test restored the original bytes. Immediately after commit a fresh reader recovered one application. No automatic repair was attempted. |
+
+**Corrections.** A nested Node test inherited the parent test environment and exited zero after skipping every test. Reproduced the warning, passed a minimal environment and asserted the expected two passes and one failure before editing, then three passes after. A superseded verification initially blocked publication but still showed `awaiting_application`. Status now validates the same receipt as publication. The moved-base test also matched the Store's specific `Destination moved` diagnostic. Repeated all affected cases.
+
+**Reproduce.** On Node 26.7.0 and pnpm 11.25.0, `pnpm check` passed 259 tests at `f931048` including the original 40. Build `541de60a428d` and schema 15 stayed unchanged. Run `node --test test/director-handoff.test.mjs test/implementation.test.mjs test/research-*.test.mjs` after building for the 54 focused checks. No Desktop chats or provider calls are needed for those commands. SQLite, Git worktrees, processes, host verification and termination are real. Decisions, identities, Worker edits and sends are scripted. The historical pilot command now includes the new catalog rejection test, so it counts 41 on this branch. The additional 13 are in `implementation.test.mjs`.
+
+#### Live Desktop results
+
+**Setup.** On `codex-cli 0.177.4`, each separately authorized run used two fresh local Desktop chats, a fresh board, a synthetic Git repository, candidate [portable clients](../../scripts/call.mjs) and a foreground loop bounded to eight minutes, one assignment and one reminder. The operator prepared the repository and wrappers and selected the two chats. Neither setup prompt contained the implementation objective. After the Coordinator registered, the operator bound the grant, separately allowed application, submitted through the requester process with stdout discarded and resubmitted the same ID. The Coordinator discovered the objective and ID with `pending` and selected the waiting Worker. Only the dispatcher sent the fixed Desktop prompts. The Director observed from outside the board.
+
+| Measurement | First run | Fresh repeat |
+| --- | ---: | ---: |
+| Desktop launches / completed turns | 2 / 3 | 2 / 4 |
+| Queued assignments / inbox reminders | 1 / 0 | 1 / 1 |
+| Manual objective / result relays | 0 / 0 | 0 / 0 |
+| Tasks / attempts / claims | 1 / 1 / 0 | 1 / 1 / 1 |
+| Reports / acceptance decisions / applications | 0 / 0 / 0 | 1 / 1 / 1 |
+| Director board sessions / pairing operations | 0 / 0 | 0 / 0 |
+| Worker / integration checkouts removed | 1 / 0 | 1 / 1 |
+
+**First failure.** The Worker registered but guessed `list` for discovery. The dedicated connection rejected it and the Worker stopped before claiming. The thread confirmed the prompt arrived while the board still said queued. No retry, further prompt or same-run correction. Both chats were idle. The operator confirmed an unclaimed attempt, no changes and no reports, revoked the grant, confirmed the dispatcher exited on that guard and retired the untouched checkout before disposing of the board. A [scripted regression](../../test/implementation.test.mjs) reproduces the denial, checks `list-tools` and confirms discovery leaves the attempt unclaimed. The user authorized a fresh pair. Both new setup prompts specified the discovery command.
+
+**Independent repeat.** The second pair completed without intervention after setup. The board recorded 22.8 s from assignment to claim, 47.5 s to report, 94.4 s to acceptance and 102.2 s to application. The Worker sealed only `duration.mjs` and confirmed stopped writers. The Coordinator inspected it, verified a separate candidate, accepted the report and applied the reviewed digest. The assignment reached received, the reminder was acknowledged on its first try and both stopped workspaces were retired.
+
+| Independent Director check after reconnect | Observed evidence |
+| --- | --- |
+| Request and board | `submitted` → `in_progress` → `awaiting_review` → `applied`. A fresh status call and identical resubmission agreed after retirement. Sessions were Coordinator and Worker only. |
+| Inputs and decision | Disposable base `deaec3a4a72d9cdbd83e63956318fda1801a6c10`, accepted attempt 1, integration 1, one final submission, one acknowledged acceptance and one application event 12. Sealed patch and candidate SHA-256 both `97e3a72a1a30e1eb7bed1e088c628f583d7770a17fe2b320fe781282dcd023d8`. |
+| Check and source | Current bound host receipt, expected command digest, exit 0 and confirmed cleanup. Applied file SHA-256 `d1a1331248fa0267b4bd440d09abd3932d371e893bf2871671da019c4b6b70ec`. The source matched the sealed patch, HEAD and test file were unchanged and Git showed exactly the owned change. Two tests passed and the hours case failed before the edit. All three passed afterward. |
+| Independent oracle | 390 cases passed on the applied source. For each unit, compare 0–119 and four values near or beyond the safe boundary with BigInt arithmetic. Reject 18 malformed or non-string inputs. |
+| Cleanup | Both boards passed integrity and foreign key checks. Each Git repository had only its source worktree before removal. Both foreground loops exited. Both temporary directories, including boards, wrappers and keys, were removed. The four completed Desktop chats remain idle. |
+
+**Repeating under fresh authorization.** Use the test setup as a reference. Create a private temporary directory, run `hours(dir)` and point every candidate process at the same explicit `COORDINATOR_DB` and `COORDINATOR_WORKSPACE_ROOT`. Bind portable wrappers to the intended thread IDs, set `COORDINATOR_CANDIDATE=1` and use `scripts/call.mjs --worker` for the waiting Worker. Register only the Coordinator before assignment. Use `grant` and, if authorized, `allowApplication` separately. Keep the private key in the launcher. Let the Coordinator call `scripts/implementation-review.mjs pending` after submission, then `assign` with the discovered ID and selected Worker. Run [pollDesktop](../../src/desktop-delivery.ts) and [pollInbox](../../src/dispatcher.ts) only for approved targets with explicit send limits. Review the sealed submission and prepare the candidate through MCP. Use the adapter's `verify`, MCP review decision and adapter's `apply` with the inspected digest. Retire both stopped checkouts, compare the returned result to source and board, then dispose of the fixture. Never send a replacement prompt on silence alone.
+
+**Limits.** The requester processes ended and reopened. The observing Director chat remained open. This demonstrates a trusted local handoff for one request, Worker, file and check. The operator still supplied identities, grants, wrappers and foreground delivery. No authenticated service transport, per-turn fencing, isolation from same-account code, automatic crash repair, multi-file recovery, production migration or release activation was tested. The live result establishes workflow feasibility only. The scripted cases supplied the crash evidence.
+
 ## Outcome and lessons
 
-The local checkout now includes reproducible regression coverage for a research handoff. The next unproven result is one implementation request followed through reconnection to its verified receipt. Service ownership, transport identity and recovery after interrupted publication remain open.
+The Director recovered a reviewed implementation without a board role or a manual relay. The setup still required an operator, a trusted launcher, board paths and foreground dispatch. The Director recommends [9.2](#92--service-lifecycle) as a separate, disposable lifecycle experiment. Demonstrate a single owner across aliases, clean drain, explicit unavailability and reconnect after interruption. Keep optimized direct SQLite as the comparison and defer the writer decision to 9.3. No approval to proceed is implied.

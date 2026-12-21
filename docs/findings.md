@@ -41,6 +41,8 @@ Measure idle and active traffic separately before sizing a writer queue. Disting
 
 Repeat [hard termination](../scripts/concurrency/recovery.mjs) and [caught rollback](../test/workspaces.test.mjs) when changing publication, process ownership or filesystem. A one-file kill cannot establish recovery for a partial multi-file edit or power loss.
 
+**21 December 2026 · [Implementation request replay](plans/stage-9-persistent-coordinator.md#scripted-results).** Persist intent separately before publication. A kill before commit and a kill after commit both left the expected file. Only the second had a matching event. Check the current verification even when projecting pending status. A stale receipt initially advertised readiness although application itself refused it. Repeat both kills and the superseded verification case when changing the transaction or reconnect path. A pending intent is a reason to inspect, even after someone restores the old bytes.
+
 ## Board pages and outstanding decisions
 
 A busy event stream can push a stalled attempt off every recent preview. For each open attempt, check its own latest task event and update time. Count inspections and pending mail across the reviewer's scope before selecting a page. A cursor continues one list. It cannot establish that other queues are empty.
@@ -69,6 +71,8 @@ A prepared checkout proves allocation. Check the attempt's claim and the authori
 
 **21 December 2026 · [Live Director trials](reports/development-pilot.md#experiment-10--live-research-delegation).** A temporary research channel returned reviewed answers without a Director board identity. A separate [implementation trial](reports/development-pilot.md#experiment-11--live-implementation-and-verification) went from assignment to verified application without a manual relay. Record setup separately. The Director still supplied the implementation objective in the initial prompt, provisioned both pairs of chats and started the dispatchers. Keep those steps visible when evaluating autonomy.
 
+**21 December 2026 · [Experiment 12](plans/stage-9-persistent-coordinator.md#phase-91-evidence).** Give a waiting Worker the exact discovery spelling for the [portable client](../scripts/call.mjs). Use `--worker list-tools`, or `list-tools` with a wrapper that supplies `--worker`. The guessed `list` went to the server as a tool call and was denied. Registration and a completed Desktop turn still left the attempt unclaimed. Recheck [the CLI regression](../test/implementation.test.mjs) when the wrapper changes.
+
 ## Literal paths in Git and Node
 
 Passing a path as one argument still allows the receiving tool to interpret a pattern. During [8.3](reports/stage-8-system-review.md#repository-preflight-results), Node 26 selected `pages/i/answer a.test.mjs` when asked for `pages/[id]/answer [ab].test.mjs`. A passing neighbor could have produced misleading evidence.
@@ -80,6 +84,8 @@ Keep the reviewed path literal in the receipt. Use Git's `--literal-pathspecs` a
 Assert the expected transition at every critical step and verify application and cleanup before reporting success. An action may return a status snapshot when the requested transition cannot happen. Check both a known failure and a full pass after changing the driver.
 
 **20 December 2026.** During [8.2B](reports/stage-8-system-review.md#bounded-runner-results) the [mixed-team driver](../scripts/acp-mixed.mjs) printed success after OpenCode failed to start. Its actions returned status objects instead of retrying, verifying or applying. It now fails on the missing Worker completion, absent bound receipt or incomplete application and retirement. Tested both startup failure and a successful run with scripted provider responses.
+
+**21 December 2026 · [Nested verification](plans/stage-9-persistent-coordinator.md#scripted-results).** A child `node --test` inheriting `NODE_TEST_CONTEXT` on Node 26.7.0 warned about recursive execution, skipped every file and exited zero. Use a minimal child environment and assert test counts as well as exit status. Require the intended failure on the unmodified fixture first. Repeat this control when changing test runners or environment forwarding.
 
 ## Microsandbox timeouts
 

@@ -4,23 +4,25 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.0 complete · Experiment 12 proposed**
+**21 December 2026 · Stage 9.1 complete on its local branch · 9.2 proposed**
 
-**Goal and scope.** The user approved preserving the development pilot, merging it locally and preparing [Stage 9](plans/stage-9-persistent-coordinator.md). The next question is whether a Director can submit an implementation objective, disconnect and retrieve a verified result without taking a board role or relaying the objective manually.
+**Goal and scope.** The user authorized [Experiment 12](plans/stage-9-persistent-coordinator.md#phase-91-evidence), including separate permissions for the initial Desktop pair and a fresh repeat. Prove implementation intake and verified retrieval after the requester disconnects. Stage 9 remains open. No service lifecycle work has started.
 
-**Baseline.** Use local `main` containing merge `b16bdc9`. It combines `c49c324` (including 8.9G) and `861706d` (the experimental pilot). The sibling pilot worktree alone lacks the later integration and plan. These changes have not been pushed. Development build `541de60a428d` uses schema 15. The project pin remains `357ee01efbb1`, schema 13. No live connection was needed.
+**Baseline.** Use the sibling checkout `/Users/larshelg/comfyui/another/coordinator-stage-9-1` on `codex/stage-9-1`. Local main was `b525af5`, including the Stage 9.0 merge `b16bdc9`. Implementation `7c0962b` and the verified discovery test at `f931048` are branch-only. Use the branch tip for this handoff. A different clone or the primary checkout lacks this work. Development build `541de60a428d`, schema 15, remains unchanged. The primary project's recorded pin is `357ee01efbb1`, schema 13. No live board connection was needed.
 
-**Evidence.** [9.0 checks](plans/stage-9-persistent-coordinator.md#phase-90-evidence) passed 245 tests, including 40 pilot checks that also passed separately. The [eleven experiments](reports/development-pilot.md) include two live Desktop pairs with zero manual relays after setup. Only research used the request channel. Implementation still arrived in the initial prompt. Neither trial used a persistent service or enforced the experimental turn guard.
+**Evidence.** [Scripted checks](plans/stage-9-persistent-coordinator.md#scripted-results) passed 259 tests with `pnpm check` and 54 focused checks separately. The [first live Worker](plans/stage-9-persistent-coordinator.md#live-desktop-results) stopped at discovery before claiming. The fresh pair used the exact [portable command](findings.md#worker-turns-and-director-requests), one assignment and one reminder. No manual objective or result relays or Director session. Independent inspection matched the accepted input, applied event and file. Three source tests and 390 oracle cases passed.
 
-**Decisions and open questions.** Retain [optimized direct SQLite](reports/stage-8-9-concurrency.md#phase-g-evidence) as the baseline. The writer and claim adapters remain experimental. Keep grants independent of request text, inspect [uncertain sends](findings.md#assignment-delivery-and-review-reminders) and reconcile [interrupted publication](findings.md#interrupted-file-publication). The [component review](plans/stage-9-persistent-coordinator.md#component-review) explains what transfers.
+**Decisions and limits.** Preserve [the experimental boundary](architectur.md#development-requests-and-service-ownership). The channel uses a trusted operator, one revocable grant and one synthetic repository. Never install its fixture table or triggers on a live board. A kill before application commit left reviewed bytes without the receipt. Preserve the [inspection hold](findings.md#interrupted-file-publication). Neither Desktop identity nor this fixture enforces per-turn isolation. Keep direct SQLite as the reference. Service ownership and writer selection are separate decisions.
 
-**In flight and authority.** No outstanding trial work, sends, temporary boards or dispatchers. The four live chats remain. The approved 9.0 work ends here. Further execution, chats or messages, provider use, live data access, installation, activation and push require their own scope.
+**In flight.** Both dispatchers exited. Both trial boards, wrappers, repositories and managed worktrees were removed. Four idle Desktop chats remain. The first prompt arrived but had no claim or report. Its grant was revoked and the clean workspace retired. The repeat's assignment and reviewer delivery were settled. No uncertain sends, active writers or fixture cleanup remain.
 
-**Next action.** Check `git status -sb` and `git merge-base --is-ancestor b16bdc9 HEAD`. Confirm the plan is present. Review [9.1](plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) with the user. If authorized, begin with the scripted request test on a disposable board. The existing channel must reject an implementation payload without creating a task. Preserve that behavior for catalog requests outside their allowed scope.
+**Authority.** The approved work ends at 9.1 and local branch commits. No merge, push, PR, paid provider, service activation, release change or production data access. Further trials, messaging and 9.2 require their own authorization. Preserve unrelated edits in the primary checkout.
+
+**Next action.** Confirm `git status -sb`, `git log -3 --oneline` and `git merge-base --is-ancestor f931048 HEAD` in the sibling checkout. If missing, locate the local branch before proceeding. Review the [9.2 proposal](plans/stage-9-persistent-coordinator.md#92--service-lifecycle) with the user. Recommend proving exclusive ownership across path aliases, explicit unavailability, reconnect and drain on one disposable board before choosing any shared writer.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read docs/director-handoff.md, the Stage 9 plan and the development pilot report. Verify the merged baseline and brief me on Experiment 12, including how to separate requests from edit and application permissions. Keep the live board and installed release untouched.
+> Act as Director using $coordinator-director in /Users/larshelg/comfyui/another/coordinator-stage-9-1 on codex/stage-9-1. Verify f931048 is present and read docs/director-handoff.md and the Stage 9 plan. Review Experiment 12 and brief me on the proposed 9.2 lifecycle checks. Do not implement, launch, merge or touch live data.
 
 ## Previous handoff at Stage 8.9G
 

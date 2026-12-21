@@ -30,27 +30,32 @@ The Coordinator stays available for requirements and design changes while the Or
 
 ## Development requests and service ownership
 
-**Experimental on local main.** The [development pilot](reports/development-pilot.md) adds scripts and regression tests. The product still uses the [existing board connections](#shared-state). The installed Coordinator has no Director board role or implementation request endpoint.
+**Experimental only.** The [development pilot](reports/development-pilot.md) and [Experiment 12](plans/stage-9-persistent-coordinator.md#phase-91-evidence) use disposable boards. The product still uses the [existing board connections](#shared-state). Neither the product nor the installed release has a Director role or implementation request tool.
 
 ```mermaid
 flowchart LR
-    D[Director outside the board] -->|Experiment 10| Q[Research request channel]
+    D[Director outside the board] -->|Experiment 10| Q[Research request]
     Q --> C[Development Coordinator]
     D -->|Experiment 11 setup prompt| C
-    D -.->|Experiment 12 proposed| I[Scoped implementation request]
-    I -.-> C
-    C -->|Assign through MCP| W[Worker]
+    D -->|Experiment 12| I[Implementation request]
+    G[Operator grant] --> I
+    I --> C
+    C -->|Managed assignment| W[Worker]
     W -->|Report| C
     C -->|Review| B[(Disposable board)]
     B -->|Reviewed research answer| Q
     Q -->|Scoped status| D
-    B -.->|Proposed verified receipt| I
-    I -.-> D
+    B -->|Accepted input and verified digest| A[Owner application]
+    G -->|Separate permission| A
+    A -->|Receipt and destination check| I
+    I -->|Scoped evidence| D
 ```
 
-The pilot channel binds a requester and reviewer in a trusted fixture. It stores a bounded catalog question and links it to the selected task and attempt. The requester can reconnect to read a reviewed projection. A separately prompted implementation used existing worktree, verification and application tools. Both live trials needed prearranged chats, a portable MCP wrapper and a temporary dispatcher.
+The original research channel accepts only catalog questions. The [implementation channel](../scripts/implementation-channel.mjs) serves one request on a fresh board. The trusted launcher supplies the requester key outside the message. The operator binds its hash to the board, reviewer and exact Git scope. A request cannot create a task or approve an edit. The [Coordinator adapter](../scripts/implementation-review.mjs) binds the request, task, attempt and managed worktree in the allocator's transaction. Existing Desktop dispatch reserves delivery after that commit. A Worker claims through the normal dedicated connection.
 
-**Proposed [Stage 9](plans/stage-9-persistent-coordinator.md).** A local service would own one managed board, enforce grants, schedule authorized work and reconcile interrupted operations. The Coordinator retains assignment and review decisions. An implementation request would reference independent authorization for workspace edits and application. Turn IDs help correlate calls. A trusted runner must separately control which execution can write.
+The owner supplies the reviewed digest. The adapter commits publication intent before calling the product application path. A disposable trigger requires a permit visible only in the authorized write transaction. That transaction binds the application event to the request. A reconnect compares the accepted attempt, sealed patch, current verification, receipt and source bytes even after workspace retirement. An intent without matching evidence requires inspection. No requester operation retries a send or publication.
+
+The fixture trusts local identities and code under one OS account. Revoking the grant cannot stop a running shell. The private key is a test capability and the table and triggers have no production migration. A [proposed service](plans/stage-9-persistent-coordinator.md) would own one managed board, enforce grants, schedule authorized work and reconcile interruptions. A trusted runner would still need to control execution independently of turn metadata.
 
 A queue acknowledgement, a claim, a verified candidate and an applied change are separate facts. [Uncertain delivery](findings.md#assignment-delivery-and-review-reminders) and [partial publication](findings.md#interrupted-file-publication) require inspection. The [8.9 writer comparison](reports/stage-8-9-concurrency.md#corrected-measurements) leaves optimized direct SQLite as the reference while service ownership and write strategy are evaluated separately.
 

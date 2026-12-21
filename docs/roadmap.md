@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.0 complete · 9.1 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | The [development pilot](reports/development-pilot.md) is integrated locally. Experiment 12 would connect implementation requests to reviewed evidence across a Director reconnect. |
+| 9.1 complete locally · 9.2 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Experiment 12](plans/stage-9-persistent-coordinator.md#live-desktop-results) recovered a verified implementation after reconnect on a disposable board. Service lifecycle remains proposed. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

@@ -4,11 +4,11 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.2 verified locally · 9.3 proposed**
+**21 December 2026 · Stage 9.2 integrated into main · 9.3 proposed**
 
 **Goal and scope.** The user authorized only [9.2 service lifecycle](plans/stage-9-persistent-coordinator.md#phase-92-evidence). Prove one foreground owner, reconnect, drain and explicit unavailability without a silent direct fallback. The phase passed on disposable boards. Stage 9 remains open. The plan points to 9.3 as the next decision. No work there has started.
 
-**Baseline.** Use `/Users/larshelg/comfyui/another/coordinator-stage-9-2` on `codex/stage-9-2`. This sibling starts at local main `9c0854a`, including the integrated [9.1 request pilot](plans/stage-9-persistent-coordinator.md#phase-91-evidence) and the [Director simplicity guidance](../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). Implementation and tests are verified at `76c9b28`. Use the branch tip for this handoff. Main and a remote clone lack these local 9.2 commits. Development build `541de60a428d` uses schema 15. The primary project still selects `357ee01efbb1`, recorded schema 13. No installed or production connection was used.
+**Baseline.** Start from current `main`. It advanced from `9c0854a` to the 9.2 handoff at `3f3f95e`, including implementation and tests at `76c9b28`. Commit `1b98892` records [future skill research](future-work/agent-engineering-judgment.md). Development build `541de60a428d` uses schema 15. The primary project still selects `357ee01efbb1`, recorded schema 13. No installed or production connection was used.
 
 **Evidence.** [Seven lifecycle tests](../test/lifecycle.test.mjs) passed separately and in `pnpm check` with 266 tests. Three extra runs of the four contention and interruption cases passed. A bare Unix listener released its name before the last connection finished. The [foreground adapter](architectur.md#foreground-lifecycle-experiment) holds a directory reservation through drain. The two kills gave identical unavailable responses with different committed state. Observe process exit and reconcile the request before removing stale files. Never infer permission to restart or replay from a failed connection. See the [finding](findings.md#foreground-ownership-during-drain).
 
@@ -16,13 +16,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **In flight.** None. All trial children exited. Temporary boards, sockets, reservations and repositories were removed. No new Desktop chats, providers, deliveries or external effects.
 
-**Authority.** Permission covered local 9.2 work and branch commits only. No merge, push, PR, service installation, activation, production data, paid providers or Desktop launches. Further implementation requires user direction.
+**Authority.** The user authorized integrating and pushing 9.2 and the pending research, then discussing 9.3. No 9.3 implementation, installation, activation, production access or further publication is authorized by this handoff.
 
-**Next action.** Check `git status -sb`, `git log -3 --oneline` and `git merge-base --is-ancestor 76c9b28 HEAD`. Locate the sibling branch if missing. Review [the 9.2 outcome](plans/stage-9-persistent-coordinator.md#outcome-and-lessons) and [8.9 results](reports/stage-8-9-concurrency.md#corrected-measurements) before recommending whether to authorize, narrow or defer 9.3. The [post-stage simplification challenge](future-work/simplification.md) remains unscheduled.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor 1b98892 HEAD`. Read [the 9.2 outcome](plans/stage-9-persistent-coordinator.md#outcome-and-lessons) and [8.9 measurements](reports/stage-8-9-concurrency.md#corrected-measurements). Discuss whether a managed board needs exclusive write access and recovery of lost replies before comparing writer performance. The [post-stage simplification challenge](future-work/simplification.md) remains unscheduled.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in /Users/larshelg/comfyui/another/coordinator-stage-9-2 on codex/stage-9-2. Verify 76c9b28 is present. Read the current handoff, Stage 9 plan and simplicity guidance. Review the 9.2 evidence and advise whether 9.3 would help the next project. Keep this briefing read-only.
+> Act as Director using $coordinator-director on main. Verify 1b98892 is present. Read the current handoff, Stage 9 plan and simplicity guidance. Explain what remains unproven about older direct writers and lost replies, and recommend the smallest useful 9.3 scope. Keep this briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

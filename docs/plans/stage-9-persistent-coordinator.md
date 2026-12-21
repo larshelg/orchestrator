@@ -9,7 +9,7 @@ current_phase: "9.3"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 and 9.1 integrated into `main` · 9.2 complete on `codex/stage-9-2`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. Status and current phase refer to the next proposed work. Phases 9.3–9.9 remain unstarted. No service is installed.
+**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. Status and current phase refer to the next proposed work. Phases 9.3–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -64,6 +64,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run a real pair, then a fresh pair after a discovery failure. | Bound each foreground run to one assignment and one reminder on its own disposable board. No paid providers. | Separate direct user approvals for the first live trial and the repeat. |
 | 2026-12-21 | Integrate 9.1 and publish the consolidated branch. | Fast-forward `main` to `118917b` and carry forward the [simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). Keep 9.2 a separate decision. | User authorized consolidation and push. |
 | 2026-12-21 | Limit 9.2 to one foreground owner on disposable boards. | Reuse the 9.1 channel and direct SQLite. Add only the reservation needed through drain. Defer database ownership and any writer decision. | User authorized 9.2 and local branch commits. Director selected the [small experiment](#phase-92-evidence). |
+| 2026-12-21 | Integrate 9.2 and publish the consolidated branch. | Fast-forward `main` to `3f3f95e`. Keep the foreground adapter experimental and the original 9.3 checklist open for discussion. | User authorized integration, verification and push. |
 
 ## Development checklist
 
@@ -202,6 +203,8 @@ Keep the original fixtures available as regression tests. The decisions below de
 | Both interruptions | The stale directory blocked a restart. Status and submit stayed unavailable and left storage unchanged, including after cleanup before restart. The fixture observed the exact child's exit, checked the stored ID, integrity and foreign keys, then removed its stale socket and empty directory. Only the confirmed precommit case was resubmitted after explicit restart. The other recovered by status alone. |
 
 **Reproduction.** Run `pnpm check` from the worktree, then `node --test test/lifecycle.test.mjs` for the [seven lifecycle cases](../../test/lifecycle.test.mjs). They need local Unix sockets and disposable Git and SQLite fixtures. Node 26.7.0 and pnpm 11.25.0 passed 266 tests on unchanged build `541de60a428d`, schema 15. Three more focused runs of the alias race, drain and both interruptions passed all 12 checks. Processes, signals, sockets, Git and SQLite were real. Requesters, identities, fault injection and operator reconciliation were scripted. All owners exited and the fixtures removed their private directories. No production connection, Desktop launch, provider or external action.
+
+**Integration check · 21 December 2026.** On `main` at `1b98892`, `pnpm check` passed all 266 tests on build `541de60a428d`. All seven lifecycle cases passed again in isolation. The [8.9 audit](../../scripts/concurrency/audit.mjs) reconciled 254 runs and 20,296 acknowledged commands across eight saved files. This verified the existing measurements without collecting new throughput data. The project pin stayed at `357ee01efbb1`.
 
 #### Operator cost and decision
 

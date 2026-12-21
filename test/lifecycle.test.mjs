@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import {
   existsSync,
+  copyFileSync,
+  renameSync,
   linkSync,
   rmdirSync,
   symlinkSync,
@@ -19,7 +21,8 @@ import {
   grant,
   request as direct,
 } from "../scripts/implementation-channel.mjs";
-import { managed } from "../scripts/lifecycle-client.mjs";
+import { backup } from "node:sqlite";
+import { build, managed, protocol } from "../scripts/lifecycle-client.mjs";
 import { fixture } from "../scripts/research-fixture.mjs";
 
 const unavailable = { state: "unavailable" },
@@ -151,7 +154,11 @@ async function admitted(f) {
     socketPath: f.endpoint,
     method: "POST",
     agent: false,
-    headers: { authorization: f.key, expect: "100-continue" },
+    headers: {
+      authorization: f.key,
+      expect: "100-continue",
+      "x-coordinator-pilot": protocol,
+    },
   });
   const ready = once(req, "continue");
   req.flushHeaders();
@@ -284,3 +291,90 @@ for (const cut of ["before", "after"]) {
     },
   );
 }
+
+test(
+  "9.8 health and admission reject incompatible clients and boards without migration",
+  options,
+  async (t) => {
+    const f = setup(t),
+      owner = await f.start();
+    const health = { op: "health" };
+    const version = () => f.db.one("PRAGMA data_version").data_version;
+    const before = version();
+    assert.deepEqual(await f.ask(health), {
+      state: "ready",
+      build,
+      schema: 15,
+    });
+    assert.deepEqual(
+      await managed(f.endpoint, randomUUID(), health),
+      unavailable,
+    );
+    for (const advertised of [
+      undefined,
+      "1/000000000000/15",
+      `1/${build}/13`,
+    ]) {
+      const headers = { authorization: f.key };
+      if (advertised) headers["x-coordinator-pilot"] = advertised;
+      const req = request({
+        socketPath: f.endpoint,
+        agent: false,
+        method: "POST",
+        headers,
+      });
+      const response = once(req, "response");
+      req.end(JSON.stringify(f.submit));
+      const [res] = await response;
+      res.resume();
+      assert.equal(res.statusCode, 503);
+    }
+    assert.equal(f.saved(), null);
+    assert.equal(version(), before);
+    f.db.db.exec("PRAGMA user_version=14");
+    assert.deepEqual(await f.ask(health), unavailable);
+    assert.deepEqual(await f.ask(f.status), unavailable);
+    assert.deepEqual(await f.ask(f.submit), unavailable);
+    assert.equal(f.db.one("PRAGMA user_version").user_version, 14);
+    assert.equal(f.saved(), null);
+    f.db.db.exec("PRAGMA user_version=15");
+    await f.stop(owner);
+    assert.deepEqual(await f.ask(health), unavailable);
+  },
+);
+
+test(
+  "9.8 drain and restore the WAL snapshot at the bound path before restart",
+  options,
+  async (t) => {
+    const f = setup(t),
+      owner = await f.start();
+    assert.deepEqual(await f.ask(f.submit), submitted);
+    const snapshot = join(f.dir, "snapshot.sqlite");
+    await backup(f.db.db, snapshot);
+    await f.stop(owner);
+    // The grant is bound to the board's canonical path. A copy is not a second service.
+    const staging = join(f.dir, "restore.sqlite");
+    copyFileSync(snapshot, staging);
+    assert.equal(await f.start(staging), null);
+    f.db.db.close();
+    try {
+      for (const suffix of ["-wal", "-shm"])
+        assert(!existsSync(f.path + suffix));
+      renameSync(f.path, join(f.dir, "preserved.sqlite"));
+      renameSync(staging, f.path);
+    } finally {
+      f.db.db.open();
+    }
+    const fresh = await f.start();
+    assert.deepEqual(await f.ask({ op: "health" }), {
+      state: "ready",
+      build,
+      schema: 15,
+    });
+    assert.deepEqual(await f.ask(f.status), submitted);
+    assert.deepEqual(await f.ask(f.submit), submitted);
+    assert.equal(f.saved(), f.submit.id);
+    await f.stop(fresh);
+  },
+);

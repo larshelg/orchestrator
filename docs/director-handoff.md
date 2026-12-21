@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.7 integrated into local main · 9.8 proposed**
+**21 December 2026 · Stage 9.8 verified locally · 9.9 proposed**
 
-**Scope.** The [9.7 trial](plans/stage-9-persistent-coordinator.md#phase-97-evidence) reconstructed next actions for the assigned reviewer from durable evidence. A real process kill left a partially applied two-file change. The pilot held the destination against a second board. A remaining hold requires owner inspection even after a successful commit.
+**Result.** The [operations rehearsal](plans/stage-9-persistent-coordinator.md#phase-98-evidence) verified health, drain and restoration of a path-bound request. The [two-release replay](../scripts/operations-replay.mjs) preserved pending work across migration and rollback. A later review decision blocked another rollback in the rehearsal. Operators must still reconcile later work before any real restore.
 
-**Checkout.** Local `main` advanced from `7ac1eff` to `e8d59e5` by fast-forward. The commit includes the [recovery module](../scripts/implementation-recovery.mjs), tests and documentation. The sibling worktree `../coordinator-stage-9-7` remains on `codex/stage-9-7`. Nothing was pushed.
+**Checkout.** Stage 9.8 is uncommitted in `../coordinator-stage-9-8` on `codex/stage-9-8` from `13cd9ed`. Check `git status -sb` and `git diff` and include the untracked replay script. Another clone would miss the listener changes, tests and evidence.
 
-**Verification.** All 294 tests passed in `pnpm check`. The [nine targeted checks](plans/stage-9-persistent-coordinator.md#phase-97-evidence) passed separately. Development build `541de60a428d` uses schema 15. The recorded installed pin remains `357ee01efbb1`, schema 13. Test processes stopped and fixtures were removed. No live board, new chats, provider calls, release activation or push.
+**Verification.** Node 26.7.0 and pnpm 11.25.0. All 296 tests passed in `pnpm check`. The 20 focused tests and two-build replay passed independently. The rehearsal copied the 6H release `357ee01efbb1` (schema 13) and the development build `541de60a428d` (schema 15) into a temporary project. Clients stopped and test data was removed. No live migration, production activation, chats, provider calls or push.
 
-**Next action.** Check `git status -sb` and `git merge-base --is-ancestor e8d59e5 HEAD` on main. [9.8 operations](plans/stage-9-persistent-coordinator.md#98--operations) remains a proposal. Keep any backup, migration and rollback trials on disposable copies.
+**Next action.** Review the worktree for integration. [9.9 acceptance](plans/stage-9-persistent-coordinator.md#99--acceptance) requires separate authorization. Agree on the external objective, teams, interruption and permitted actions before launching anything.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on main. Confirm e8d59e5 is present and read the 9.7 evidence. Brief me on the smallest useful 9.8 rehearsal. Keep the briefing read-only.
+> Act as Director using $coordinator-director in the coordinator-stage-9-8 worktree. Read the 9.8 evidence and review the diff including untracked files against 13cd9ed. Brief me on the smallest credible 9.9 acceptance trial. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

@@ -4,12 +4,12 @@ title: Persistent Coordinator service
 status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.8"
+current_phase: "9.9"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.7 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) [Worker management](#phase-96-evidence) and [recovery](#phase-97-evidence) passed on disposable boards. The next proposal is 9.8. Phases 9.8 and 9.9 remain unstarted. No service is installed.
+**9.0 through 9.7 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence), [Worker management](#phase-96-evidence) and [recovery](#phase-97-evidence) passed on disposable boards. [9.8 operations](#phase-98-evidence) passed in a separate worktree. Phase 9.9 remains proposed and requires separate authorization. No service is installed.
 
 ## Objective and scope
 
@@ -74,6 +74,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Integrate 9.4–9.6 together. | Fast-forward local `main` from `05941cc` to `a99c73d`. The controller remains experimental. | User approved local commit and integration. No publication, activation or 9.7 work. |
 | 2026-12-21 | Run 9.7 on `codex/stage-9-7` from `7ac1eff`. | Reconstruct reviewer guidance from existing receipts. Kill a disposable publisher between file writes, compare both hashes and check a second board targeting the same checkout. No automatic repair. | User approved the next phase. No rollout or live data. |
 | 2026-12-21 | Integrate 9.7 into local `main`. | Fast-forward from `7ac1eff` to `e8d59e5`. Keep recovery in the disposable pilot. | User authorized integration. No push, activation or 9.8 work. |
+| 2026-12-21 | Run 9.8 from `13cd9ed` on `codex/stage-9-8`. | Rehearse active WAL backup, drain, migration and paired release rollback in temporary projects. Check client compatibility and read-only health. | User requested 9.8. No production pin or live board changes. |
 
 ## Development checklist
 
@@ -133,7 +134,7 @@ Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-w
 
 ### 9.8 · Operations
 
-- [ ] Demonstrate health checks, drain, backup, migration, restore and rollback on disposable copies with matching build and schema. Block incompatible clients and avoid implicit migration during status checks.
+- [x] Demonstrate health checks, drain, backup, migration, restore and rollback on disposable copies with matching build and schema. Block incompatible clients and avoid implicit migration during status checks. [Results](#phase-98-evidence)
 
 ### 9.9 · Acceptance
 
@@ -339,6 +340,24 @@ A separate read confirmed one generation of the assignment marked `received`, on
 
 **Integration check · 21 December 2026.** On local `main` at `e8d59e5`, `pnpm check` passed all 294 tests with none skipped on build `541de60a428d`. Biome flagged the pre-existing broken pnpm cache link to the Stage 6H fixture. All six changed JavaScript files passed separate lint and format checks. Documentation validation resolved 1,436 links and parsed 36 diagrams.
 
+### Phase 9.8 evidence
+
+**21 December 2026 · Operations.** Two rehearsals used private temporary directories. The first exercised the foreground pilot with a path-bound request grant. The second used real packaged stdio MCP servers, an ordinary synthetic board and the existing installer and board commands. Neither needed a live board, Desktop chats or provider credentials.
+
+| [Listener checks](../../test/lifecycle.test.mjs) | Observed behavior |
+| --- | --- |
+| Health and compatibility | An authenticated health request returned the running build and schema. Missing, stale-build and mismatched-schema client headers failed before submission. The wrong key received no health information. A schema mismatch blocked health, status and submission without migration. |
+| Drain | An admitted submission completed while shutdown refused new requests and a second owner. The existing timeout bounded a stalled upload. Health failed after exit. |
+| Restore | A SQLite backup captured the committed request while the listener was running. An alternate path could not start a second owner with the copied grant. After drain and closure of the remaining database handle, the test preserved the original, restored a copy at the bound path and recovered the same request ID across restart and resubmission. |
+
+**[Packaged rollback](../../scripts/operations-replay.mjs).** Build `357ee01efbb1` (schema 13) created an assignment and pending report. With the MCP clients still connected and a nonempty WAL, the rehearsal preserved all rows in all 17 source tables. After closing both clients, the explicit migration to `541de60a428d` (schema 15) matched the rehearsal across all 22 tables. The two mismatched CLI status probes refused the board. Fresh matching MCP connections confirmed their loaded and configured builds and recovered the same pending message.
+
+The rehearsal kept the upgraded board and restored a separate copy of its pre-upgrade backup under the old release. It then returned to the upgraded pair and accepted the report. That decision changed the newer board. The rehearsal refused another rollback, preserved the acknowledged delivery and left the older copy pending. SQLite integrity and foreign-key checks passed. The comparison is an assertion for this stopped, synthetic fixture. The installer does not automatically reconcile later work.
+
+**Reproduce.** Run `pnpm check` first. With a verified local copy of the 6H bundle, run `node scripts/operations-replay.mjs /absolute/path/to/.coordinator/releases/357ee01efbb1`. The argument is a release directory. The script generates all board paths and cleans up its temporary project. For the independent checks run `node --test test/lifecycle.test.mjs test/upgrade.test.mjs test/installation.test.mjs`.
+
+**Verification.** Node 26.7.0 and pnpm 11.25.0. All 296 tests passed in `pnpm check` with none skipped. The packaged rehearsal passed again after rebuilding. The 20 focused tests passed separately. The live board and project pin were untouched.
+
 ## Outcome and lessons
 
 **Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
@@ -351,4 +370,4 @@ At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--d
 
 **Recommendation after 9.4.** Keep direct clients and the compatibility tests. The interruption exposed no need for a bridge or a shared writer. Revisit viewer permissions if a user needs to grant another chat read-only access.
 
-**Later decisions, no authorization implied.** Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.
+**Later decisions, no authorization implied.** Keep installation separate. Require 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.

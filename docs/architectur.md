@@ -69,6 +69,8 @@ The owner resolves the board's real path, rejects multiple hard links and reserv
 
 After a hard stop the client reports `unavailable` and leaves the reservation alone. A failed connection cannot establish whether a write committed. The [rehearsal](../test/lifecycle.test.mjs) observes process death and reconciles the exact request before removing its own stale files and explicitly starting a new owner. This protects cooperating services in the trusted fixture. Other SQLite clients still have their existing direct access. The next experiment separates the right to dispatch an assignment from ordinary board access.
 
+[Stage 9.8](plans/stage-9-persistent-coordinator.md#phase-98-evidence) added a protocol, build and schema header to the [pilot client](../scripts/lifecycle-client.mjs). The listener verifies the release package at startup and checks the build marker and board on requests. Health and status use read-only connections. With an active requester key, `{op: "health"}` reports readiness for this listener, build and board only. It cannot attest to Worker health or an outstanding external send. Drain still requires stopping independent writers separately.
+
 ### Operational supervision experiment
 
 [Stage 9.3](plans/stage-9-persistent-coordinator.md#phase-93-evidence) uses one foreground [supervisor](../scripts/implementation-supervisor.mjs) for one approved implementation request. It runs separately from 9.2 intake. The operator binds a fresh private key to the submitted payload, board, repository scope, reviewer and selected Worker. Reviewer and Worker stdio processes still use their own Store connections. No MCP tool changes or product migration.

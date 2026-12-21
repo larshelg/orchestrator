@@ -9,7 +9,7 @@ current_phase: "9.9"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.7 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence), [Worker management](#phase-96-evidence) and [recovery](#phase-97-evidence) passed on disposable boards. [9.8 operations](#phase-98-evidence) passed in a separate worktree. Phase 9.9 remains proposed and requires separate authorization. No service is installed.
+**9.0 through 9.8 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence), [Worker management](#phase-96-evidence), [recovery](#phase-97-evidence) and [operations](#phase-98-evidence) passed on disposable boards. Phase 9.9 remains proposed and requires separate authorization. No service is installed.
 
 ## Objective and scope
 
@@ -75,6 +75,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run 9.7 on `codex/stage-9-7` from `7ac1eff`. | Reconstruct reviewer guidance from existing receipts. Kill a disposable publisher between file writes, compare both hashes and check a second board targeting the same checkout. No automatic repair. | User approved the next phase. No rollout or live data. |
 | 2026-12-21 | Integrate 9.7 into local `main`. | Fast-forward from `7ac1eff` to `e8d59e5`. Keep recovery in the disposable pilot. | User authorized integration. No push, activation or 9.8 work. |
 | 2026-12-21 | Run 9.8 from `13cd9ed` on `codex/stage-9-8`. | Rehearse active WAL backup, drain, migration and paired release rollback in temporary projects. Check client compatibility and read-only health. | User requested 9.8. No production pin or live board changes. |
+| 2026-12-21 | Integrate 9.8 into local `main`. | Fast-forward from `13cd9ed` to `9f6412c`. Keep the listener and operations rehearsal experimental. | User authorized commit and integration. No push, activation or 9.9 trials. |
 
 ## Development checklist
 
@@ -357,6 +358,8 @@ The rehearsal kept the upgraded board and restored a separate copy of its pre-up
 **Reproduce.** Run `pnpm check` first. With a verified local copy of the 6H bundle, run `node scripts/operations-replay.mjs /absolute/path/to/.coordinator/releases/357ee01efbb1`. The argument is a release directory. The script generates all board paths and cleans up its temporary project. For the independent checks run `node --test test/lifecycle.test.mjs test/upgrade.test.mjs test/installation.test.mjs`.
 
 **Verification.** Node 26.7.0 and pnpm 11.25.0. All 296 tests passed in `pnpm check` with none skipped. The packaged rehearsal passed again after rebuilding. The 20 focused tests passed separately. The live board and project pin were untouched.
+
+**Integration check · 21 December 2026.** On local `main` at `9f6412c`, `pnpm check` passed all 296 tests with none skipped on build `541de60a428d`. The two-release replay preserved the pending review across restore and blocked rollback after acceptance. Documentation checks resolved 1,442 links and parsed 36 diagrams. Biome reported the existing broken link to the Stage 6H fixture in the ignored pnpm cache. All four changed JavaScript files passed separate lint and format checks.
 
 ## Outcome and lessons
 

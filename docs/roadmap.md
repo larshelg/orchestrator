@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.8 verified locally · 9.9 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Operations](plans/stage-9-persistent-coordinator.md#phase-98-evidence) passed health, drain, restore and two-release rollback checks on disposable boards. No rollout. |
+| 9.8 integrated · 9.9 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Operations](plans/stage-9-persistent-coordinator.md#phase-98-evidence) passed health, drain, restore and two-release rollback checks on disposable boards. No rollout. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

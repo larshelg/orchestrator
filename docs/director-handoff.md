@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.8 verified locally · 9.9 proposed**
+**21 December 2026 · Stage 9.8 integrated into local main · 9.9 proposed**
 
 **Result.** The [operations rehearsal](plans/stage-9-persistent-coordinator.md#phase-98-evidence) verified health, drain and restoration of a path-bound request. The [two-release replay](../scripts/operations-replay.mjs) preserved pending work across migration and rollback. A later review decision blocked another rollback in the rehearsal. Operators must still reconcile later work before any real restore.
 
-**Checkout.** Stage 9.8 is uncommitted in `../coordinator-stage-9-8` on `codex/stage-9-8` from `13cd9ed`. Check `git status -sb` and `git diff` and include the untracked replay script. Another clone would miss the listener changes, tests and evidence.
+**Checkout.** Local `main` advanced from `13cd9ed` to `9f6412c` by fast-forward. The commit includes the listener changes, replay script, tests and evidence. The sibling worktree `../coordinator-stage-9-8` remains on `codex/stage-9-8`. Nothing was pushed.
 
 **Verification.** Node 26.7.0 and pnpm 11.25.0. All 296 tests passed in `pnpm check`. The 20 focused tests and two-build replay passed independently. The rehearsal copied the 6H release `357ee01efbb1` (schema 13) and the development build `541de60a428d` (schema 15) into a temporary project. Clients stopped and test data was removed. No live migration, production activation, chats, provider calls or push.
 
-**Next action.** Review the worktree for integration. [9.9 acceptance](plans/stage-9-persistent-coordinator.md#99--acceptance) requires separate authorization. Agree on the external objective, teams, interruption and permitted actions before launching anything.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor 9f6412c HEAD` on main. [9.9 acceptance](plans/stage-9-persistent-coordinator.md#99--acceptance) requires separate authorization. Agree on the external objective, teams, interruption and permitted actions before launching anything.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in the coordinator-stage-9-8 worktree. Read the 9.8 evidence and review the diff including untracked files against 13cd9ed. Brief me on the smallest credible 9.9 acceptance trial. Keep the briefing read-only.
+> Act as Director using $coordinator-director on main. Confirm 9f6412c is present and read the 9.8 evidence. Brief me on the smallest credible 9.9 acceptance trial. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

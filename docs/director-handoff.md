@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 10 verified in development · Stage 9 core installed**
+**21 December 2026 · Stage 10.5 verified in development · Stage 9 core installed**
 
-**Outcome.** [Stage 10.4](reports/stage-10-simplification.md#candidate-acceptance) bound research scope to the attempt and reused managed delivery. Three local Workers reported, the Coordinator accepted all three and the Director sent zero follow-ups. Four reminders generated two extra reviewer turns. No speed or billing advantage established.
+**Outcome.** The [four-chat repeat](reports/stage-10-5-reminders.md#four-chat-repeat) delivered three research assignments with zero manual relays. One reminder covered A and B. The reviewer deliberately stopped before deciding C and resumed on the two-minute retry. No duplicate decisions. The [earlier trial](reports/stage-10-simplification.md#candidate-acceptance) explains why the timing matters.
 
-**Baseline.** Check local `main` and Git status. Candidate `8818e04be1e6` passed 301 tests on schema 16. The [installed core](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) remains `541de60a428d`, schema 15. No live upgrade, activation or publication. Cloud and external providers remain disabled.
+**Baseline.** Check Git status on local `main`. Candidate `ecfcc6074552` passed 306 tests on schema 16. [Installed core](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) remains `541de60a428d`, schema 15. The new timing requires no hooks. Slow turns can still receive duplicate reminders. No activation, migration or publication. Cloud and external providers remain disabled.
 
-**Closeout.** All attempts and inbox items settled. The dispatcher and preview stopped and disposable files were removed. Worker C’s report was accepted but Desktop still showed its turn in progress at cleanup. Do not resend. Inspect its state before reuse. Trial chat permissions are spent.
+**Closeout.** All four chats finished their turns. The board settled, the dispatcher stopped and the fixture was removed. Trial chat permissions are spent.
 
-**Next action.** Review the local diff and report before any commit or release decision. A rollout requires separate permission, private backups, rehearsal and verification with the new pin.
+**Next action.** Review the 10.5 diff for commit. A rollout requires separate permission, private backups, rehearsal and verification with the new pin.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the Stage 10 report and check current Git and installed release status. Brief me on the deployment decision without starting new chats or migrating data.
+> Act as Director using $coordinator-director. Read the Stage 10.5 report and check current Git and installed release status. Brief me on the deployment decision without starting new chats or migrating data.
 
 ## Previous handoff at Stage 8.9G
 

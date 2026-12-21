@@ -102,6 +102,8 @@ Start a dispatcher only for an explicitly authorized Coordinator or Orchestrator
 
 Keep a report readable until its recipient acts. Lease due deliveries together, respect unexpired leases across restarts and retry within the existing budget. Queue only the fixed reminder. Pairing or viewing never redirects reminders. A queue receipt alone cannot acknowledge or decide a report. After exhaustion allow the recipient to review directly or explicitly retry. Replaying an identical review records one decision, and a conflicting replay fails.
 
+When deciding a completed or failed report awaiting acknowledgment, allow 30 seconds for the reviewer to handle other due, unsent reports in that inbox. Keep them readable. Leave new arrivals, other message kinds and scheduled retries unchanged. Passive reads and identical decision replays must never extend this interval.
+
 ## Inspect the board
 
 ### Conversation and view

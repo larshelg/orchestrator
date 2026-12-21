@@ -1258,6 +1258,22 @@ export class Store extends Database {
           throw new Error("Use ack_message for nonterminal messages.");
         this.event(session.owner, null, msg.attempt_id, "ack", String(id));
       }
+      // Give the reviewer time to drain reports that arrived during this reminder.
+      // Leave future arrivals, blockers and delivery retries on their own schedules.
+      if (terminal(msg.kind)) {
+        const now = this.now();
+        this.run(
+          `UPDATE deliveries SET next_at=?
+           WHERE state='pending' AND tries=0 AND next_at<=?
+           AND message_id IN (SELECT id FROM messages WHERE recipient=?
+             AND acknowledged_at IS NULL AND kind IN ('completed','failed'))
+           AND EXISTS (SELECT 1 FROM deliveries WHERE message_id=? AND state='awaiting_ack')`,
+          now + 30_000,
+          now,
+          actor,
+          id,
+        );
+      }
       this.recordDecision(id, decision, note);
       if (msg.kind === "message" && msg.attempt_id !== null)
         this.run(

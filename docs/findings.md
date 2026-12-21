@@ -85,6 +85,8 @@ A prepared checkout proves allocation. Check the attempt's claim and the authori
 
 **21 December 2026 · [Research delivery](reports/stage-10-simplification.md#live-repeat-and-decision).** A received prompt does not prove that the assignment kept its original scope. A synthetic attempt acquired a workspace between research reservation and claim. [10.4](reports/stage-10-simplification.md#candidate-acceptance) now preserves that intent from assignment through claim in the development build. The separate reviewer reminder loop already works for workspace-free reports.
 
+**21 December 2026 · [Reviewer reminders](reports/stage-10-5-reminders.md#replay).** A queue receipt gives no evidence that the reviewer started. A real decision gives a narrow opportunity to check for overlapping reports. Preserve retries when a turn never starts, and keep board views passive.
+
 **21 December 2026 · [Dispatcher restart](reports/stage-9-persistent-coordinator.md#phase-99-evidence).** Preserve the board and target identities across restart. Check durable receipts before intervening. A queued assignment survived process loss and was claimed after restart. A single reminder also covered a second completion because each reviewer reconciled the full inbox. Count claims and decisions independently of notifications.
 
 **21 December 2026 · [Supervised writer](reports/stage-9-persistent-coordinator.md#phase-96-evidence).** A scripted child exited successfully after a checkpoint without returning its synthetic provider response. On restart, inspect the checkpoint, writer stop and reservation separately. Keep an unanswered reservation charged until reconciled. A clean exit alone cannot justify retry.

@@ -75,6 +75,10 @@ The supervisor holds a transaction on an empty file beside the canonical board, 
 
 On this disposable board only, a trigger requires a function registered on the owner's connection to reserve a send. Existing claims still settle the receipt directly. The [simulated receiver](../scripts/research-reconcile.mjs) can prove acceptance or permanently reject an exact ticket. An unknown outcome stays on hold. Only an explicit matching approval after rejection permits one retry through the [existing reservation checks](../src/desktop-delivery.ts). The process then watches task state until stopped. Restart is explicit.
 
+[Stage 9.5](plans/stage-9-persistent-coordinator.md#phase-95-evidence) adds an optional listener to this disposable pilot. The operator supplies the sender and commits a reviewer selection before waking the listener. A periodic scan also discovers the selection and terminal reports. An assignment claim settles the Worker send. Only a reviewer decision settles the separate reminder. The pilot restricts the reminder lease to the selected Worker's terminal report and holds uncertain sends for inspection. Ordinary dispatch retains its existing retry rules.
+
+[Stage 9.6](plans/stage-9-persistent-coordinator.md#phase-96-evidence) optionally binds a scheduled assignment to a [trusted controller](../scripts/implementation-worker.mjs). A fixed lease and an execution handle guard the claim, progress, checkpoint and report. Explicit transfer rotates the proof. The controller reserves one synthetic request before spawning a writer and records the response separately from process closure. Revocation blocks protected writes and the monitor stops the direct child. Ordinary Desktop turns do not use this controller.
+
 The [tests](../test/supervisor.test.mjs) assume a private stable directory, one local account and cooperative processes. A process with arbitrary SQLite or filesystem access can bypass these controls. Desktop has no demonstrated equivalent of the simulator's permanent rejection. Ordinary reminder retries, publication and Worker execution remain separate decisions.
 
 ## Trust boundaries

@@ -4,25 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Revised Stage 9.3 integrated into main · 9.4 proposed**
+**21 December 2026 · Stage 9.6 verified locally · 9.7 proposed**
 
-**Goal and result.** The user asked whether supervision and recovery need exclusive database ownership. For one trusted disposable implementation board, direct SQLite and independent MCP clients were sufficient. The [9.3 evidence](plans/stage-9-persistent-coordinator.md#supervisor-results) covers one authorized operational owner, an interrupted assignment, delivery ambiguity, an approved retry and a verified reviewer decision. The [original proposal](plans/stage-9-persistent-coordinator.md#original-proposal--database-ownership) and user amendment remain in the plan. Stage 9 is open. The next proposal is unstarted.
+**Scope.** The [9.6 controller](plans/stage-9-persistent-coordinator.md#phase-96-evidence) binds one synthetic writer to a [9.5 assignment](plans/stage-9-persistent-coordinator.md#phase-95-evidence). The protected writes rejected stale leases. After revocation, the monitor stopped the direct child and the reviewer could inspect the saved checkpoint. A stopped writer can still have an unanswered provider reservation. Keep it charged until reconciled.
 
-**Checkout.** Start from current `main`. It advanced from `a8f7e8e` to `b9276a6`, including the revised plan at `454c41e` and code and tests at `4a7483e`. Development build `541de60a428d` uses schema 15. The primary project still selects `357ee01efbb1`, recorded schema 13. No installed connection or live database check.
+**Checkout.** Phases 9.4 through 9.6 are local and uncommitted in `../coordinator-stage-9-4` on `codex/stage-9-4` from `05941cc`. Check `git status -sb` and `git diff`. Include the untracked [Worker controller](../scripts/implementation-worker.mjs) in any integration. Another clone would miss the changes. No change to main or the recorded installed pin `357ee01efbb1` (schema 13).
 
-**Evidence.** Node 26.7.0 and pnpm 11.25.0. The full `pnpm check` passed twice, including 276 tests with zero skipped at the verified code revision. Both builds recorded the same input fingerprint. After building, run `node --test test/supervisor.test.mjs` for the [ten process cases](../test/supervisor.test.mjs), also repeated independently. Git, signals, SQLite, host verification and stdio MCP were real. Identities, approvals, decisions and external delivery were scripted. No actual Desktop queue semantics were inferred.
+**Verification.** Node 26.7.0 and pnpm 11.25.0. All 291 tests passed on development build `541de60a428d`, schema 15. After building, repeat with `node --test test/supervisor.test.mjs test/research-claims.test.mjs test/provider.test.mjs` (47 passed separately). The 9.6 trials used scripted providers and disposable boards. Test children stopped and fixtures were cleaned up. No production access, new chats, paid calls or installation. The local controller does not establish fencing for ordinary Desktop chats.
 
-**Decisions and limits.** The [foreground supervisor](architectur.md#operational-supervision-experiment) watches one approved request. The Director reused the VM lock pattern on a separate empty file. The lock alone left a manual allocation path and a direct dispatcher bypass. [The fixes](findings.md#operational-ownership-and-interrupted-assignment) guard Git provisioning and the send reservation on opt-in disposable fixtures. After a crash, inspect a checkout without a bound attempt. A transport timeout or a missing queue entry cannot authorize retry. Only the simulator could permanently close a ticket. The operator still supplies the key and restarts the process. No automatic restart, general scheduling, per-turn fencing, publication repair or production adoption.
-
-**In flight.** None. All test children exited and disposable boards, lock files, simulated effects and checkouts were removed, including the control failures. No new chats, messages, providers, services, release changes or outstanding external actions.
-
-**Authority.** The user authorized integrating, verifying and pushing 9.3, then discussing compatibility. No 9.4 implementation, production access, installation, Desktop operation or provider use is authorized by this handoff.
-
-**Next action.** Check `git status -sb` and `git merge-base --is-ancestor b9276a6 HEAD`. Discuss [9.4](plans/stage-9-persistent-coordinator.md#94--mcp-compatibility) before changing its scope. Compare the same direct clients with supervision off and on. Clarify whether viewer access means side-effect-free reads or a distinct identity denied all writes. [Pairing as Coordinator](findings.md#what-pairing-changes) grants real authority. Keep the shared writer and bridge deferred unless evidence changes that judgment.
+**Next action.** Review the combined local changes before integration. [9.7](plans/stage-9-persistent-coordinator.md#97--monitoring-and-recovery) remains a proposal. Start with what the reviewer should see when the writer stopped but a provider response is missing.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on main. Verify b9276a6 is present. Read the current handoff and Stage 9 plan. Brief me on the remaining MCP compatibility checks and what a read-only viewer would require. Keep the briefing read-only.
+> Act as Director using $coordinator-director in the coordinator-stage-9-4 worktree. Check the working tree including untracked files against 05941cc and read the 9.6 evidence. Brief me on the smallest useful 9.7 recovery test. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

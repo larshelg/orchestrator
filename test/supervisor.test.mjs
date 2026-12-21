@@ -14,16 +14,29 @@ import {
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { test } from "node:test";
+import { readBoard } from "../dist/board-page.js";
+import { visibleTo } from "../dist/desktop-catalog.js";
 import { deliverDesktop } from "../dist/desktop-delivery.js";
+import { Store } from "../dist/store.js";
 import { git } from "../dist/workspace-files.js";
 import { connect } from "../scripts/acp-fixture.mjs";
 import { integrity } from "../scripts/concurrency/fixture.mjs";
 import { hours } from "../scripts/hours-fixture.mjs";
 import { grant, request, revoke } from "../scripts/implementation-channel.mjs";
 import { ImplementationBoard } from "../scripts/implementation-review.mjs";
-import { authorize } from "../scripts/implementation-supervisor.mjs";
+import {
+  installWorkers,
+  startWorker,
+} from "../scripts/implementation-worker.mjs";
+import { pollInbox, reminder } from "../dist/dispatcher.js";
+import {
+  authorize,
+  scheduler,
+  supervise,
+} from "../scripts/implementation-supervisor.mjs";
 import { fixture, workerClient } from "../scripts/research-fixture.mjs";
 import { simulatedQueue } from "../scripts/research-reconcile.mjs";
+import tools from "../scripts/tools.json" with { type: "json" };
 
 const prompt = (id) => `Check your Coordinator assignment. Attempt ${id}.`;
 const options = { timeout: 30000 };
@@ -38,7 +51,7 @@ const interrupted = `
   });
 `;
 
-function setup(t) {
+function setup(t, supervised = true) {
   const children = [];
   t.after(async () => {
     for (const { child, exited } of children) {
@@ -47,10 +60,10 @@ function setup(t) {
       await exited;
     }
     queue.close();
-    // Failure cleanup for integration checkouts created by the MCP server
+    // Failure cleanup for checkouts created by direct clients
     // outside the supervisor's private TMPDIR.
     for (const { location } of db.all(
-      "SELECT location FROM integrations WHERE retired IS NULL",
+      "SELECT location FROM integrations WHERE retired IS NULL UNION ALL SELECT location FROM workspaces WHERE retired IS NULL",
     )) {
       if (location && existsSync(location))
         rmSync(location, { recursive: true, force: true });
@@ -74,7 +87,7 @@ function setup(t) {
   };
   assert.deepEqual(request(path, requester, submit), { state: "submitted" });
   const queue = simulatedQueue(dir, true, prompt);
-  const key = authorize(db, reviewer, id, worker);
+  const key = supervised ? authorize(db, reviewer, id, worker) : undefined;
   const alias = join(dir, "alias");
   symlinkSync(path, alias);
   const start = async (env = {}, cut) => {
@@ -491,5 +504,478 @@ test(
     await owner.stop();
     f.check("queued");
     f.cleanup();
+  },
+);
+
+async function checkViews(f, lead, messageId) {
+  const { db, path, reviewer } = f;
+  const version = () => db.one("PRAGMA data_version").data_version;
+  const before = version();
+  const query = { section: "events", limit: 1 };
+  const first = await lead("get_board", query);
+  assert(first.page.nextCursor);
+  const next = { ...query, cursor: first.page.nextCursor };
+  const second = await lead("show_board", next);
+  assert.notEqual(first.events[0].id, second.events[0].id);
+  assert.deepEqual(second.events, (await lead("get_board", next)).events);
+
+  // The status CLI opens this way. A paired Coordinator has wider authority.
+  const status = new Store(path, Date.now, "", "readonly");
+  try {
+    assert.deepEqual(
+      readBoard(status, reviewer, next).events.map((row) => ({ ...row })),
+      second.events,
+    );
+    assert.throws(
+      () => status.acknowledge(reviewer, messageId, "requeue", "Retry"),
+      /readonly/,
+    );
+  } finally {
+    status.db.close();
+  }
+  assert.equal(version(), before);
+  assert.deepEqual(
+    (await lead("get_inbox")).messages.map((m) => m.id),
+    [messageId],
+  );
+}
+
+for (const mode of ["direct", "supervised", "restarted"]) {
+  test(
+    `9.4 stdio compatibility with ${mode} assignment`,
+    options,
+    async (t) => {
+      const f = setup(t, mode !== "direct");
+      const { path, reviewer, worker, root, clients, db } = f;
+      const checkCatalog = async (client, role) => {
+        const names = (await client.listTools()).tools
+          .map((tool) => tool.name)
+          .sort();
+        assert.deepEqual(
+          names,
+          tools.filter((name) => visibleTo(role, name)),
+        );
+      };
+      const lead = await connect(clients, path, reviewer, root);
+      await lead("register_session");
+      const reviewerClient = clients.at(-1);
+      const work = await connect(clients, path, worker, root);
+      const client = clients.at(-1);
+      await checkCatalog(client, undefined);
+
+      let owner;
+      if (mode === "direct") {
+        const board = new ImplementationBoard(path, root, reviewer);
+        try {
+          board.assignRequest(f.id, worker);
+        } finally {
+          board.db.close();
+        }
+        const attempt = f.row().attempt;
+        const sent = await deliverDesktop(
+          db,
+          { reviewer, worker, attempt, reply: false },
+          async (to, text) =>
+            assert.deepEqual([to, text], [worker, prompt(attempt)]),
+        );
+        assert.equal(sent.state, "queued");
+      } else {
+        owner = await f.start();
+        assert.equal(owner.state, "queued");
+      }
+      const { task: taskId, attempt: attemptId } = f.row();
+      await checkCatalog(reviewerClient, "coordinator");
+      await checkCatalog(client, "worker");
+      assert.equal((await work("register_session")).session.role, "worker");
+      await assert.rejects(work("cancel_task", { taskId }), /role/);
+      await assert.rejects(work("get_board"), /role/);
+      const changed = await client.callTool({
+        name: "get_board",
+        arguments: {},
+        _meta: { "codex/threadId": reviewer },
+      });
+      assert(changed.isError);
+      assert.match(changed.content[0].text, /Thread changed/);
+      assert.equal(
+        (await work("claim_task", { attemptId })).reviewer,
+        reviewer,
+      );
+      if (mode === "restarted") await owner.stop("SIGKILL");
+
+      const report = {
+        attemptId,
+        summary: "Check failed",
+        evidence: "No files changed",
+      };
+      await work("fail_task", report); // Discard confirmation after commit.
+      await clients.pop().close();
+      if (mode === "restarted") {
+        owner = await f.start();
+        assert.equal(owner.state, "failed");
+      }
+      const resumed = await connect(clients, path, worker, root);
+      await checkCatalog(clients.at(-1), "worker");
+      const { receipt } = await resumed("inspect_attempt", { attemptId });
+      assert.equal(receipt.kind, "failed");
+      assert.equal(receipt.acknowledged_at, null);
+      const { messageId } = receipt;
+      assert.equal((await resumed("fail_task", report)).messageId, messageId);
+      if (owner) f.check("received");
+      await checkViews(f, lead, messageId);
+
+      const review = { messageId, decision: "requeue", note: "Retry" };
+      await assert.rejects(
+        lead("review_result", { ...review, decision: "accept" }),
+        /Only successful/,
+      );
+      await lead("review_result", review); // Lose this confirmation too.
+      await reviewerClient.close();
+      const reopened = await connect(clients, path, reviewer, root);
+      await reopened("review_result", review);
+      await assert.rejects(
+        resumed("update_progress", { attemptId, detail: "Late" }),
+        /Superseded/,
+      );
+      const board = await reopened("get_board");
+      assert.equal(board.tasks[0].state, "queued");
+      assert.equal(board.events.filter((e) => e.kind === "requeue").length, 1);
+      assert.equal(f.count("deliveries"), 1);
+      assert.equal(
+        db.one("SELECT state FROM deliveries").state,
+        "acknowledged",
+      );
+      if (owner) await owner.stop();
+      assert.equal(f.count("attempts"), 1);
+      assert.equal(f.count("desktop_sends"), 1);
+      await reopened("cleanup_workspace", { attemptId, writersStopped: true });
+      assert.equal(f.trees().length, 1);
+      integrity(db);
+    },
+  );
+}
+
+function listen(f, schedule) {
+  return supervise(
+    {
+      COORDINATOR_DB: f.path,
+      COORDINATOR_WORKSPACE_ROOT: f.root,
+      REVIEWER: f.reviewer,
+    },
+    undefined,
+    schedule,
+  );
+}
+
+for (const missed of [false, true]) {
+  test(
+    `9.5 assignment and reminder with ${missed ? "missed" : "immediate"} wake`,
+    options,
+    async (t) => {
+      const f = setup(t, false);
+      const { db, reviewer, worker, id } = f;
+      const calls = [];
+      const schedule = scheduler(
+        async (to, text) => {
+          calls.push([to, text]);
+          const { attempt } = f.row();
+          if (to === worker) {
+            assert.equal(
+              db.one("SELECT state FROM desktop_sends").state,
+              "sending",
+            );
+            db.claim(worker, attempt);
+            assert.throws(() => db.claim(worker, attempt), /no longer/);
+            db.finish(worker, attempt, "failed", "Stopped", "No changes");
+          } else {
+            const delivery = db.one("SELECT * FROM deliveries");
+            assert.equal(delivery.state, "leased");
+            db.acknowledge(
+              reviewer,
+              delivery.message_id,
+              "escalate",
+              "Inspect",
+            );
+            schedule.stop();
+          }
+        },
+        missed ? 25 : 60000,
+      );
+      const running = listen(f, schedule);
+      try {
+        assert.equal(f.count("tasks"), 0);
+        authorize(
+          db,
+          reviewer,
+          id,
+          worker,
+          missed ? { key: schedule.key, wake() {} } : schedule,
+        );
+        await running;
+        assert.deepEqual(calls, [
+          [worker, prompt(f.row().attempt)],
+          [reviewer, reminder],
+        ]);
+        assert.equal(
+          db.one("SELECT state FROM desktop_sends").state,
+          "received",
+        );
+        assert.equal(
+          db.one("SELECT state FROM deliveries").state,
+          "acknowledged",
+        );
+        assert.equal(f.count("attempts"), 1);
+        db.workspaces.cleanup(reviewer, { attemptId: f.row().attempt }, true);
+        integrity(db);
+      } finally {
+        schedule.stop();
+      }
+    },
+  );
+}
+
+for (const scenario of ["lost assignment", "lost reminder", "revoked"]) {
+  test(`9.5 holds after ${scenario}`, options, async (t) => {
+    const f = setup(t, false);
+    const { db, reviewer, worker, id } = f;
+    const calls = [];
+    const schedule = scheduler(async (to) => {
+      calls.push(to);
+      if (scenario === "lost assignment") {
+        schedule.stop();
+        throw Error("Missing reply");
+      }
+      if (to === worker) {
+        const { attempt } = f.row();
+        db.claim(worker, attempt);
+        db.finish(worker, attempt, "failed", "Stopped", "No changes");
+        if (scenario === "revoked") revoke(db);
+      } else throw Error("Missing reply");
+    });
+    authorize(db, reviewer, id, worker, schedule);
+    if (scenario === "lost assignment") await listen(f, schedule);
+    else
+      await assert.rejects(listen(f, schedule), /inspection|Inspect reminder/);
+    db.run("UPDATE deliveries SET next_at=0");
+    db.run("UPDATE desktop_sends SET updated_at=0");
+    const fresh = scheduler(async (to) => calls.push(to), 20, schedule.key);
+    if (scenario === "revoked")
+      await assert.rejects(listen(f, fresh), /inspection/);
+    else {
+      const run = listen(f, fresh);
+      await new Promise((resolve) => setTimeout(resolve, 80));
+      fresh.stop();
+      await run;
+    }
+    assert.deepEqual(
+      calls,
+      scenario === "lost reminder" ? [worker, reviewer] : [worker],
+    );
+    if (scenario === "lost assignment") {
+      assert.equal(
+        db.one("SELECT state FROM desktop_sends").state,
+        "uncertain",
+      );
+      f.cleanup();
+    } else {
+      assert.equal(
+        db.one("SELECT tries FROM deliveries").tries,
+        scenario === "revoked" ? 0 : 1,
+      );
+      db.workspaces.cleanup(reviewer, { attemptId: f.row().attempt }, true);
+    }
+    integrity(db);
+  });
+}
+
+test(
+  "9.5 finds a report committed during downtime and excludes a competing dispatcher",
+  options,
+  async (t) => {
+    const f = setup(t, false);
+    const { db, reviewer, worker, id } = f;
+    const first = scheduler(async () => first.stop());
+    authorize(db, reviewer, id, worker, first);
+    await listen(f, first);
+    const { attempt } = f.row();
+    db.claim(worker, attempt);
+    const { messageId } = db.finish(
+      worker,
+      attempt,
+      "failed",
+      "Stopped",
+      "No files",
+    );
+    const calls = [];
+    await assert.rejects(
+      pollInbox(db, reviewer, async (to) => calls.push(to)),
+      /supervisor/,
+    );
+    assert.equal(db.one("SELECT tries FROM deliveries").tries, 0);
+    const next = scheduler(
+      async (to, text) => {
+        calls.push([to, text]);
+        next.stop();
+      },
+      1000,
+      first.key,
+    );
+    await listen(f, next);
+    assert.deepEqual(calls, [[reviewer, reminder]]);
+    assert.equal(db.one("SELECT state FROM deliveries").state, "awaiting_ack");
+    db.acknowledge(reviewer, messageId, "escalate", "Inspect");
+    db.workspaces.cleanup(reviewer, { attemptId: attempt }, true);
+    integrity(db);
+  },
+);
+
+// The synthetic provider is the only writer. It signals a partial edit and
+// waits for the controller, without receiving a lease or database path.
+const provider = `
+  require("node:fs").appendFileSync("duration.mjs", "\\n// checkpoint\\n");
+  process.send("written");
+  process.on("message", (action) => {
+    if(action==="finish") process.send("response",()=>process.exit(0));
+    else process.exit(0);
+  });
+`;
+
+async function withWorker(t, check) {
+  const f = setup(t, false);
+  const { db, worker, reviewer, id } = f;
+  installWorkers(db);
+  let error,
+    launched = 0;
+  const schedule = scheduler(async (to) => {
+    const attempt = f.row().attempt;
+    const start = (key) => startWorker(db, key, reviewer, worker, attempt);
+    let runner;
+    try {
+      assert.equal(to, worker);
+      assert.throws(() => start(randomUUID()), /inspection/);
+      runner = start(schedule.key);
+      launched++;
+      assert.throws(() => start(schedule.key), /inspection/);
+      await check(f, runner);
+    } catch (e) {
+      error = e;
+    } finally {
+      runner?.close();
+      schedule.stop();
+    }
+  });
+  authorize(db, reviewer, id, worker, schedule);
+  await listen(f, schedule);
+  if (error) throw error;
+  assert.equal(launched, 1);
+  assert.equal(f.count("pilot_worker"), 1);
+  assert.equal(db.one("SELECT state FROM desktop_sends").state, "received");
+  f.cleanup();
+}
+
+for (const scenario of ["handover", "revoked", "expired", "lost response"]) {
+  test(
+    `9.6 managed Worker: ${scenario} after checkpoint`,
+    options,
+    async (t) => {
+      await withWorker(t, async (f, runner) => {
+        const { db, reviewer } = f;
+        const { attempt } = f.row();
+        let child;
+        const finished = runner.run((cwd) => {
+          child = spawn(process.execPath, ["-e", provider], {
+            cwd,
+            env: {},
+            stdio: ["ignore", "ignore", "ignore", "ipc"],
+          });
+          return child;
+        });
+        try {
+          assert.equal((await once(child, "message"))[0], "written");
+          const saved = runner.write("collect_changes", { final: false });
+          const detail = { detail: "follow-up" };
+          assert.throws(() => runner.handover(), /inspection/);
+          await assert.rejects(
+            runner.run(() => assert.fail("second charge")),
+            /inspection/,
+          );
+          const previous = runner.write;
+          if (scenario === "lost response") {
+            child.send("silent");
+            assert.equal((await finished).code, 0);
+          } else if (scenario === "handover") {
+            child.send("finish");
+            assert.equal((await finished).code, 0);
+            const follow = runner.handover();
+            assert.throws(
+              () => previous("update_progress", detail),
+              /Inactive|closed|not open/,
+            );
+            follow("update_progress", detail);
+            assert.equal(
+              db.one("SELECT progress FROM attempts").progress,
+              detail.detail,
+            );
+          } else {
+            if (scenario === "expired")
+              db.run("UPDATE pilot_worker SET expires=0");
+            else revoke(db);
+            for (const [op, args] of [
+              ["update_progress", detail],
+              ["collect_changes", { final: true }],
+              ["fail_task", { summary: "late", evidence: "late" }],
+            ])
+              assert.throws(() => previous(op, args), /Inactive Worker lease/);
+            assert.throws(() => runner.handover(), /inspection/);
+            assert.equal((await finished).signal, "SIGKILL");
+          }
+          const status = f.open(f.root).one("SELECT * FROM pilot_worker");
+          assert(status.reserved && status.stopped >= status.reserved);
+          assert.equal(status.responded !== null, scenario === "handover");
+          await assert.rejects(
+            runner.run(() => assert.fail("second charge")),
+            /inspection/,
+          );
+          assert.equal(f.count("submissions"), 1);
+          const inspected = db.workspaces.inspect(reviewer, attempt, true);
+          assert.equal(inspected.submission.digest, saved.digest);
+          assert.match(inspected.changes[0].content, /checkpoint/);
+          assert.equal(f.count("messages"), 0);
+        } finally {
+          if (child?.exitCode === null && child.signalCode === null)
+            child.kill("SIGKILL");
+          await finished;
+        }
+      });
+    },
+  );
+}
+test(
+  "9.6 revocation before launch leaves no reservation",
+  options,
+  async (t) => {
+    await withWorker(t, async ({ db }, runner) => {
+      revoke(db);
+      await assert.rejects(
+        runner.run(() => assert.fail("revoked launch")),
+        /inspection/,
+      );
+      assert.equal(db.one("SELECT reserved FROM pilot_worker").reserved, null);
+    });
+  },
+);
+
+test(
+  "9.6 closing the controller invalidates a deferred launch and handover",
+  options,
+  async (t) => {
+    await withWorker(t, async ({ db }, runner) => {
+      runner.close();
+      await assert.rejects(
+        runner.run(() => assert.fail("closed launch")),
+        /inspection/,
+      );
+      assert.throws(() => runner.handover(), /inspection/);
+      assert.equal(db.one("SELECT reserved FROM pilot_worker").reserved, null);
+    });
   },
 );

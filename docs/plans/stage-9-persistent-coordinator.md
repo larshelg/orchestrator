@@ -4,12 +4,12 @@ title: Persistent Coordinator service
 status: proposed
 owner: director
 depends_on: ["8.9"]
-current_phase: "9.4"
+current_phase: "9.7"
 ---
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.3 integrated into `main`.** The [foreground lifecycle checks](#phase-92-evidence) and [revised supervision experiment](#phase-93-evidence) passed on disposable boards. Status and phase identify the next proposal. Phases 9.4–9.9 remain unstarted. No service is installed.
+**9.0 through 9.3 integrated into `main`.** The [foreground lifecycle checks](#phase-92-evidence) and [revised supervision experiment](#phase-93-evidence) passed on disposable boards. [9.4 compatibility](#phase-94-evidence) passed in the local worktree. [9.5 scheduling and delivery](#phase-95-evidence) passed locally. [9.6 Worker management](#phase-96-evidence) passed locally. The next proposal is 9.7. Phases 9.7–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -68,6 +68,9 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Reconsider database ownership after independent review of 9.2. | Replace the original 9.3 tests below with one authorized operational supervisor, direct MCP clients and recovery on disposable boards. Defer writer comparisons and legacy writer exclusion. A reproducible counterexample is a valid result. | User authorized revised 9.3 research, implementation, isolated checks and local commits from `a8f7e8e` only. |
 | 2026-12-21 | Keep direct SQLite and restrict the two operations that proved unsafe on a disposable board. | A lock alone left a manual allocation path and an independent dispatcher. Guard provisioning and reservation. Keep reviewer judgment, ordinary MCP clients and production schema unchanged. | Director experiment within revised 9.3. Product adoption and later phases remain user decisions. |
 | 2026-12-21 | Integrate the 9.3 experiment into `main` at `b9276a6`. | Keep 9.4 open for discussion. The experiment used direct clients and simulated delivery. | User authorized integration, verification and push. |
+| 2026-12-21 | Run 9.4 as a compatibility check on `codex/stage-9-4` from `05941cc`. | Compare direct MCP clients with supervision absent, active and interrupted. Interpret “prove viewer access cannot mutate state” as testing board reads and the existing read-only status connection. Defer a separate viewer identity. | User requested 9.4 only. Director selected the narrow experiment. |
+| 2026-12-21 | Run 9.5 on top of local 9.4 in the same isolated worktree. | Use one submitted request and one reviewer selection. Compare a post-commit wake with a missed signal. Keep uncertain sends on hold even after timeouts. Reuse the existing assignment and reminder receipts. | User requested 9.5 and approved two disposable local Codex threads with scripted loopback responses. No live board or installation. |
+| 2026-12-21 | Run 9.6 in the same isolated worktree. | Bind the 9.5 assignment to one trusted local runner. Exercise copied credentials, transfer, lease loss, checkpoint retention and spending with synthetic calls. | User requested 9.6 only. No new chats, paid calls or live changes. |
 
 ## Development checklist
 
@@ -107,18 +110,18 @@ Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-w
 
 ### 9.4 · MCP compatibility
 
-- [ ] Compare stdio clients across direct and managed boards for discovery, role limits, paged reads, decisions and denied writes. Bind identity on connection and recheck authorization at execution.
-- [ ] Reconnect after losing a response. Recover one receipt and prove viewer access cannot mutate state.
+- [x] Compare the same stdio clients with supervision absent, active and restarted. Check discovery, identity binding at registration, permissions at execution, paged reads, decisions and denied writes. [Results](#phase-94-evidence)
+- [x] Reconnect after losing a response and recover one receipt. Check that viewing the board leaves pending decisions untouched and a read-only status connection cannot acknowledge them. [Results](#phase-94-evidence)
 
 ### 9.5 · Scheduling and delivery
 
-- [ ] Reserve authorized work durably, wake after commit and recover a missed notification by scanning. Verify assignments and reviewer reminders have independent receipts.
-- [ ] Exercise duplicate turns, delayed responses and revocation. Never resend solely because a queue snapshot is empty.
+- [x] Reserve authorized work durably, wake after commit and recover a missed notification by scanning. Verify assignments and reviewer reminders have independent receipts. [Scripted evidence](#phase-95-evidence)
+- [x] Exercise duplicate turns, delayed responses and revocation. Never resend solely because a queue snapshot is empty. [Queue evidence](#phase-95-evidence)
 
 ### 9.6 · Worker management
 
-- [ ] Launch only within an active grant. Fence stale leases and prove a second execution cannot use a copied token. Require explicit handover for a follow-up.
-- [ ] Revoke mid-attempt, preserve checkpoints and account for stopped writers and outstanding reservations without double spending. Use synthetic providers first.
+- [x] Launch only within an active grant. Fence stale leases and prove a second execution cannot use a copied token. Require explicit handover for a follow-up. [Results](#phase-96-evidence)
+- [x] Revoke mid-attempt, preserve checkpoints and account for stopped writers and outstanding reservations without double spending. Use synthetic providers first. [Results](#phase-96-evidence)
 
 ### 9.7 · Monitoring and recovery
 
@@ -255,7 +258,60 @@ Use the [managed allocator](../../scripts/implementation-review.mjs), [assignmen
 
 **Integration check · 21 December 2026.** On `main` at `b9276a6`, `pnpm check` passed 276 tests on build `541de60a428d`. All ten supervisor cases passed again separately, with no skipped tests. The [saved audit](../../scripts/concurrency/audit.mjs) reconciled 254 runs and 20,296 acknowledged commands across eight files. Product sources, dependencies and the installed pin were unchanged.
 
-**Open compatibility question.** Existing tests cover [role-based discovery](../../test/desktop-catalog.test.mjs), [paged reads without acknowledgments](../../test/board-page.test.mjs) and [lost report and review replies](../../test/stdio.test.mjs). The [supervisor trial](../../test/supervisor.test.mjs) exercises a subset with supervision active. Consider comparing the same direct clients with supervision off, active and restarted. Clarify the intended viewer guarantee first. A board read can leave state unchanged even when the caller has permission to write. [Pairing as Coordinator](../findings.md#what-pairing-changes) grants those permissions. The 9.4 checklist remains open.
+### Phase 9.4 evidence
+
+**21 December 2026 · MCP compatibility.** The [three cases](../../test/supervisor.test.mjs) exercised the same reviewer and Worker workflow on fresh disposable boards with independent stdio processes. They build on the [catalog](../../test/desktop-catalog.test.mjs), [paging](../../test/board-page.test.mjs) and [reconnect](../../test/stdio.test.mjs) tests. A scripted failure forced a real review decision without repeating the [successful integration](#supervisor-results).
+
+| Assignment | Interruption | Observed after both clients reconnected |
+| --- | --- | --- |
+| Direct | Manual assignment and simulated send, no supervisor grant | One failed report, one requeue, one attempt |
+| Supervised | Foreground owner running throughout | Same result, one simulated send |
+| Restarted | Killed the owner after claim. Worker reported during downtime. Restarted before review. | Owner recovered the failure. Same result, one simulated send |
+
+- The waiting client discovered Worker tools after assignment. After registration, changing the thread identity failed. A Worker could neither cancel the task nor read the board. The reviewer could not accept a failed report. Requeue invalidated the old attempt, so the same Worker connection could no longer write progress.
+- The test discarded the report and review replies after commit. A fresh Worker process recovered the pending receipt and replayed the report with the same message ID. A fresh reviewer process repeated the decision. Each board recorded one acknowledged delivery and one requeue event. No replacement was launched.
+- A cursor from `get_board` continued in `show_board` and returned the same events as the [status reader](../../src/cli.ts). A separate connection observed no change in SQLite's data version across the reads. The pending inbox item remained. The read-only Store rejected the same acknowledgment the Coordinator later committed. [Pairing as Coordinator](../findings.md#what-pairing-changes) still grants write authority. No separate viewer role was tested or added.
+
+**Reproduce.** After building, run `node --test --test-name-pattern '9.4' test/supervisor.test.mjs`. All three passed in 5.85 s on Node 26.7.0. Git, SQLite, MCP, process termination and restart were real. Assignment delivery and chat identities were simulated. Replies were intentionally discarded, without injecting a transport fault. The tests verified database integrity and retired the checkouts. The full `pnpm check` passed all 279 tests with none skipped on pnpm 11.25.0. Build `541de60a428d` and schema 15 were unchanged.
+
+### Phase 9.5 evidence
+
+**21 December 2026 · Scheduling and delivery.** One disposable board, one submitted request and one explicit reviewer selection. The [foreground pilot](../../scripts/implementation-supervisor.mjs) waits for that selection. The operator commits it before signaling. A lost signal costs one scan interval (one second by default). The signal carries no instructions. The listener checks scope and acquires the existing owner lock before provisioning. A restart requires the retained operator key.
+
+| [Scripted checks](../../test/supervisor.test.mjs) | Observation |
+| --- | --- |
+| Immediate wake and omitted wake | Both paths reserved the assignment before sending. A duplicate claim failed. Claim and review committed during their respective queue calls. The delayed responses preserved both receipts. |
+| Assignment reply lost | Restart with an aged uncertain reservation sent nothing. Only the older simulator supports a retry after permanent rejection. |
+| Reminder reply lost | The dispatcher recorded one try. Even with the deadline forced into the past, a restarted listener did not resend. |
+| Revoked after report | No reminder attempt. Restart refused the revoked grant. |
+| Report during downtime | A competing dispatcher could not reserve it. Restart found the committed report, sent one fixed reminder and awaited the review decision. |
+
+Use `node --test --test-name-pattern '9.5' test/supervisor.test.mjs` after building. Only the disposable fixture opts in. It reuses `desktop_sends` and `deliveries` with a guard on the reminder lease. The ordinary dispatcher retains its own retry policy. No notification service, production migration, transport credentials or installed configuration changes.
+
+**Installed queue.** On Codex CLI 0.177.4 a disposable Worker turn completed against a scripted loopback provider. The exact client ID and prompt were present in history. My launcher resolved the MCP build relative to the temporary directory and failed before claim. The empty reviewer thread had no saved rollout when the app server exited. The corrected launcher resolves the build from the worktree. The user approved replacing the unsaved reviewer and resuming the same Worker.
+
+**Repeat · 21 December 2026.** A fresh disposable board used the installed Codex app-server queue and a scripted loopback provider. The replacement reviewer completed a readiness turn first. The supervisor sent one assignment. The test deliberately queued a second copy with the same text and client ID. Both Worker turns completed. The [history observer](../../scripts/research-evidence.mjs) reported the first match and classified the duplicate as ambiguous. The scripted MCP client claimed once, received a denial on the duplicate claim and reported a synthetic failure. The fixed reminder reached reviewer history. The reviewer client escalated that report once.
+
+A separate read confirmed one generation of the assignment marked `received`, one reminder try marked `acknowledged` and one reviewed failure. SQLite integrity and foreign keys passed. The worktree was retired and the temporary Codex home, scripts and board were removed. The queue and MCP connections were real. The test driver made the decisions and invoked MCP. The Worker edited no files. A denied second claim does not fence a second turn that ignores the denial. That remains a [9.6 question](#96--worker-management).
+
+**Checks.** All six cases passed separately in 6.26 seconds. `pnpm check` passed 285 tests with none skipped, including the 9.4 comparison. Build `541de60a428d` and schema 15 were unchanged.
+
+### Phase 9.6 evidence
+
+**21 December 2026 · Worker management.** The [disposable controller](../../scripts/implementation-worker.mjs) runs inside the 9.5 assignment callback. It checks the operator key, grant, selected Worker, attempt and pending send before binding the first execution. It uses the [claim adapter](../../scripts/research-claims.mjs) to keep the handle and claim token in the trusted controller. Each protected write also checks the active grant and a fixed 60-second lease inside the transaction. The controller reserves one synthetic request before launch. A fresh approval and additional budget would be needed for another launch.
+
+| [Checks](../../test/supervisor.test.mjs) | Observed outcome |
+| --- | --- |
+| Wrong key, repeat start, revocation or closure before launch | Wrong key and second start rejected. Revocation or closure before spawn left the reservation empty. |
+| Explicit handover | The controller refused transfer while the writer was alive. After exit it rotated the execution binding. Only the successor could update progress. |
+| Revocation and forced expiry after checkpoint | Late progress, final submission, failure report and transfer were denied. The monitor stopped the Node child. The reviewer recovered the identical checkpoint digest and file content. |
+| Clean exit without provider response | A fresh database connection saw a stopped writer, one outstanding charge and no response. A second launch failed. A process exit alone cannot settle a request. |
+
+**Independent controls.** The [claim tests](../../test/research-claims.test.mjs) deliberately copied the token between two connections for one Worker. The bearer-only control allowed the second write. The execution binding used by the controller denied the copied token and unbound MCP writes. [Provider tests](../../test/provider.test.mjs) separately raced two processes for one remaining request and kept the reservation after the winner died. The pilot does not implement billing.
+
+**Limits.** One synthetic writer edited a disposable Git checkout per launch. It received no execution handle or board credential. The controller polls every 50 ms and waits for child closure. The board rejects stale writes independently. This does not establish instant filesystem isolation, control of descendants, survival of controller death or fencing in ordinary Desktop chats. Keep an unconfirmed writer or reservation for inspection. The explicit handover exercised a follow-up board write within one attempt, without a second provider call.
+
+**Reproduce.** `pnpm check` passed all 291 tests on Node 26.7.0 and pnpm 11.25.0. Build `541de60a428d` and schema 15 were unchanged. After building, `node --test test/supervisor.test.mjs test/research-claims.test.mjs test/provider.test.mjs` passed all 47 checks independently. The six new cases used disposable boards and no Desktop chats or paid calls.
 
 ## Outcome and lessons
 
@@ -267,4 +323,6 @@ At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--d
 
 **Limits.** The lock file must stay on a stable local filesystem. This is one grant, one attempt, one controlled retry and one simulated prompt. The owner observes the task after its startup pass. It does not restart itself, schedule other work, control Worker turns, send reviewer reminders or repair a checkout. Trust includes the operator, code and local filesystem. A hostile writer, older unguarded allocator, arbitrary direct SQL, lock file replacement, power loss, multiple boards sharing a destination and real Desktop delivery remain outside this result. Never infer absence from silence, elapsed time or an empty queue. Desktop has no demonstrated terminal rejection like the simulator. Hold unresolved sends for review. See [operational ownership](../findings.md#operational-ownership-and-interrupted-assignment).
 
-**Later decisions, no authorization implied.** Retain 9.4 as a compatibility check on unchanged direct clients if this path is adopted. A bridge comparison would need a separate reason. Keep 9.5 for discovery of new work, real delivery evidence and reminders, 9.6 for actual Worker control and fencing, and 9.7 for reviewer escalation and partial publication. Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.
+**Recommendation after 9.4.** Keep direct clients and the compatibility tests. The interruption exposed no need for a bridge or a shared writer. Revisit viewer permissions if a user needs to grant another chat read-only access.
+
+**Later decisions, no authorization implied.** Keep 9.7 for reviewer escalation and partial publication. Require 9.8 before installation and 9.9 before claiming end-to-end acceptance. Reassess scope before each phase. No further stage work started.

@@ -70,7 +70,7 @@ export function grant(db, reviewer, key, allowed) {
       board TEXT NOT NULL, root TEXT NOT NULL, tree TEXT NOT NULL, scope TEXT NOT NULL,
       revoked INTEGER NOT NULL DEFAULT 0, allow_apply INTEGER NOT NULL DEFAULT 0,
       request TEXT, payload TEXT, worker TEXT,
-      supervisor TEXT, allocating INTEGER NOT NULL DEFAULT 0,
+      supervisor TEXT, scheduled INTEGER NOT NULL DEFAULT 0, allocating INTEGER NOT NULL DEFAULT 0,
       task INTEGER REFERENCES tasks(id), attempt INTEGER REFERENCES attempts(id),
       publishing INTEGER REFERENCES integrations(id), approved_digest TEXT,
       permit INTEGER NOT NULL DEFAULT 0, receipt INTEGER REFERENCES events(id)

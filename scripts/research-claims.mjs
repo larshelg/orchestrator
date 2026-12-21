@@ -9,6 +9,7 @@ import { Store } from "../dist/store.js";
 const secret = () => randomBytes(32).toString("hex");
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const executions = new WeakMap();
+export const executionDigest = (handle) => digest(executions.get(handle));
 
 // An opaque handle stands for a trusted runner's decision to continue the
 // same execution. Two turns of the same Worker get different handles.
@@ -84,7 +85,7 @@ class PilotConnection extends Store {
   constructor(path, root, worker, execution) {
     super(path, Date.now, root, "existing");
     this.#worker = worker;
-    this.#holder = digest(executions.get(execution));
+    this.#holder = executionDigest(execution);
   }
   transaction(fn, readOnly = false) {
     const request = this.#request;

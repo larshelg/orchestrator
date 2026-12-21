@@ -1,7 +1,7 @@
 ---
 id: "9"
 title: Persistent Coordinator service
-status: proposed
+status: in_progress
 owner: director
 depends_on: ["8.9"]
 current_phase: "9.3"
@@ -9,7 +9,7 @@ current_phase: "9.3"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. Status and current phase refer to the next proposed work. Phases 9.3–9.9 remain unstarted. No service is installed.
+**9.0 through 9.2 integrated into `main`.** [Foreground lifecycle checks](#phase-92-evidence) passed on disposable boards. The revised [9.3 experiment](#93--operational-ownership-with-direct-sqlite) is authorized on a dedicated branch. Phases 9.4–9.9 remain proposals. No service is installed.
 
 ## Objective and scope
 
@@ -65,6 +65,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Integrate 9.1 and publish the consolidated branch. | Fast-forward `main` to `118917b` and carry forward the [simplicity guidance](../../.agents/skills/coordinator-director/SKILL.md#keep-the-system-simple). Keep 9.2 a separate decision. | User authorized consolidation and push. |
 | 2026-12-21 | Limit 9.2 to one foreground owner on disposable boards. | Reuse the 9.1 channel and direct SQLite. Add only the reservation needed through drain. Defer database ownership and any writer decision. | User authorized 9.2 and local branch commits. Director selected the [small experiment](#phase-92-evidence). |
 | 2026-12-21 | Integrate 9.2 and publish the consolidated branch. | Fast-forward `main` to `3f3f95e`. Keep the foreground adapter experimental and the original 9.3 checklist open for discussion. | User authorized integration, verification and push. |
+| 2026-12-21 | Reconsider database ownership after independent review of 9.2. | Replace the original 9.3 tests below with one authorized operational supervisor, direct MCP clients and recovery on disposable boards. Defer writer comparisons and legacy writer exclusion. A reproducible counterexample is a valid result. | User authorized revised 9.3 research, implementation, isolated checks and local commits from `a8f7e8e` only. |
 
 ## Development checklist
 
@@ -88,10 +89,19 @@ Keep the original fixtures available as regression tests. The decisions below de
 - [x] Run one foreground service for a disposable board. Refuse competing owners including aliases, reconnect a client and drain cleanly. [Lifecycle results](#lifecycle-results)
 - [x] Interrupt the owner mid-request. Return unavailable until ownership is reconciled. Prove no silent fallback to direct writes. [Interruption results](#lifecycle-results)
 
-### 9.3 · Database ownership
+### 9.3 · Operational ownership with direct SQLite
 
-- [ ] Compare direct and bounded writes with the [corrected workload](../reports/stage-8-9-concurrency.md#corrected-measurements), realistic transport, slow publication and bounded admission. Record latency, fairness, overload and recovery before choosing.
-- [ ] Recover a committed command after reply loss, reject changed payloads under the same ID and demonstrate how older direct writers are excluded from managed boards.
+- [ ] Prove one authorized supervisor can execute a reviewer-selected assignment on a disposable board. Deny missing, wrong or revoked scope and competing processes, including path aliases.
+- [ ] Keep independent stdio MCP clients reading and writing directly. Check the Worker claim, report, role denial and reviewer decision during supervision.
+- [ ] Kill and restart real processes around allocation, reservation, simulated delivery and confirmation. Recover the committed IDs. Reconcile each interruption before any retry, holding ambiguous effects for review.
+- [ ] Count assignments, checkouts, reservations, transport calls, simulated effects and receipts independently. Check integrity, cleanup, operator cost and which later work is still justified.
+
+#### Original proposal · Database ownership
+
+Superseded for 9.3, preserved from `a8f7e8e`. The [service proposal](../future-work/persistent-coordinator-service.md#proposed-service-boundary) would route clients through a bridge to centralize enforcement. Older writers could bypass it. [8.9G](../reports/stage-8-9-concurrency.md#corrected-measurements) also showed a burst advantage for one writer. Neither that advantage nor the [9.2 stale reservation](#lifecycle-results) establishes that supervision requires controlling all writes. Revisit these tests if representative contention or a concrete bypass warrants the operating cost.
+
+- Compare direct and bounded writes with the [corrected workload](../reports/stage-8-9-concurrency.md#corrected-measurements), realistic transport, slow publication and bounded admission. Record latency, fairness, overload and recovery before choosing.
+- Recover a committed command after reply loss, reject changed payloads under the same ID and demonstrate how older direct writers are excluded from managed boards.
 
 ### 9.4 · MCP compatibility
 
@@ -212,8 +222,14 @@ Three local pairs used fresh [hours repositories](../../scripts/hours-fixture.mj
 
 **Benefit and limits.** The operator gains a visible refusal when another owner is active or may have crashed. Clients can reconnect without launching another owner. This did not remove the operator's board, identity, grant or recovery steps. An interruption still requires checking process exit and actual effects before manually clearing that fixture's reservation. The pilot assumes a trusted local account, stable filesystem and short absolute socket path (at most 103 bytes). It cannot exclude legacy direct writers or protect against a process that removes another owner's files. This phase exercises only implementation intake and lookup. It provides no general service transport, MCP bridge or publication recovery.
 
+### Phase 9.3 evidence
+
+**Plan before implementation · 21 December 2026.** A 9.2 restart still requires manual stale-directory cleanup and tells the operator nothing about downstream work. Test a foreground supervisor for one explicitly approved Experiment 12 request. Keep intake and MCP independent. Try the [VM supervisor](../../src/verification-vm.ts) lock pattern on a separate empty file, leaving all board writes on existing connections. Losing the lock only permits a new inspection. It proves nothing about the last effect.
+
+Use the [managed allocator](../../scripts/implementation-review.mjs), [assignment reservation](../../src/desktop-delivery.ts) and [simulated transport](../../scripts/research-reconcile.mjs). Script the reviewer, Worker and operator. No Desktop, provider, live board, installation or real send. Count calls even when the receiver would deduplicate. Fail the hypothesis on overlapping owners, unauthorized work, broken ordinary MCP actions, lost committed work, blind retries or duplicates. Compare the recovery actions with 9.2 before recommending more infrastructure. Leave publication, general scheduling and compatibility work to later decisions.
+
 ## Outcome and lessons
 
 **Recommendation after 9.2.** Keep optimized direct SQLite for ordinary projects. Preserve the foreground experiment as a regression for future supervision. Defer a shared writer. The [8.9 comparison](../reports/stage-8-9-concurrency.md#corrected-measurements) found a burst advantage but adequate staggered behavior and missed deadlines with slow publication. The saved audit still reconciles eight files, 254 runs and 20,296 acknowledged commands. Nothing in this lifecycle trial identifies a new contention problem.
 
-[9.3](#93--database-ownership) remains a proposed decision point. Before depending on managed boards, demonstrate how legacy writers are excluded and how an ambiguous command is reconciled. Revisit a writer comparison only if representative projects show repeated contention or a service requirement justifies its operating cost. The original checklist remains open for user review. No 9.3 work was started.
+At 9.2 close the Director left the [original 9.3 proposal](#original-proposal--database-ownership) open for review. The user subsequently selected the narrower operational experiment above.

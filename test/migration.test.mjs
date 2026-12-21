@@ -96,7 +96,7 @@ for (const early of [true, false]) {
     t.after(() => db.db.close());
     assert.deepEqual(db.board("lead"), before);
     assert.equal(db.one("SELECT manifest FROM workspaces").manifest, null);
-    assert.equal(db.one("PRAGMA user_version").user_version, 15);
+    assert.equal(db.one("PRAGMA user_version").user_version, 16);
     db.db.exec(
       "INSERT INTO integrations VALUES(2,'lead','[1]','digest','[]','fresh','identity',NULL,NULL,NULL)",
     );
@@ -159,7 +159,7 @@ test("schema 5 preserves an open assignment, a pending receipt and existing iden
   });
   t.after(() => reopened.db.close());
   assert.deepEqual(reopened.board("lead"), before);
-  assert.equal(reopened.one("pragma user_version").user_version, 15);
+  assert.equal(reopened.one("pragma user_version").user_version, 16);
   assert.deepEqual(reopened.all("pragma foreign_key_check"), []);
 });
 
@@ -234,7 +234,7 @@ test("schema 2 preserves direct assignments, reports and pairing across upgrade"
     check: () => {},
   });
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 15);
+  assert.equal(db.one("PRAGMA user_version").user_version, 16);
   assert.equal(db.one("PRAGMA foreign_keys").foreign_keys, 1);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const after = db.board("lead");
@@ -274,7 +274,7 @@ test("schema 3 retains a delegated queue, then enforces new links after reconnec
     from: 3,
     check: () => {},
   });
-  assert.equal(migrated.one("PRAGMA user_version").user_version, 15);
+  assert.equal(migrated.one("PRAGMA user_version").user_version, 16);
   const after = migrated.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   migrated.setDependencies("team", next, [first]);
@@ -309,7 +309,7 @@ test("schema 4 upgrades in-flight work and keeps stop evidence, dependencies and
     from: 4,
     check: () => {},
   });
-  assert.equal(upgraded.one("PRAGMA user_version").user_version, 15);
+  assert.equal(upgraded.one("PRAGMA user_version").user_version, 16);
   const after = upgraded.board("lead");
   assert.deepEqual({ ...after, asOf: before.asOf }, before);
   const { observedEventId } = upgraded.inspectAttempt("lead", attemptId);
@@ -367,7 +367,7 @@ test("schema 7 upgrades without inventing Worker settings or changing pending re
     check: () => {},
   });
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 15);
+  assert.equal(db.one("PRAGMA user_version").user_version, 16);
   assert.deepEqual(db.board("owner"), before);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   assert.equal(db.one("PRAGMA integrity_check").integrity_check, "ok");
@@ -380,7 +380,7 @@ test("schema 8 survives interrupted migration and reopens with unchanged Codex r
   const path = join(dir, "board.sqlite");
   const clock = () => 1000;
   const seed = new Store(path, clock);
-  assert.equal(seed.one("PRAGMA user_version").user_version, 15);
+  assert.equal(seed.one("PRAGMA user_version").user_version, 16);
   seed.register("lead", undefined, "Lead");
   const objective = seed.delegate(
     "lead",
@@ -478,8 +478,13 @@ test("schema 8 survives interrupted migration and reopens with unchanged Codex r
       n === 0 ? { from: 8, check: () => {} } : "open",
     );
     try {
-      assert.equal(db.one("PRAGMA user_version").user_version, 15);
-      assert.deepEqual(rows(db.db), original);
+      assert.equal(db.one("PRAGMA user_version").user_version, 16);
+      const migrated = rows(db.db);
+      for (const attempt of migrated[2]) {
+        assert.equal(attempt.read_only_research, 0);
+        delete attempt.read_only_research;
+      }
+      assert.deepEqual(migrated, original);
       assert.deepEqual(views(db), expected);
       for (const name of [
         "acp_reviewers",
@@ -579,7 +584,7 @@ test("schema 10 interrupted upgrade preserves a pending ACP receipt and leaves a
       n === 0 ? { from: 10, check: () => {} } : "open",
     );
     try {
-      assert.equal(store.one("PRAGMA user_version").user_version, 15);
+      assert.equal(store.one("PRAGMA user_version").user_version, 16);
       assert.deepEqual(store.board(owner), before);
       assert.deepEqual(store.inbox(owner), inbox);
       assert.equal(store.one("PRAGMA integrity_check").integrity_check, "ok");

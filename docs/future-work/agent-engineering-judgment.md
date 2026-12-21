@@ -21,7 +21,7 @@ The Karpathy guidelines ask agents to surface assumptions, avoid speculative fea
 
 ## When to revisit
 
-Revisit during [Stage 7](../plans/stage-7-skill-governance.md) or the [post-Stage 9 simplification challenge](simplification.md) if reviews repeatedly find avoidable complexity. After separate approval, give two fresh Directors the same objective, starting revision, model, permissions and acceptance checks in isolated worktrees. Add only `karpathy-guidelines` to the second run.
+Revisit during [Stage 7](../plans/stage-7-skill-governance.md) or the [post-Stage 9 simplification challenge](../reports/stage-10-simplification.md) if reviews repeatedly find avoidable complexity. After separate approval, give two fresh Directors the same objective, starting revision, model, permissions and acceptance checks in isolated worktrees. Add only `karpathy-guidelines` to the second run.
 
 Require both results to preserve correctness and safeguards. Compare unnecessary changes, setup, Worker launches, review time and human interventions. Record the tested revision and trade-offs in the existing review. A single win merits a repeat. If the benefit is unclear, keep the current guidance and stop.
 

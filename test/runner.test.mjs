@@ -254,7 +254,7 @@ test("schema 9 queues survive migration without silently assigning them to an in
     check: () => {},
   });
   t.after(() => db.db.close());
-  assert.equal(db.one("PRAGMA user_version").user_version, 15);
+  assert.equal(db.one("PRAGMA user_version").user_version, 16);
   assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
   const managed = new AcpRuns(db, { project, build: "111111111111" });
   managed.startRunner(owner);

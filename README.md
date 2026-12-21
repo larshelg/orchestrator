@@ -59,6 +59,9 @@ node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"
 #### [Recover interrupted work](docs/operator.md#recover-interrupted-work)
 #### [Delivery](docs/operator.md#delivery)
 #### [Managed Desktop delivery](docs/operator.md#managed-desktop-delivery)
+
+The schema 16 candidate supports [automatic research delivery](docs/operator.md#automatic-research-delivery) on a disposable board. The Coordinator marks the assignment and an authorized operator starts the existing dispatcher in research mode. The installed schema 15 release still needs manual research assignments.
+
 #### [Desktop tool discovery](docs/operator.md#desktop-tool-discovery)
 #### [Background reminders on macOS](docs/operator.md#background-reminders-on-macos)
 #### [Manual reminders](docs/operator.md#manual-reminders)

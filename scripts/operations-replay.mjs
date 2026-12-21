@@ -133,7 +133,7 @@ try {
   assert.deepEqual(snapshot(trial.backup), before);
   assert.deepEqual(snapshot(board), before);
   assert.equal(checkBoard(board, project).boardSchema, 13);
-  assert.equal(checkBoard(trial.rehearsal, project).boardSchema, 15);
+  assert.equal(checkBoard(trial.rehearsal, project).boardSchema, 16);
   await drain();
   activate(current, process.execPath, project);
   await assert.rejects(open(board), /Incompatible/);

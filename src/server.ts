@@ -459,17 +459,21 @@ export const app = new Skybridge({
         {
           name: "assign_task",
           description:
-            "Assign a ready task to an available thread. For code, first call preflight_workspace and include workspace here for atomic assignment and preparation. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
+            "Assign a ready task to an available thread. For direct local read-only research set readOnlyResearch true without effort or workspace. This permanently excludes a workspace on this attempt. Automatic delivery requires a separately authorized research dispatcher. For code, first call preflight_workspace and include workspace here for atomic assignment and preparation. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
           inputSchema: {
             taskId: id,
             workerId: z.uuid(),
+            readOnlyResearch: z.boolean().optional(),
             label,
             effort: effort.optional(),
             workspace: z.strictObject(workspace).optional(),
           },
           annotations: write,
         },
-        async ({ taskId, workerId, label, effort, workspace }, extra) =>
+        async (
+          { taskId, workerId, label, effort, workspace, readOnlyResearch },
+          extra,
+        ) =>
           reply(
             store.assign(
               actor(extra),
@@ -478,6 +482,7 @@ export const app = new Skybridge({
               label,
               effort,
               workspace,
+              readOnlyResearch,
             ),
           ),
       )

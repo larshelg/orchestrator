@@ -304,7 +304,7 @@ test(
     assert.deepEqual(await f.ask(health), {
       state: "ready",
       build,
-      schema: 15,
+      schema: 16,
     });
     assert.deepEqual(
       await managed(f.endpoint, randomUUID(), health),
@@ -312,7 +312,7 @@ test(
     );
     for (const advertised of [
       undefined,
-      "1/000000000000/15",
+      "1/000000000000/16",
       `1/${build}/13`,
     ]) {
       const headers = { authorization: f.key };
@@ -337,7 +337,7 @@ test(
     assert.deepEqual(await f.ask(f.submit), unavailable);
     assert.equal(f.db.one("PRAGMA user_version").user_version, 14);
     assert.equal(f.saved(), null);
-    f.db.db.exec("PRAGMA user_version=15");
+    f.db.db.exec("PRAGMA user_version=16");
     await f.stop(owner);
     assert.deepEqual(await f.ask(health), unavailable);
   },
@@ -370,7 +370,7 @@ test(
     assert.deepEqual(await f.ask({ op: "health" }), {
       state: "ready",
       build,
-      schema: 15,
+      schema: 16,
     });
     assert.deepEqual(await f.ask(f.status), submitted);
     assert.deepEqual(await f.ask(f.submit), submitted);

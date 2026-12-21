@@ -24,9 +24,9 @@ function inspect(path, reviewer) {
   try {
     db.exec("PRAGMA busy_timeout=5000; BEGIN");
     const schema = db.prepare("PRAGMA user_version").get().user_version;
-    if (![7, 8, 9, 10, 11, 12, 13, 14, 15].includes(schema))
+    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16].includes(schema))
       throw Error(
-        "Verify the schema 7, 8, 9, 10, 11, 12, 13, 14 or 15 installation before starting reminders.",
+        "Verify the schema 7, 8, 9, 10, 11, 12, 13, 14, 15 or 16 installation before starting reminders.",
       );
     const session = db
       .prepare("SELECT role,busy_until FROM sessions WHERE id=?")

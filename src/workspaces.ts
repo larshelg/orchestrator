@@ -39,6 +39,7 @@ export type Plan = WorkspaceRequest & {
   restoreFrom?: number;
 };
 type Context = {
+  read_only_research: number;
   owner: string;
   reviewer: string;
   worker: string;
@@ -107,7 +108,7 @@ export class Workspaces {
   ) {}
   private context(id: number) {
     const ctx = this.db.one<Context>(
-      `SELECT t.owner,t.reviewer,t.objective_id,t.orchestrator,t.attempt_id,t.state,a.worker,a.task_id,a.outcome
+      `SELECT t.owner,t.reviewer,t.objective_id,t.orchestrator,t.attempt_id,t.state,a.worker,a.task_id,a.outcome,a.read_only_research
  FROM attempts a JOIN tasks t ON a.task_id=t.id WHERE a.id=?`,
       id,
     );
@@ -239,6 +240,8 @@ export class Workspaces {
     const owned = [...plan.paths].sort();
     const check = () => {
       const c = this.context(id);
+      if (c.read_only_research)
+        throw Error("No workspace for read-only research.");
       if (
         c.reviewer !== actor ||
         c.attempt_id !== id ||

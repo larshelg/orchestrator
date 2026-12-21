@@ -1,4 +1,4 @@
-import { dropOperational } from "../scripts/upgrade-fixture.mjs";
+import { dropOperational, dropResearch } from "../scripts/upgrade-fixture.mjs";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, rmSync, mkdirSync } from "node:fs";
@@ -213,7 +213,7 @@ test("schema 13 migrates without creating send authority or altering assigned ta
     `${dropOperational}DROP TABLE desktop_sends;PRAGMA user_version=13;`,
   );
   const next = open({ from: 13, check: () => {} });
-  assert.equal(next.one("PRAGMA user_version").user_version, 15);
+  assert.equal(next.one("PRAGMA user_version").user_version, 16);
   assert.deepEqual(next.board(target.reviewer), before);
   assert.deepEqual(next.all("SELECT * FROM desktop_sends"), []);
   assert.deepEqual(next.all("PRAGMA foreign_key_check"), []);
@@ -268,4 +268,126 @@ test("empty polls skip locks, bind incomplete assignments and recheck both reser
   other.send(target.worker, target.reviewer, "mail");
   assert((await pollInbox(db, target.reviewer, send)).sent);
   assert.equal(posted.length, 2);
+});
+
+test("research scope survives reservation, concurrent preparation and claim", async (t) => {
+  const { db, open, target, workspace } = fixture(t);
+  const { reviewer, worker } = target;
+  const { taskId } = db.create(reviewer, "Survey", "No edits");
+  const { attemptId } = db.assign(
+    reviewer,
+    taskId,
+    worker,
+    "Research",
+    undefined,
+    undefined,
+    true,
+  );
+  const other = open();
+  const attach = () =>
+    other.workspaces.prepare(reviewer, { ...workspace, attemptId });
+  assert.throws(attach, /research/i);
+  assert.equal(
+    await pollDesktop(db, target, async () => assert.fail()),
+    undefined,
+  );
+  const research = { ...target, reply: false, research: true };
+  let calls = 0;
+  await pollDesktop(db, research, async (to, text) => {
+    calls++;
+    assert.equal(to, worker);
+    assert.equal(
+      text,
+      `Check your read-only Coordinator research assignment. Attempt ${attemptId}. No file edits.`,
+    );
+    assert.throws(attach, /research/i);
+    assert.throws(
+      () =>
+        other.run(
+          "UPDATE attempts SET read_only_research=0 WHERE id=?",
+          attemptId,
+        ),
+      /immutable/i,
+    );
+    const claim = other.claim(worker, attemptId);
+    assert.equal(claim.readOnlyResearch, true);
+    assert.equal(claim.workspace, undefined);
+  });
+  assert.equal(calls, 1);
+  assert.equal(db.one("SELECT state FROM desktop_sends").state, "received");
+  assert.equal(db.one("SELECT count(*) n FROM workspaces").n, 0);
+});
+
+test("research delivery requires explicit scope and never widens a retry", async (t) => {
+  const { db, target, assign, workspace, send, posted } = fixture(t);
+  const { reviewer, worker } = target;
+  const { taskId } = db.create(reviewer, "Survey", "No edits");
+  for (const [effort, plan] of [
+    ["medium", undefined],
+    [undefined, workspace],
+  ]) {
+    assert.throws(
+      () => db.assign(reviewer, taskId, worker, "Research", effort, plan, true),
+      /research/i,
+    );
+  }
+  const { attemptId } = assign(null);
+  const route = { ...target, research: true, reply: false };
+  assert.equal(await pollDesktop(db, route, send), undefined);
+  db.workspaces.prepare(reviewer, { ...workspace, attemptId });
+  assert.equal(await pollDesktop(db, route, send), undefined);
+  assert.deepEqual(posted, []);
+});
+
+test("schema 15 upgrades ordinary text attempts without granting research delivery", async (t) => {
+  const { db, open, target, send, posted, assign } = fixture(t);
+  const { attemptId } = assign(null);
+  const before = db.board(target.reviewer);
+  db.db.exec(`${dropResearch} PRAGMA user_version=15`);
+  const next = open({ from: 15, check: () => {} });
+  assert.equal(
+    next.one("SELECT read_only_research FROM attempts WHERE id=?", attemptId)
+      .read_only_research,
+    0,
+  );
+  assert.deepEqual(next.board(target.reviewer), before);
+  assert.equal(
+    await pollDesktop(next, { ...target, research: true }, send),
+    undefined,
+  );
+  assert.deepEqual(posted, []);
+});
+
+test("research grant persists across reconnect, never resends or follows a replacement", async (t) => {
+  const { db, target, open, send, posted } = fixture(t);
+  const { worker, reviewer } = target;
+  const taskId = db.create(reviewer, "Survey", "No edits").taskId;
+  const start = () =>
+    db.assign(reviewer, taskId, worker, "Research", undefined, undefined, true)
+      .attemptId;
+  const first = start();
+  const route = { ...target, research: true, reply: false };
+  const other = open();
+  const lost = async (...args) => {
+    await send(...args);
+    throw Error("lost receipt");
+  };
+  const result = await pollDesktop(other, route, lost);
+  assert.equal(result.state, "uncertain");
+  assert.equal(await pollDesktop(db, { ...route }, send), undefined);
+  assert.equal(other.claim(worker, first).readOnlyResearch, true);
+  assert.throws(() => db.claim(worker, first));
+  const receipt = other.finish(
+    worker,
+    first,
+    "completed",
+    "Not enough evidence",
+    "One reference",
+  );
+  db.acknowledge(reviewer, receipt.messageId, "requeue", "Check second source");
+  const second = start();
+  assert.notEqual(first, second);
+  assert.equal(await pollDesktop(db, route, send), undefined);
+  assert.equal(posted.length, 1);
+  assert.equal(db.one("SELECT state FROM desktop_sends").state, "received");
 });

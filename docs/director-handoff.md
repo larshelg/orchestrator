@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9 complete · Core release installed**
+**21 December 2026 · Stage 10 verified in development · Stage 9 core installed**
 
-**Goal and scope.** [9.9 acceptance](reports/stage-9-persistent-coordinator.md#phase-99-evidence) closed the development pilot. Two teams delivered the ms objective through direct MCP. Both Coordinators verified and applied the change without Director relays. One dispatcher resumed after a forced stop. The single-Worker supervisor passed two separate scripted replays.
+**Outcome.** [Stage 10.4](reports/stage-10-simplification.md#candidate-acceptance) bound research scope to the attempt and reused managed delivery. Three local Workers reported, the Coordinator accepted all three and the Director sent zero follow-ups. Four reminders generated two extra reviewer turns. No speed or billing advantage established.
 
-**Baseline.** Start on local `main`. Stage 9.9 adds the report, test fixtures and documentation on top of `9ffdbca`. All 296 checks passed on build `541de60a428d`, schema 15. The [project upgrade](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) from 6H preserved all 77 records and four reviewer views. A fresh Desktop chat verified the installed build from published revision `0b33f53`. Cloud, external providers and the experimental service remain off.
+**Baseline.** Check local `main` and Git status. Candidate `8818e04be1e6` passed 301 tests on schema 16. The [installed core](reports/stage-9-persistent-coordinator.md#project-upgrade-and-recovery) remains `541de60a428d`, schema 15. No live upgrade, activation or publication. Cloud and external providers remain disabled.
 
-**Closeout.** Six chats are idle. Both dispatchers stopped, all deliveries were acknowledged and disposable state was removed. No uncertain effects remain. The trial and release permissions are spent. Older chats may have closed transports. Reconnect before use and check native `get_server_info` in the intended chat.
+**Closeout.** All attempts and inbox items settled. The dispatcher and preview stopped and disposable files were removed. Worker C’s report was accepted but Desktop still showed its turn in progress at cleanup. Do not resend. Inspect its state before reuse. Trial chat permissions are spent.
 
-**Next action.** Review the [Stage 9 results](reports/stage-9-persistent-coordinator.md#phase-99-evidence) before choosing the next objective. The [simplification challenge](future-work/simplification.md) remains an option. Keep operator setup and ambiguous delivery recovery visible in any comparison.
+**Next action.** Review the local diff and report before any commit or release decision. A rollout requires separate permission, private backups, rehearsal and verification with the new pin.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Check Git status on main. Read the final Stage 9 report. Brief me on the smallest useful simplification without starting work.
+> Act as Director using $coordinator-director. Read the Stage 10 report and check current Git and installed release status. Brief me on the deployment decision without starting new chats or migrating data.
 
 ## Previous handoff at Stage 8.9G
 

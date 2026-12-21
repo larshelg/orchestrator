@@ -21,7 +21,7 @@ export const defaultPath =
   process.env.COORDINATOR_DB ??
   join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
 
-export const schemaVersion = 15;
+export const schemaVersion = 16;
 export type OpenMode =
   "open" | "existing" | "readonly" | { from: number; check: () => void };
 const schema = `
@@ -592,7 +592,19 @@ export class Database {
           CHECK((purpose='reply')=(message_id IS NOT NULL)),
           PRIMARY KEY(attempt_id,purpose)
         )`);
-        this.db.exec(operationalState);
+        if (user_version < 15) this.db.exec(operationalState);
+        this.db.exec(`
+          ALTER TABLE attempts ADD COLUMN read_only_research INTEGER NOT NULL DEFAULT 0 CHECK(read_only_research IN (0,1));
+          CREATE TRIGGER immutable_research BEFORE UPDATE OF read_only_research ON attempts
+          WHEN NEW.read_only_research != OLD.read_only_research
+          BEGIN SELECT RAISE(ABORT,'Research scope is immutable.'); END;
+          CREATE TRIGGER no_research_workspace BEFORE INSERT ON workspaces
+          WHEN (SELECT read_only_research FROM attempts WHERE id=NEW.attempt_id)=1
+          BEGIN SELECT RAISE(ABORT,'No workspace for read-only research.'); END;
+          CREATE TRIGGER fixed_workspace_attempt BEFORE UPDATE OF attempt_id ON workspaces
+          WHEN OLD.attempt_id != NEW.attempt_id
+          BEGIN SELECT RAISE(ABORT,'Workspace attempt is immutable.'); END;
+        `);
         if (this.one("PRAGMA foreign_key_check"))
           throw new Error("Invalid references during Coordinator upgrade.");
         this.db.exec(`PRAGMA user_version=${schemaVersion}`);

@@ -141,10 +141,10 @@ test("check, status, hooks and normal opens leave missing or mismatched boards a
   assert.throws(() => new Store(foreign), /empty database/);
   assert.equal(checkBoard(foreign, dir).boardSchema, 0);
   const newer = new DatabaseSync(file);
-  newer.exec("PRAGMA user_version=16");
+  newer.exec("PRAGMA user_version=17");
   newer.close();
   assert.throws(() => new Store(file), /Unsupported/);
-  assert.equal(checkBoard(file, dir).boardSchema, 16);
+  assert.equal(checkBoard(file, dir).boardSchema, 17);
 });
 
 test("the packaged operator checks the pin, preserves committed WAL frames and rehearses before writing", (t) => {
@@ -163,7 +163,7 @@ test("the packaged operator checks the pin, preserves committed WAL frames and r
   assert.equal(result.applied, false);
   assert.equal(checkBoard(file, dir).boardSchema, 14);
   assert.equal(checkBoard(result.backup, dir).boardSchema, 14);
-  assert.equal(checkBoard(result.rehearsal, dir).boardSchema, 15);
+  assert.equal(checkBoard(result.rehearsal, dir).boardSchema, 16);
   assert.equal(
     readonly(result.backup, "SELECT label FROM sessions")[0].label,
     "Committed in WAL",
@@ -225,7 +225,7 @@ test("backfill preserves review scopes, hook deduplication, revoked routes and r
   const history = db.all("SELECT * FROM events ORDER BY id");
   legacy();
   await upgradeBoard(file, 14, true, () => {});
-  assert.equal(checkBoard(file, dir).boardSchema, 15);
+  assert.equal(checkBoard(file, dir).boardSchema, 16);
   const s = new Store(file);
   t.after(() => s.db.close());
   assert.deepEqual([snapshot(s, owner), snapshot(s, lead)], before);
@@ -337,7 +337,7 @@ test("writer drift and interruption during source backfill preserve the old sche
       14,
     );
   await upgradeBoard(file, 14, true, () => {});
-  assert.equal(checkBoard(file, dir).boardSchema, 15);
+  assert.equal(checkBoard(file, dir).boardSchema, 16);
 });
 
 test("a release change just before commit rolls back the schema and projections", async (t) => {
@@ -373,7 +373,7 @@ test("a matching version cannot disguise an unrelated or incomplete board", (t) 
   db.db.close();
   const other = join(dir, "unrelated.sqlite");
   const foreign = new DatabaseSync(other);
-  foreign.exec("CREATE TABLE other(id INTEGER); PRAGMA user_version=15;");
+  foreign.exec("CREATE TABLE other(id INTEGER); PRAGMA user_version=16;");
   foreign.close();
   for (const path of [file, other]) {
     const status = checkBoard(path, dir);

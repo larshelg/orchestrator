@@ -20,6 +20,15 @@ export function hasBoardSchema(db: DatabaseSync, version: number) {
       "operation_sources",
       "verification_heads",
     );
+  if (
+    version >= 16 &&
+    db
+      .prepare(
+        "SELECT count(*) AS n FROM sqlite_schema WHERE type='trigger' AND name IN ('immutable_research','no_research_workspace','fixed_workspace_attempt')",
+      )
+      .get()?.n !== 3
+  )
+    return false;
   const names = tables.map(() => "?").join(",");
   const found = db
     .prepare(

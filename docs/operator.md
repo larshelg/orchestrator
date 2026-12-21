@@ -190,6 +190,20 @@ The development stdio server advertises only `get_server_info` and `register_ses
 
 The [allowlist](../scripts/tools.json) is the union of role catalogs. An earlier release or a host cache can show a different list. Check the loaded build before acting. Role filtering and worktrees provide no OS sandbox. The separate ACP and cloud Worker transports retain their own tools.
 
+#### Automatic research delivery
+
+**Schema 16 candidate only.** Use a fresh disposable board with an absolute `COORDINATOR_DB`. Keep the installed schema 15 release on its own board. Select the candidate with `COORDINATOR_CANDIDATE=1` for [the portable client](../scripts/call.mjs). Confirm the intended board and matching build in every chat. This mode is for trusted local Codex research and a direct Coordinator. It does not restrict shell access.
+
+1. Obtain direct permission for the named chats, assignment messages and inbox reminders. Have Workers wait before registering. Register the Coordinator, then start the foreground dispatcher from the checked project with the same board.
+2. Use `assign_task` with `taskId`, `workerId`, `label` and `readOnlyResearch: true`. Omit effort and workspace. The ordinary dispatcher skips these assignments. The research dispatcher skips all ordinary assignments, even when a workspace is missing.
+3. On the fixed prompt the Worker registers and claims the numbered attempt. Require the expected reviewer and criteria, `readOnlyResearch: true` and no workspace before proceeding. Stop on any mismatch. The Coordinator checks the whole inbox on each reminder. No automatic blocker reply is available in this mode.
+4. Stop with Ctrl+C after review. The loop lasts up to 15 minutes. Check receipts and the actual thread before restarting. Follow the same [uncertain-send checks](#managed-desktop-delivery) as for managed delivery. Use `--research` immediately after the command for research receipts and a separately authorized, confirmed-absent retry. Changing scope requires closing the attempt and explicitly assigning a new one.
+
+```sh
+node dist/cli.mjs dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
+node dist/cli.mjs desktop-receipts --research "$COORDINATOR_ID"
+```
+
 #### Background reminders on macOS
 
 From the trusted checkout with a verified installation, check the target first. Run each command separately as needed. For an isolated board keep the same absolute `COORDINATOR_DB` for every command.

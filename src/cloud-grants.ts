@@ -49,7 +49,7 @@ export function approve(
       `SELECT t.owner,a.task_id,t.state FROM attempts a
       JOIN tasks t ON t.id=a.task_id AND t.attempt_id=a.id
       JOIN sessions s ON s.id=a.worker AND s.owner=t.owner AND s.supervisor=t.reviewer
-      WHERE a.id=? AND t.reviewer=? AND s.id=? AND s.role='worker'
+      WHERE a.id=? AND a.read_only_research=0 AND t.reviewer=? AND s.id=? AND s.role='worker'
       AND a.ended_at IS NULL AND t.state IN ('assigned','running','blocked')`,
       attempt,
       reviewer,

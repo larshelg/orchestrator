@@ -150,3 +150,71 @@ test("an uncertain research prompt stays single across reconnect and cannot auth
   assert.equal(sends, 1);
   assert.equal(db.all("SELECT * FROM desktop_sends").length, 1);
 });
+
+test("MCP assigns immutable local research and a competing workspace cannot attach", async (t) => {
+  const { path, clients, open, reviewer, worker } = fixture(t);
+  const db = open();
+  const lead = await connect(clients, path, reviewer);
+  await lead("register_session");
+  const { taskId } = await lead("create_task", {
+    title: "Read",
+    criteria: "Only inspect",
+  });
+  const input = {
+    taskId,
+    workerId: worker,
+    label: "Worker",
+    readOnlyResearch: true,
+  };
+  await assert.rejects(
+    lead("assign_task", {
+      ...input,
+      workspace: { kind: "isolated_directory", paths: ["file.js"] },
+    }),
+    /research/i,
+  );
+  const { attemptId, readOnlyResearch } = await lead("assign_task", input);
+  assert.equal(readOnlyResearch, true);
+  await assert.rejects(
+    lead("prepare_workspace", {
+      attemptId,
+      kind: "isolated_directory",
+      paths: ["file.js"],
+    }),
+    /research/i,
+  );
+  assert.throws(
+    () =>
+      db.run(
+        "INSERT INTO workspaces(attempt_id,kind,root,base,tree,paths) VALUES(?, 'isolated_directory','x','x','x','[]')",
+        attemptId,
+      ),
+    /research/i,
+  );
+  const prompts = [];
+  const route = { reviewer, worker, reply: false, research: true };
+  const send = async (to, msg) => prompts.push([to, msg]);
+  await Promise.all([
+    deliverDesktop(db, route, send),
+    deliverDesktop(open(), { ...route }, send),
+  ]);
+  assert.deepEqual(prompts, [
+    [
+      worker,
+      `Check your read-only Coordinator research assignment. Attempt ${attemptId}. No file edits.`,
+    ],
+  ]);
+  const { client } = await workerClient({
+    dir: import.meta.dirname,
+    path,
+    clients,
+    worker,
+  });
+  await client.callTool({ name: "register_session", arguments: {} });
+  const result = await client.callTool({
+    name: "claim_task",
+    arguments: { attemptId },
+  });
+  assert.equal(result.structuredContent.readOnlyResearch, true);
+  assert.equal(result.structuredContent.workspace, undefined);
+});

@@ -1,3 +1,4 @@
+import { isAbsolute } from "node:path";
 import { realpathSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
@@ -12,6 +13,7 @@ type Target = {
   worker: string;
   reply: boolean;
   attempt?: number;
+  research?: boolean;
 };
 type Retry = { purpose: Purpose; generation: number };
 type Receipt = {
@@ -23,6 +25,7 @@ type Current = Base &
   Location & {
     id: number;
     state: string;
+    read_only_research: number;
     requested_effort: string | null;
     kind: string;
     retired: number | null;
@@ -36,7 +39,7 @@ function eligible(store: Store, target: Target, retry?: Retry) {
   uuid.parse(worker);
   store.reviewer(reviewer);
   const row = store.one<Current>(
-    `SELECT a.id,t.state,a.requested_effort,w.root,w.location,w.identity,w.base,w.tree,w.kind,w.retired
+    `SELECT a.id,t.state,a.read_only_research,a.requested_effort,w.root,w.location,w.identity,w.base,w.tree,w.kind,w.retired
      FROM attempts a JOIN tasks t ON t.attempt_id=a.id
      LEFT JOIN workspaces w ON w.attempt_id=a.id
      WHERE a.worker=? AND t.reviewer=? AND a.ended_at IS NULL AND t.orchestrator IS NULL`,
@@ -47,9 +50,10 @@ function eligible(store: Store, target: Target, retry?: Retry) {
     return;
   target.attempt = row.id;
   if (
-    !row.kind ||
-    row.retired !== null ||
-    row.kind === "cloud_sandbox" ||
+    Boolean(row.read_only_research) !== Boolean(target.research) ||
+    (target.research
+      ? row.kind !== null || row.state !== "assigned"
+      : !row.kind || row.retired !== null || row.kind === "cloud_sandbox") ||
     row.requested_effort !== null ||
     store.isLocalWorker(worker) ||
     store.cloudAttempt(row.id)
@@ -113,12 +117,14 @@ function reserve(store: Store, target: Target, retry?: Retry) {
   const current = eligible(store, target, retry);
   if (!current) return;
   const { row, purpose, previous, message } = current;
-  if (
-    !store.workspaces.root ||
-    row.root !== realpathSync(store.workspaces.root)
-  )
-    throw Error("Delivery workspace root mismatch.");
-  checkLocation(row, row);
+  if (!row.read_only_research) {
+    if (
+      !store.workspaces.root ||
+      row.root !== realpathSync(store.workspaces.root)
+    )
+      throw Error("Delivery workspace root mismatch.");
+    checkLocation(row, row);
+  }
   const generation = (previous?.generation ?? 0) + 1;
   store.run(
     `INSERT INTO desktop_sends(attempt_id,purpose,message_id,state,generation,updated_at) VALUES(?,?,?,'sending',?,?)
@@ -129,7 +135,12 @@ function reserve(store: Store, target: Target, retry?: Retry) {
     generation,
     store.now(),
   );
-  return { attempt: row.id, purpose, generation };
+  return {
+    attempt: row.id,
+    purpose,
+    generation,
+    research: Boolean(row.read_only_research),
+  };
 }
 
 export async function deliverDesktop(
@@ -147,8 +158,9 @@ export async function deliverDesktop(
     return;
   }
   const { attempt, purpose, generation } = lease;
-  const prompt =
-    purpose === "assignment"
+  const prompt = lease.research
+    ? `Check your read-only Coordinator research assignment. Attempt ${attempt}. No file edits.`
+    : purpose === "assignment"
       ? `Check your Coordinator assignment. Attempt ${attempt}.`
       : `Check your Coordinator inbox for the reply on attempt ${attempt}.`;
   let state = "queued";
@@ -175,9 +187,17 @@ export async function deliverDesktop(
 }
 
 export async function desktopCommand(command: string, args: string[]) {
-  if (!process.env.COORDINATOR_DB || !process.env.COORDINATOR_WORKSPACE_ROOT)
+  const research = args[0] === "--research";
+  if (research) args = args.slice(1);
+  if (
+    !process.env.COORDINATOR_DB ||
+    (research && !isAbsolute(process.env.COORDINATOR_DB)) ||
+    (!research && !process.env.COORDINATOR_WORKSPACE_ROOT)
+  )
     throw Error(
-      "Set an explicit board and workspace root for Desktop delivery.",
+      research
+        ? "Set an absolute board path for research delivery."
+        : "Set an explicit board and workspace root for Desktop delivery.",
     );
   const reviewer = uuid.parse(args[0]);
   const db = new Store(
@@ -187,7 +207,8 @@ export async function desktopCommand(command: string, args: string[]) {
     "existing",
   );
   try {
-    db.reviewer(reviewer);
+    if (research) db.coordinator(reviewer);
+    else db.reviewer(reviewer);
     if (command === "desktop-receipts") {
       if (args.length !== 1) throw Error("Expected only reviewer UUID.");
       console.log(
@@ -216,7 +237,7 @@ export async function desktopCommand(command: string, args: string[]) {
       console.log(
         await deliverDesktop(
           db,
-          { reviewer, worker, attempt, reply: purpose === "reply" },
+          { reviewer, worker, attempt, research, reply: purpose === "reply" },
           queueDesktop,
           { purpose, generation },
         ),
@@ -232,7 +253,7 @@ export async function desktopCommand(command: string, args: string[]) {
     if (
       new Set(workers).size !== workers.length ||
       workers.includes(reviewer) ||
-      (reply && !workers.includes(reply))
+      (reply && (research || !workers.includes(reply)))
     )
       throw Error(
         "Use distinct authorized Workers and select at most one of them for a reply.",
@@ -240,6 +261,7 @@ export async function desktopCommand(command: string, args: string[]) {
     const targets: Target[] = workers.map((worker) => ({
       worker,
       reviewer,
+      research,
       reply: worker === reply,
     }));
     const deadline = Date.now() + 15 * 60_000;

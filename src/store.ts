@@ -46,6 +46,7 @@ export type Task = {
   updated_at: number;
 };
 export type Attempt = {
+  read_only_research: number;
   requested_effort: Effort | null;
   observed_effort: Effort | null;
   observed_model: string | null;
@@ -383,9 +384,19 @@ export class Store extends Database {
     label: string,
     effort?: Effort,
     workspace?: WorkspaceRequest,
+    readOnlyResearch = false,
   ) {
+    if (readOnlyResearch && workspace)
+      throw Error("No workspace for read-only research.");
     const assign = () =>
-      this.assignInTransaction(actorId, taskId, workerId, label, effort);
+      this.assignInTransaction(
+        actorId,
+        taskId,
+        workerId,
+        label,
+        effort,
+        readOnlyResearch,
+      );
     if (!workspace) return this.transaction(assign);
     const task = this.managedTask(actorId, taskId);
     if (task.orchestrator || task.state !== "queued")
@@ -400,6 +411,7 @@ export class Store extends Database {
     workerId: string,
     label: string,
     effort?: Effort,
+    readOnlyResearch = false,
   ) {
     if (!this.db.isTransaction)
       throw Error("Assignment requires a transaction.");
@@ -418,6 +430,16 @@ export class Store extends Database {
     if (prior && effort !== undefined && effort !== expected)
       throw Error("Use the effort selected by the previous review.");
     const selected = effort ?? expected ?? undefined;
+    if (
+      readOnlyResearch &&
+      (task.owner !== actorId ||
+        task.orchestrator ||
+        selected ||
+        this.isLocalWorker(workerId))
+    )
+      throw Error(
+        "Read-only research requires a direct local Desktop Worker at default effort.",
+      );
     if (!task.orchestrator) checkEffort(selected, this.range(task));
     const waiting = this.all<Prerequisite>(
       `SELECT p.id,p.title,p.state FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id
@@ -443,7 +465,14 @@ export class Store extends Database {
       task.orchestrator ? "orchestrator" : "worker",
       actorId,
     );
-    return this.startAttempt(task.owner, taskId, worker, label, selected);
+    return this.startAttempt(
+      task.owner,
+      taskId,
+      worker,
+      label,
+      selected,
+      readOnlyResearch,
+    );
   }
 
   private startAttempt(
@@ -452,14 +481,16 @@ export class Store extends Database {
     worker: { threadId: string; pairingCode: string },
     label: string,
     effort?: Effort,
+    readOnlyResearch = false,
   ) {
     assertTransition(this.task(owner, taskId).state, "assigned");
     const attemptId = Number(
       this.run(
-        "INSERT INTO attempts(task_id,worker,requested_effort) VALUES(?,?,?)",
+        "INSERT INTO attempts(task_id,worker,requested_effort,read_only_research) VALUES(?,?,?,?)",
         taskId,
         worker.threadId,
         effort ?? null,
+        Number(readOnlyResearch),
       ).lastInsertRowid,
     );
     this.run(
@@ -479,6 +510,7 @@ export class Store extends Database {
       taskId,
       attemptId,
       ...worker,
+      ...(readOnlyResearch ? { readOnlyResearch: true } : {}),
       ...(effort
         ? { effort, delivery: delivery(worker.threadId, effort) }
         : {}),
@@ -806,6 +838,12 @@ export class Store extends Database {
       const { task, session, attempt } = this.work(worker, id);
       if (task.state !== "assigned")
         throw new Error("Attempt is no longer available to claim.");
+      if (
+        attempt.read_only_research &&
+        (typeof worker !== "string" ||
+          this.one("SELECT 1 FROM workspaces WHERE attempt_id=?", id))
+      )
+        throw Error("Invalid read-only research scope.");
       this.run("UPDATE attempts SET started_at=? WHERE id=?", this.now(), id);
       this.run(
         "UPDATE desktop_sends SET state='received',updated_at=? WHERE attempt_id=? AND purpose='assignment'",
@@ -814,6 +852,7 @@ export class Store extends Database {
       );
       this.transition(task, "running", "claimed", session.label);
       return {
+        ...(attempt.read_only_research ? { readOnlyResearch: true } : {}),
         ...this.workspaces.claim(
           id,
           typeof worker === "function" && !this.isLocalWorker(session.id),

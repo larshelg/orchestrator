@@ -11,6 +11,8 @@ For the authorized disposable Gemini pilot, follow the [Gemini selection and del
 
 On builds with [role-specific discovery](../../../README.md#desktop-tool-discovery), check the intended client, identity and build. Refresh the catalog after registration. An old catalog grants no permissions. Keep the same board and client on follow-ups and reminders.
 
+For [schema 16 research delivery](../../../docs/operator.md#automatic-research-delivery), confirm that the candidate supports the flag and the operator has authorized research delivery to named local chats. Set `readOnlyResearch: true` on the direct assignment without workspace or effort. Leave the wake-up to the research dispatcher. On earlier builds use the authorized manual path. Never infer research permission from an absent workspace.
+
 A directly authorized operator may use [managed Desktop delivery](../../../README.md#managed-desktop-delivery) for named waiting local Workers using default effort. Confirm that path before assignment. Pass the approved workspace in `assign_task`. Leave delivery to that dispatcher and skip manual prompts. Inspect the send receipt, actual thread and claim before any retry. For an eligible blocked Worker, send the decision through `send_message` while blocked, then acknowledge the blocker. The operator must authorize the reply wake-up separately. Continue to review all results explicitly. A reminder may cover several reports.
 
 ## Establish the current board

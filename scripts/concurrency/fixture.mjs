@@ -30,7 +30,7 @@ export function settings(s) {
   assert.deepEqual(
     { ...values, page_size: 0 },
     {
-      user_version: 15,
+      user_version: 16,
       synchronous: 2,
       journal_mode: "wal",
       busy_timeout: 5000,

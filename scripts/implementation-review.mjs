@@ -2,6 +2,7 @@
 // All task, workspace, verification and publication rules remain in the Store.
 import { realpathSync } from "node:fs";
 import { z } from "zod";
+import { digest } from "../dist/workspace-files.js";
 import { Store } from "../dist/store.js";
 import {
   assignment,
@@ -10,6 +11,21 @@ import {
   requireScope,
   reviewed,
 } from "./implementation-channel.mjs";
+
+export const supervisorProof = (key, row) =>
+  digest(
+    JSON.stringify([
+      z.uuid().parse(key),
+      row.board,
+      row.root,
+      row.tree,
+      row.scope,
+      row.reviewer,
+      row.request,
+      row.payload,
+      row.worker,
+    ]),
+  );
 
 export class ImplementationBoard extends Store {
   #creating = false;
@@ -79,7 +95,7 @@ export class ImplementationBoard extends Store {
     });
   }
 
-  assignRequest(id, worker) {
+  assignRequest(id, worker, supervisorKey) {
     z.uuid().parse(worker);
     const row = this.#bound(z.uuid().parse(id));
     const policy = current(this, row);
@@ -91,6 +107,20 @@ export class ImplementationBoard extends Store {
           item.retired === null,
       );
       return { taskId: row.task, attemptId: row.attempt };
+    }
+    if (row.supervisor) {
+      // Stage 9.3. Git provisioning precedes the allocation transaction.
+      // Reserve it once, including against the original manual adapter.
+      requireScope(
+        supervisorKey &&
+          row.worker === worker &&
+          row.supervisor === supervisorProof(supervisorKey, row) &&
+          this.run(
+            `UPDATE implementation_grant SET allocating=1
+           WHERE supervisor=? AND revoked=0 AND allocating=0 AND attempt IS NULL`,
+            row.supervisor,
+          ).changes === 1,
+      );
     }
     const plan = {
       kind: "local_worktree",
@@ -105,6 +135,7 @@ export class ImplementationBoard extends Store {
         requireScope(
           !fresh.task &&
             !fresh.attempt &&
+            fresh.supervisor === row.supervisor &&
             fresh.payload === row.payload &&
             fresh.scope === row.scope,
         );

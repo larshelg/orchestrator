@@ -26,7 +26,11 @@ const deliveryTicket = z.tuple([
   z.string(),
 ]);
 
-export function simulatedQueue(dir, create = false) {
+export function simulatedQueue(
+  dir,
+  create = false,
+  promptForAttempt = promptFor,
+) {
   const ledger = new DatabaseSync(join(dir, "transport.sqlite"), {
     timeout: 5000,
   });
@@ -44,7 +48,8 @@ export function simulatedQueue(dir, create = false) {
     sealAbsent: (ticket) => put.run(ticket, "closed", null).changes === 1,
     accept: (ticket, prompt) => {
       const key = deliveryTicket.parse(JSON.parse(ticket));
-      if (key[8] !== prompt || prompt !== promptFor(key[5])) return false;
+      if (key[8] !== prompt || prompt !== promptForAttempt(key[5]))
+        return false;
       return put.run(ticket, "queued", prompt).changes === 1;
     },
     prompts: () =>
@@ -54,7 +59,12 @@ export function simulatedQueue(dir, create = false) {
   };
 }
 
-export function deliveryKey(id, grant, generation) {
+export function deliveryKey(
+  id,
+  grant,
+  generation,
+  promptForAttempt = promptFor,
+) {
   return JSON.stringify([
     grant.path,
     id,
@@ -64,7 +74,7 @@ export function deliveryKey(id, grant, generation) {
     grant.attemptId,
     "assignment",
     generation,
-    promptFor(grant.attemptId),
+    promptForAttempt(grant.attemptId),
   ]);
 }
 function current(db, reviewer, id) {

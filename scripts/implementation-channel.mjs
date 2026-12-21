@@ -70,6 +70,7 @@ export function grant(db, reviewer, key, allowed) {
       board TEXT NOT NULL, root TEXT NOT NULL, tree TEXT NOT NULL, scope TEXT NOT NULL,
       revoked INTEGER NOT NULL DEFAULT 0, allow_apply INTEGER NOT NULL DEFAULT 0,
       request TEXT, payload TEXT, worker TEXT,
+      supervisor TEXT, allocating INTEGER NOT NULL DEFAULT 0,
       task INTEGER REFERENCES tasks(id), attempt INTEGER REFERENCES attempts(id),
       publishing INTEGER REFERENCES integrations(id), approved_digest TEXT,
       permit INTEGER NOT NULL DEFAULT 0, receipt INTEGER REFERENCES events(id)
@@ -215,7 +216,8 @@ export function reviewed(db, row, integrationId, hash, policy, item) {
 
 function project(db, row) {
   const policy = current(db, row);
-  if (!row.task && !row.attempt) return { state: "submitted" };
+  if (!row.task && !row.attempt)
+    return row.allocating ? attention : { state: "submitted" };
   const item = assignment(db, row, policy);
   if (!row.publishing) {
     if (item.retired !== null) return attention;

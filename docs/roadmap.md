@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.7 verified locally · 9.8 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Reviewer recovery](plans/stage-9-persistent-coordinator.md#phase-97-evidence) detected partial application and prevented a second board from publishing to the same checkout. Disposable tests only. |
+| 9.7 integrated · 9.8 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Reviewer recovery](plans/stage-9-persistent-coordinator.md#phase-97-evidence) detected partial application and prevented a second board from publishing to the same checkout. Disposable tests only. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

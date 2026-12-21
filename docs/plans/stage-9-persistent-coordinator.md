@@ -9,7 +9,7 @@ current_phase: "9.8"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.6 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) and [Worker management](#phase-96-evidence) passed on disposable boards. [9.7 recovery](#phase-97-evidence) passed in a separate worktree. The next proposal is 9.8. Phases 9.8 and 9.9 remain unstarted. No service is installed.
+**9.0 through 9.7 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) [Worker management](#phase-96-evidence) and [recovery](#phase-97-evidence) passed on disposable boards. The next proposal is 9.8. Phases 9.8 and 9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -73,6 +73,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run 9.6 in the same isolated worktree. | Bind the 9.5 assignment to one trusted local runner. Exercise copied credentials, transfer, lease loss, checkpoint retention and spending with synthetic calls. | User requested 9.6 only. No new chats, paid calls or live changes. |
 | 2026-12-21 | Integrate 9.4–9.6 together. | Fast-forward local `main` from `05941cc` to `a99c73d`. The controller remains experimental. | User approved local commit and integration. No publication, activation or 9.7 work. |
 | 2026-12-21 | Run 9.7 on `codex/stage-9-7` from `7ac1eff`. | Reconstruct reviewer guidance from existing receipts. Kill a disposable publisher between file writes, compare both hashes and check a second board targeting the same checkout. No automatic repair. | User approved the next phase. No rollout or live data. |
+| 2026-12-21 | Integrate 9.7 into local `main`. | Fast-forward from `7ac1eff` to `e8d59e5`. Keep recovery in the disposable pilot. | User authorized integration. No push, activation or 9.8 work. |
 
 ## Development checklist
 
@@ -335,6 +336,8 @@ A separate read confirmed one generation of the assignment marked `received`, on
 **Limits and decision.** Keep uncertain outcomes on hold. Only an uninterrupted successful publisher removes its own marker. A crash can leave the marker even after commit. Check the owner, all writers, both boards, verification, destination hashes and application receipt before deciding on manual recovery. No automatic unlock, repair or replay. This assumes cooperative pilot publishers and a stable local Git checkout. The exercise covers one or two existing UTF-8 files, process death and a competing board. It provides no power-loss guarantee or protection against unrelated programs editing the checkout.
 
 **Verification.** On Node 26.7.0 and pnpm 11.25.0, `pnpm check` passed 294 tests with none skipped. Build `541de60a428d` and schema 15 were unchanged. After building, repeat the nine focused checks with `node --test --test-name-pattern '9\.7|9\.6 managed Worker|across (before|after)$' test/implementation.test.mjs test/supervisor.test.mjs`. They passed separately in 21.64 seconds. See the [publication cases](../../test/implementation.test.mjs) and [reviewer cases](../../test/supervisor.test.mjs).
+
+**Integration check · 21 December 2026.** On local `main` at `e8d59e5`, `pnpm check` passed all 294 tests with none skipped on build `541de60a428d`. Biome flagged the pre-existing broken pnpm cache link to the Stage 6H fixture. All six changed JavaScript files passed separate lint and format checks. Documentation validation resolved 1,436 links and parsed 36 diagrams.
 
 ## Outcome and lessons
 

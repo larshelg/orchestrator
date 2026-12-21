@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.7 verified locally · 9.8 proposed**
+**21 December 2026 · Stage 9.7 integrated into local main · 9.8 proposed**
 
 **Scope.** The [9.7 trial](plans/stage-9-persistent-coordinator.md#phase-97-evidence) reconstructed next actions for the assigned reviewer from durable evidence. A real process kill left a partially applied two-file change. The pilot held the destination against a second board. A remaining hold requires owner inspection even after a successful commit.
 
-**Checkout.** Stage 9.7 is committed locally on `codex/stage-9-7` in `../coordinator-stage-9-7`, based on `7ac1eff`. The commit includes the [recovery module](../scripts/implementation-recovery.mjs), tests and documentation. Integration into main and publication are pending.
+**Checkout.** Local `main` advanced from `7ac1eff` to `e8d59e5` by fast-forward. The commit includes the [recovery module](../scripts/implementation-recovery.mjs), tests and documentation. The sibling worktree `../coordinator-stage-9-7` remains on `codex/stage-9-7`. Nothing was pushed.
 
 **Verification.** All 294 tests passed in `pnpm check`. The [nine targeted checks](plans/stage-9-persistent-coordinator.md#phase-97-evidence) passed separately. Development build `541de60a428d` uses schema 15. The recorded installed pin remains `357ee01efbb1`, schema 13. Test processes stopped and fixtures were removed. No live board, new chats, provider calls, release activation or push.
 
-**Next action.** Review `git diff 7ac1eff..HEAD` before integration. [9.8 operations](plans/stage-9-persistent-coordinator.md#98--operations) remains a proposal. Keep any backup, migration and rollback trials on disposable copies.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor e8d59e5 HEAD` on main. [9.8 operations](plans/stage-9-persistent-coordinator.md#98--operations) remains a proposal. Keep any backup, migration and rollback trials on disposable copies.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in the coordinator-stage-9-7 worktree. Read the 9.7 evidence and review the committed changes against 7ac1eff. Brief me on the smallest useful 9.8 rehearsal. Keep the briefing read-only.
+> Act as Director using $coordinator-director on main. Confirm e8d59e5 is present and read the 9.7 evidence. Brief me on the smallest useful 9.8 rehearsal. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

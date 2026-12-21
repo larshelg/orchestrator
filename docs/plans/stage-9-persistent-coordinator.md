@@ -9,7 +9,7 @@ current_phase: "9.7"
 
 # Stage 9 · Persistent Coordinator service
 
-**9.0 through 9.3 integrated into `main`.** The [foreground lifecycle checks](#phase-92-evidence) and [revised supervision experiment](#phase-93-evidence) passed on disposable boards. [9.4 compatibility](#phase-94-evidence) passed in the local worktree. [9.5 scheduling and delivery](#phase-95-evidence) passed locally. [9.6 Worker management](#phase-96-evidence) passed locally. The next proposal is 9.7. Phases 9.7–9.9 remain unstarted. No service is installed.
+**9.0 through 9.6 integrated into local `main`.** The [MCP comparison](#phase-94-evidence), [scheduling and delivery](#phase-95-evidence) and [Worker management](#phase-96-evidence) passed on disposable boards. The next proposal is 9.7. Phases 9.7–9.9 remain unstarted. No service is installed.
 
 ## Objective and scope
 
@@ -71,6 +71,7 @@ Keep the original fixtures available as regression tests. The decisions below de
 | 2026-12-21 | Run 9.4 as a compatibility check on `codex/stage-9-4` from `05941cc`. | Compare direct MCP clients with supervision absent, active and interrupted. Interpret “prove viewer access cannot mutate state” as testing board reads and the existing read-only status connection. Defer a separate viewer identity. | User requested 9.4 only. Director selected the narrow experiment. |
 | 2026-12-21 | Run 9.5 on top of local 9.4 in the same isolated worktree. | Use one submitted request and one reviewer selection. Compare a post-commit wake with a missed signal. Keep uncertain sends on hold even after timeouts. Reuse the existing assignment and reminder receipts. | User requested 9.5 and approved two disposable local Codex threads with scripted loopback responses. No live board or installation. |
 | 2026-12-21 | Run 9.6 in the same isolated worktree. | Bind the 9.5 assignment to one trusted local runner. Exercise copied credentials, transfer, lease loss, checkpoint retention and spending with synthetic calls. | User requested 9.6 only. No new chats, paid calls or live changes. |
+| 2026-12-21 | Integrate 9.4–9.6 together. | Fast-forward local `main` from `05941cc` to `a99c73d`. The controller remains experimental. | User approved local commit and integration. No publication, activation or 9.7 work. |
 
 ## Development checklist
 
@@ -312,6 +313,8 @@ A separate read confirmed one generation of the assignment marked `received`, on
 **Limits.** One synthetic writer edited a disposable Git checkout per launch. It received no execution handle or board credential. The controller polls every 50 ms and waits for child closure. The board rejects stale writes independently. This does not establish instant filesystem isolation, control of descendants, survival of controller death or fencing in ordinary Desktop chats. Keep an unconfirmed writer or reservation for inspection. The explicit handover exercised a follow-up board write within one attempt, without a second provider call.
 
 **Reproduce.** `pnpm check` passed all 291 tests on Node 26.7.0 and pnpm 11.25.0. Build `541de60a428d` and schema 15 were unchanged. After building, `node --test test/supervisor.test.mjs test/research-claims.test.mjs test/provider.test.mjs` passed all 47 checks independently. The six new cases used disposable boards and no Desktop chats or paid calls.
+
+**Integration check · 21 December 2026.** On local `main` at `a99c73d`, `pnpm check` passed all 291 tests with none skipped on build `541de60a428d`. Biome reported a broken link to a removed Stage 6H fixture in the ignored pnpm store. Lint and formatting passed separately on all five changed JavaScript files. Documentation validation resolved 1,426 links and parsed 36 diagrams.
 
 ## Outcome and lessons
 

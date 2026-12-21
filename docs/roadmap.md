@@ -8,7 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| 9.6 verified locally · 9.7 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Worker management](plans/stage-9-persistent-coordinator.md#phase-96-evidence) preserved checkpoints and held unresolved reservations after interruption. Synthetic providers only. No rollout. |
+| 9.6 integrated · 9.7 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | [Worker management](plans/stage-9-persistent-coordinator.md#phase-96-evidence) preserved checkpoints and held unresolved reservations after interruption. Synthetic providers only. No rollout. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

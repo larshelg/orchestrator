@@ -4,19 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 9.6 verified locally · 9.7 proposed**
+**21 December 2026 · Stage 9.6 integrated into local main · 9.7 proposed**
 
 **Scope.** The [9.6 controller](plans/stage-9-persistent-coordinator.md#phase-96-evidence) binds one synthetic writer to a [9.5 assignment](plans/stage-9-persistent-coordinator.md#phase-95-evidence). The protected writes rejected stale leases. After revocation, the monitor stopped the direct child and the reviewer could inspect the saved checkpoint. A stopped writer can still have an unanswered provider reservation. Keep it charged until reconciled.
 
-**Checkout.** Phases 9.4 through 9.6 are local and uncommitted in `../coordinator-stage-9-4` on `codex/stage-9-4` from `05941cc`. Check `git status -sb` and `git diff`. Include the untracked [Worker controller](../scripts/implementation-worker.mjs) in any integration. Another clone would miss the changes. No change to main or the recorded installed pin `357ee01efbb1` (schema 13).
+**Checkout.** Local `main` advanced from `05941cc` to `a99c73d` by fast-forward. The commit includes phases 9.4–9.6 and the [Worker controller](../scripts/implementation-worker.mjs). The sibling `../coordinator-stage-9-4` remains on `codex/stage-9-4`. No push or release activation. The recorded installed pin remains `357ee01efbb1` (schema 13).
 
 **Verification.** Node 26.7.0 and pnpm 11.25.0. All 291 tests passed on development build `541de60a428d`, schema 15. After building, repeat with `node --test test/supervisor.test.mjs test/research-claims.test.mjs test/provider.test.mjs` (47 passed separately). The 9.6 trials used scripted providers and disposable boards. Test children stopped and fixtures were cleaned up. No production access, new chats, paid calls or installation. The local controller does not establish fencing for ordinary Desktop chats.
 
-**Next action.** Review the combined local changes before integration. [9.7](plans/stage-9-persistent-coordinator.md#97--monitoring-and-recovery) remains a proposal. Start with what the reviewer should see when the writer stopped but a provider response is missing.
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor a99c73d HEAD` on main. [9.7](plans/stage-9-persistent-coordinator.md#97--monitoring-and-recovery) remains a proposal. Start with what the reviewer should see when the writer stopped but a provider response is missing.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director in the coordinator-stage-9-4 worktree. Check the working tree including untracked files against 05941cc and read the 9.6 evidence. Brief me on the smallest useful 9.7 recovery test. Keep the briefing read-only.
+> Act as Director using $coordinator-director on main. Confirm a99c73d is present and read the 9.6 evidence. Brief me on the smallest useful 9.7 recovery test. Keep the briefing read-only.
 
 ## Previous handoff at Stage 8.9G
 

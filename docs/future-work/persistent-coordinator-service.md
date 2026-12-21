@@ -1,10 +1,10 @@
 # A persistent Coordinator service
 
-**Future proposal · Unscheduled**
+**Design background · 21 December 2026** · The [Stage 9 plan](../plans/stage-9-persistent-coordinator.md) owns current scope, sequencing and evidence. Keep these design alternatives for reference, including later hosting and multi-instance work.
 
 **Direction agreed with the user on 21 December 2026.** Keep authorized work recoverable when a chat closes, a Worker crashes, a harness restarts or a new Director takes over. Give a persistent local service responsibility for execution and continuity. Keep planning and judgment with the people and agents who own each decision.
 
-The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. Stage 9 remains an unscheduled design proposal. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
+The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. The [development pilot](../reports/development-pilot.md) supplied the first local workflow. Only research consolidation has been completed for Stage 9. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
 
 ## What we know today
 
@@ -38,7 +38,7 @@ The [8.8 repeat](../reports/stage-8-system-review.md#external-objective-repeat) 
 | [Team dispatch](../../src/desktop-delivery.ts) and [review reminders](../../src/dispatcher.ts) | Each pass opens a write transaction per target before determining eligibility, then checks the reviewer. With 16 targets and a two-second sleep, that can approach eight Worker lock requests per second plus the reviewer check. Empty reservations may write no rows. | Compare idle and busy loops. Try a read-only eligibility check followed by a transactional recheck before reserving a send. |
 | [Integration application](../../src/workspaces.ts) | Publication to the filesystem occurs while the write transaction is open. The code rechecks the verified inputs and can undo publication on failure. | Time the lock, file publication and commit separately. Preserve stale-input rejection and recovery from interrupted publication. |
 
-These are estimates from control flow. We have no measured lock bottleneck yet. Fifty reasoning Workers may generate fewer writes than a handful of polling processes.
+These estimates predate the [corrected measurements](../reports/stage-8-9-concurrency.md#corrected-measurements). The earlier implementation showed contention during bursts. Fifty reasoning Workers may generate fewer writes than a handful of polling processes.
 
 ## Proposed service boundary
 
@@ -185,19 +185,8 @@ Recovery and lifecycle supervision are independently useful even on the direct p
 
 ### Possible Stage 9 · Persistent Coordinator service
 
-The Director suggested this sequence for discussion. Each step needs its own evidence before wider use.
-
-| Step | Result to demonstrate |
-| --- | --- |
-| 9.1 · Lifecycle | Start one service, prevent duplicate ownership, reconnect a client and shut down cleanly. |
-| 9.2 · Database ownership | Use the measured write strategy. Recover committed work and reject conflicting writers. |
-| 9.3 · MCP compatibility | Preserve existing tools, reviewer visibility and denied actions across reconnects. |
-| 9.4 · Scheduling and delivery | Wake on commit, recover missed notifications and reconcile uncertain sends without duplication. |
-| 9.5 · Worker management | Launch only authorized Workers, observe leases and stop or revoke within scope. |
-| 9.6 · Monitoring and recovery | Identify interrupted work and route decisions to the correct reviewer after restart. |
-| 9.7 · Operations | Rehearse draining, backup, upgrade, health checks and recovery with matching code and data. |
-| 9.8 · Acceptance | Repeat the external objective with several teams and a controlled interruption. Count setup, interventions, unresolved effects and cleanup. |
+The [current plan](../plans/stage-9-persistent-coordinator.md#development-checklist) supersedes the original sequence. Consolidation is 9.0. The proposed [Experiment 12](../plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) would test the development request path before starting lifecycle work. The original eight service steps now correspond to 9.2–9.9.
 
 An operator might eventually use `coordinator start`, `status`, `stop`, `restart`, `upgrade` and `doctor`. Status should identify the instance, build, schema, database health, queue depth, running Workers by harness, pending reviews, blockers and uncertain deliveries. These commands are illustrative. Use the [current runbook](../operator.md) for today's project.
 
-**When to revisit.** Return here when planning persistent execution, when multiple teams need independent supervision, or when observed lock waits affect delivery. The open decision is whether to commission Stage 9 design and which workload it should serve. Keep [skill governance](../plans/stage-7-skill-governance.md) independently schedulable.
+**When to revisit.** Return here when planning persistent execution, when multiple teams need independent supervision, or when observed lock waits affect delivery. The development instance is the first proposed workload. Hosting and multiple simultaneous Directors require separate evaluation. Keep [skill governance](../plans/stage-7-skill-governance.md) independently schedulable.

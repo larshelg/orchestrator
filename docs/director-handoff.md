@@ -4,6 +4,26 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**21 December 2026 · Stage 9.0 complete · Experiment 12 proposed**
+
+**Goal and scope.** The user approved preserving the development pilot, merging it locally and preparing [Stage 9](plans/stage-9-persistent-coordinator.md). The next question is whether a Director can submit an implementation objective, disconnect and retrieve a verified result without taking a board role or relaying the objective manually.
+
+**Baseline.** Use local `main` containing merge `b16bdc9`. It combines `c49c324` (including 8.9G) and `861706d` (the experimental pilot). The sibling pilot worktree alone lacks the later integration and plan. These changes have not been pushed. Development build `541de60a428d` uses schema 15. The project pin remains `357ee01efbb1`, schema 13. No live connection was needed.
+
+**Evidence.** [9.0 checks](plans/stage-9-persistent-coordinator.md#phase-90-evidence) passed 245 tests, including 40 pilot checks that also passed separately. The [eleven experiments](reports/development-pilot.md) include two live Desktop pairs with zero manual relays after setup. Only research used the request channel. Implementation still arrived in the initial prompt. Neither trial used a persistent service or enforced the experimental turn guard.
+
+**Decisions and open questions.** Retain [optimized direct SQLite](reports/stage-8-9-concurrency.md#phase-g-evidence) as the baseline. The writer and claim adapters remain experimental. Keep grants independent of request text, inspect [uncertain sends](findings.md#assignment-delivery-and-review-reminders) and reconcile [interrupted publication](findings.md#interrupted-file-publication). The [component review](plans/stage-9-persistent-coordinator.md#component-review) explains what transfers.
+
+**In flight and authority.** No outstanding trial work, sends, temporary boards or dispatchers. The four live chats remain. The approved 9.0 work ends here. Further execution, chats or messages, provider use, live data access, installation, activation and push require their own scope.
+
+**Next action.** Check `git status -sb` and `git merge-base --is-ancestor b16bdc9 HEAD`. Confirm the plan is present. Review [9.1](plans/stage-9-persistent-coordinator.md#91--experiment-12--implementation-requests) with the user. If authorized, begin with the scripted request test on a disposable board. The existing channel must reject an implementation payload without creating a task. Preserve that behavior for catalog requests outside their allowed scope.
+
+### Prompt for the next Director
+
+> Act as Director using $coordinator-director. Read docs/director-handoff.md, the Stage 9 plan and the development pilot report. Verify the merged baseline and brief me on Experiment 12, including how to separate requests from edit and application permissions. Keep the live board and installed release untouched.
+
+## Previous handoff at Stage 8.9G
+
 **21 December 2026 · Stage 8.9G complete · Integrated into local main**
 
 **Goal and result.** The [completed report](reports/stage-8-9-concurrency.md#phase-g-evidence) records the supervising Director's independent review of `c7abb51`, all three benchmark corrections and the repeated measurements. The user authorized the local merge. Local `main` advanced from `fc9a298` to the verified corrections at `488b991` by fast-forward, followed by documentation only. The branch `codex/stage-8-9-concurrency` remains in the sibling checkout. Nothing was pushed.
@@ -14,7 +34,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Next action.** Verify `git merge-base --is-ancestor 488b991 HEAD` and run `node scripts/concurrency/audit.mjs` to inspect the saved evidence. If the revision is absent, locate local main before relying on the benchmark. Refer to the [service design questions](future-work/persistent-coordinator-service.md#evidence-for-a-possible-stage-9) only when that discussion is requested.
 
-### Prompt for the next Director
+### Earlier briefing prompt
 
 > Act as Director using $coordinator-director. Verify the local Stage 8.9G integration at 488b991, read docs/director-handoff.md and the linked report, and summarize the evidence and remaining risks. Keep production and Stage 9 separate.
 

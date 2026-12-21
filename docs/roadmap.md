@@ -8,6 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
+| 9.0 complete · 9.1 proposed | [9 · Persistent Coordinator service](plans/stage-9-persistent-coordinator.md) | The [development pilot](reports/development-pilot.md) is integrated locally. Experiment 12 would connect implementation requests to reviewed evidence across a Director reconnect. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -35,8 +36,6 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 | 1 · Direct roles | [Coordinator](../.agents/skills/coordinator-supervise/SKILL.md) and [Worker](../.agents/skills/coordinator-worker/SKILL.md) skills validated. Nine tests passed on build `205230c93b5c`. |
 
 ## Exploring
-
-[Persistent Coordinator service](future-work/persistent-coordinator-service.md#possible-stage-9--persistent-coordinator-service) describes a possible Stage 9. The service would manage authorized work across restarts while agents retain review decisions. Review the [8.9 evidence](reports/stage-8-9-concurrency.md#phase-f-evidence) before scheduling a design.
 
 [Memory research](future-work/memory.md) covers an independent service, Director-led maintenance and learning from experience.
 

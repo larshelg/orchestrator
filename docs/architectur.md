@@ -28,6 +28,32 @@ flowchart TB
 
 The Coordinator stays available for requirements and design changes while the Orchestrator handles routine execution. The board retains submitted evidence and attempt history. Reviewers inspect the actual files and rerun checks when needed. The Coordinator can inspect a disputed result without loading every worker conversation. The tradeoff is an extra chat and an extra review step. For a small, self-contained task, the Coordinator can manage Workers directly.
 
+## Development requests and service ownership
+
+**Experimental on local main.** The [development pilot](reports/development-pilot.md) adds scripts and regression tests. The product still uses the [existing board connections](#shared-state). The installed Coordinator has no Director board role or implementation request endpoint.
+
+```mermaid
+flowchart LR
+    D[Director outside the board] -->|Experiment 10| Q[Research request channel]
+    Q --> C[Development Coordinator]
+    D -->|Experiment 11 setup prompt| C
+    D -.->|Experiment 12 proposed| I[Scoped implementation request]
+    I -.-> C
+    C -->|Assign through MCP| W[Worker]
+    W -->|Report| C
+    C -->|Review| B[(Disposable board)]
+    B -->|Reviewed research answer| Q
+    Q -->|Scoped status| D
+    B -.->|Proposed verified receipt| I
+    I -.-> D
+```
+
+The pilot channel binds a requester and reviewer in a trusted fixture. It stores a bounded catalog question and links it to the selected task and attempt. The requester can reconnect to read a reviewed projection. A separately prompted implementation used existing worktree, verification and application tools. Both live trials needed prearranged chats, a portable MCP wrapper and a temporary dispatcher.
+
+**Proposed [Stage 9](plans/stage-9-persistent-coordinator.md).** A local service would own one managed board, enforce grants, schedule authorized work and reconcile interrupted operations. The Coordinator retains assignment and review decisions. An implementation request would reference independent authorization for workspace edits and application. Turn IDs help correlate calls. A trusted runner must separately control which execution can write.
+
+A queue acknowledgement, a claim, a verified candidate and an applied change are separate facts. [Uncertain delivery](findings.md#assignment-delivery-and-review-reminders) and [partial publication](findings.md#interrupted-file-publication) require inspection. The [8.9 writer comparison](reports/stage-8-9-concurrency.md#corrected-measurements) leaves optimized direct SQLite as the reference while service ownership and write strategy are evaluated separately.
+
 ## Trust boundaries
 
 The [trust specification](../SPEC.md#stage-81--trust-and-acceptance) separates authority from model choice. The Director can develop the product directly without acquiring a production identity. Operators control deployment, provider access and external actions. Only the designated reviewer decides a report. Only the owner can apply a verified integration within the user's authorization.

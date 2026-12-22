@@ -1,15 +1,15 @@
 ---
 id: "16"
 title: Event-driven Coordinator
-status: blocked
+status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.6"
+current_phase: "16.7"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**Blocked at 16.6 · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery). [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review passed for [16.4 recovery](#164-offline-recovery) and the [16.5 packaged rehearsal](#165-installed-rehearsal). In the [live project](#166-live-project) Buddy accepted a cloud report. The local Worker never returned a report. One provider send remains unconfirmed. The [OpenCode 2.6.7 upgrade](#166-opencode-2-qualification) passed offline on `main`. Keep the dispatcher and installed release. Resume live work only with fresh approval for a bounded trial. [16.7](#167--retire-the-standalone-dispatcher) depends on a successful 16.6 review.
+**16.6 passed · 22 December 2026.** [Buddy completed the mixed project](#166-verified-mixed-project) with one local OpenCode Worker and one existing Codex Cloud task. Buddy accepted both reports on one objective. The owner accepted the comparison. [16.7](#167--retire-the-standalone-dispatcher) is next, pending a separate decision. Keep the dispatcher and installed release. The earlier uncertain MiniMax send remains on hold.
 
 ## Objective and scope
 
@@ -90,6 +90,10 @@ sequenceDiagram
 | 22 December 2026 | Allow one final guarded run after a local stall | Keep the same task, a fresh board, a single watch and at most one cloud correction. Stop OpenCode at 60 seconds or 1 GiB sampled resident memory. Force shutdown at 1.5 GiB. | User separately reapproved the temporary app, dedicated tunnel and key reference, and up to six subscription requests with automatic Credits off. |
 | 22 December 2026 | Compare OpenCode versions after the cutoff | Test real binaries with scripted responses. Install [2.6.7](#166-opencode-comparison) under the current account only. Preserve the Homebrew binary, PATH, default Worker adapter and installed release. | User approved a side-by-side v2 installation only. No further live requests. |
 | 22 December 2026 | Qualify OpenCode 2.6.7 on `main` | Switch the development adapter to the account-local CLI. Verify the existing MiniMax profiles, relay, permissions, interruption and recovery with scripted responses. Preserve the shared v1 binary and installed release. | User requested the v2 upgrade on `main`. A live retry and activation remain separate decisions. |
+| 22 December 2026 | Run the v2 project on `4146770` | Use the previous cloud task with fresh permissions, separate challenges and a disposable board. Apply the memory thresholds to the entire process tree. | User confirmed one watch, probe refresh, key reference, at most one cloud correction and one subscription-only run with automatic Credits off. |
+| 22 December 2026 | Repeat once with a fresh cloud task | Require six numbered file reads and check the native execution record. Keep the same public revision and acceptance criteria. | User separately approved one new task in Coordinator Development, the private watch, probe refresh, key reference, one optional cloud correction and the same bounded Flash run. |
+| 22 December 2026 | Check the existing cloud task once after shutdown | Require direct Git output in the task that had reported the environment unavailable. | User approved one diagnostic turn only, without a watch, provider or tunnel. |
+| 22 December 2026 | Reuse the checked task for one mixed trial | Recheck the checkout before authorizing the claim. Require both current reports, the integrated comparison and the owner's decision on one new disposable board. | User approved one Buddy watch, pairing, temporary probe refresh, dedicated tunnel with Studio's key by reference, at most one same-task correction and one guarded OpenCode 2.6.7 subscription run. M3.1 Flash inclusion and automatic Credits off reconfirmed. No new chats or rollout. |
 
 ## Development checklist
 
@@ -130,7 +134,7 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 - [x] Obtain separate approval for the public revision, data scope, private connection, app catalog, key reference, Buddy setup and watch, one cloud task with at most one correction, and one local OpenCode run with an explicit provider and spending limit. Verify the subscriber identity before submitting work. Confirm the actual [checkout directory](../findings.md#mcp-events-discovery). Stop if any boundary is unavailable.
 - [x] Give the local Worker approved public excerpts from the [operator guide](../operator.md) and the cloud Worker a disposable read-only checkout of that revision to trace [assignment delivery](../../src/desktop-delivery.ts) and [reminders](../../src/dispatcher.ts). Use text assignments without workspaces. The [Desktop-only research flag](../../SPEC.md#desktop-delivery-and-discovery) cannot apply to these Workers. Require file and test references. Let Buddy decide whether a correction is needed. [Assignments and partial review](#166-live-project)
 - [x] Qualify the account-local OpenCode 2.6.7 adapter offline after the [memory cutoff](#166-opencode-comparison). Check delayed responses, model and effort selection, scoped tools, cancellation and installed bundles on disposable boards. [Qualification results](#166-opencode-2-qualification)
-- [ ] Independently compare the returned claims with the pinned source and reproduce the delivery behavior using recording senders. Count relays, approvals, turns, wake latency, idle reads and setup separately against 15B.6. A scripted provider only proves rehearsal. Stop the watch, revoke access, restore any temporary catalog, verify cloud-off operation and record the release recommendation. [Director checks](#166-independent-delivery-review) are complete for the cloud report. Buddy's combined answer and owner receipt remain missing.
+- [x] Independently compare the returned claims with the pinned source and reproduce the delivery behavior using recording senders. Count relays, approvals, turns, wake latency, idle reads and setup separately against 15B.6. A scripted provider only proves rehearsal. Stop the watch, revoke access, restore any temporary catalog, verify cloud-off operation and record the release recommendation. [Director checks](#166-independent-delivery-review), [earlier v2 trials](#166-live-opencode-2-trials) and [one verified mixed result](#166-verified-mixed-project).
 
 ### 16.7 · Retire the standalone dispatcher
 
@@ -377,6 +381,73 @@ The Director compared official Apple silicon builds in disposable profiles. A te
 
 A temporary copy of the [16.6 fixture](../../test/dot-project.test.mjs) replaced its simulated local turn with the candidate and the pinned operator-guide excerpt. The first scripted reply waited 4.5 seconds and supplied a wrong attempt. Validation returned an input error before a tool ran, with no message or successful tool timestamp. Omitting the optional ID succeeded. Three simulated quota checks covered three sends, with a local receipt and zero unconfirmed responses. Simulated peers completed review and owner acceptance. Loss of the watch before claim prevented launch. A separate cutoff retained one uncertain reservation and released the lease. No real Buddy, cloud task, subscription or tunnel participated in these checks.
 
+### 16.6 live OpenCode 2 trials
+
+**22 December 2026 · First two v2 trials.** Each run used a fresh board, two setup messages to Buddy, two public challenge checks and one private watch. Both targeted [the pinned public revision](https://github.com/larshelg/orchestrator/tree/3e79799). Only a successful cloud claim could release the local OpenCode 2.6.7 Worker with MiniMax M3.1 Flash at Medium. The operator confirmed model inclusion and that automatic Credits were off before each trial. For the one Worker that launched in these two trials, the parent checked subscription quota before startup and each send. No metered fallback. Limits were six requests, 60 seconds, cancellation at 1 GiB summed resident memory and forced shutdown at 1.5 GiB. The temporary monitor sampled the ACP client, private server and MCP child. The earlier [unconfirmed send](#166-live-project) stayed on hold.
+
+**First v2 run, reused task.** The local report reached the board at 21:13:43.341 UTC. Buddy read it after 11.617 seconds and accepted it after 14.852 seconds. The report correctly distinguished ordinary and research delivery. Line 219 describes the research claim check. The assignment flag itself is on line 218. The fifteen-minute wait in line 258 starts after the third reminder.
+
+The cloud task matched the checkout, registered and claimed attempt 2. It then reported a script error involving cached comparison data. The native turn contained only `cat src/desktop-delivery.ts` after the claim. It exited zero and its full 8,917-character output matched the pinned file. The history showed no script invocation or failed command. The cause remains unknown. There was no `complete_task` call, cloud report to requeue or integrated result. Buddy stopped the watch at 21:14:13.099 UTC. The host revoked access, restored the marker and stopped the tunnel at 21:14:57.168 UTC.
+
+**Bounded correction.** The [trial assignment](../../scripts/dot-project.mjs) now asks the cloud Worker to run `cat -n` once per approved file, use only the current outputs and give the command, exit status and observed error if a read fails. The guide assignment includes line 218. The [regression](../../test/dot-project.test.mjs) withholds an owner receipt after an accepted local report and a cloud claim without a report. Unsubscribe also prevents a late submission. A local check reproduced all 1,498 lines in the six files. The simulated private-socket rehearsal rejected reuse of the old task. `pnpm check` passed 381 tests with zero skips on source prefix `cf0aaed4e485`. The runtime build remained `b100d7d7179c`.
+
+**Repeat, fresh task.** Buddy created one native task in Coordinator Development. The task reported the selected environment was unavailable. The native history showed no executed Git command. The checkout was unverified during the trial. A subsequent read of the saved environment listed it as ready and runnable for the repository. This does not establish that a particular task can start. Buddy unsubscribed at 21:20:58.415 UTC, before registration or claim. The board had zero ACP turns, sends and reports. This run stopped before the cloud Worker received the revised brief. The tunnel stopped at 21:21:43.690 UTC.
+
+**Separate checkout check.** At 21:32:17 UTC, with both trial connections off, the Director sent one separately authorized diagnostic to the same task, *16.6 Desktop source review*. The execution record showed only `git -C /workspace/orchestrator rev-parse HEAD`. It exited zero with `3e79799de515978a432d12c5adbd7993d9ed738b`. This establishes that the checkout worked later. The initial failure remains unexplained. No board, Worker grant or watch was reopened. This turn is outside the trial counts below.
+
+| Measure | Reused task | Fresh task |
+| --- | ---: | ---: |
+| Ready tunnel to submitted objective | 114.669 s | 78.232 s |
+| Start webhook acceptance to first authorized read | 14.359 s | 14.439 s |
+| Native cloud turns / local ACP turns | 3 / 1 | 1 / 0 |
+| Start events / report events | 1 / 1 | 1 / 0 |
+| Authorized Buddy reads including empty reads | 4 | 1 |
+| Director relays / new approvals during work | 0 / 0 | 0 / 0 |
+| Confirmed MiniMax responses / uncertain sends this run | 2 / 0 | 0 / 0 |
+| Accepted local / cloud reports | 1 / 0 | 0 / 0 |
+| Submitted objective to unsubscribe | 173.557 s | 58.102 s |
+
+**Operating evidence.** In the first run the local turn finished in 8.266 s. Its summed resident peak was 583,952 KiB over 42 samples. All three observed processes exited. Three quota checks covered startup and both exchanges. Both streams ended cleanly. The board reserved 21,254 input bytes and an 8,192 output-token ceiling. Those limits do not measure billed usage. Across the first five 16.6 trials there were six confirmed exchanges and the one earlier unconfirmed send. No subsequent run retried that reservation.
+
+Each listener recorded zero additional `one` or `all` calls during a 1.2-second idle window before pairing. This excludes other processes and active lease checks. No Desktop dispatcher ran on either board. There were no corrections or operator interventions during work. Internal Buddy turns were unavailable. [15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) needed five Director relays locally and zero for each completed hosted job. These trials ended early, so zero relays cannot establish equivalent completion or cost.
+
+**Independent review and cleanup.** All 22 published delivery tests passed on a disposable Git archive with the same lockfile and a copy of the prepared dependencies. With recording senders and a controlled clock, the published Desktop code took an event retry at 120,000 ms, after staying quiet at 119,999 ms. The candidate refused Desktop delivery for that reviewer twice. One decision settled the item. This confirms the [existing comparison](#166-independent-delivery-review). It tests neither a real mixed Desktop team nor automatic blocker handling by Buddy.
+
+Both requests were revoked. The boards retained an unfinished objective with no owner decision. Neither had an approved cloud route, local lease, runner, active provider or turn grant. Both passed SQLite integrity and foreign key checks. Each ChatGPT refresh retrieved the original marker after a local check of one tool and zero events. Both private sockets and dedicated tunnel clients stopped. The Director removed both temporary directories and their boards after inspection. After the second shutdown, `pnpm run verify` checked the unchanged `12f8e8f77329` pin in memory. All 30 focused tests passed, including packaged cloud-off delivery and the [missing-report regression](../../test/dot-project.test.mjs).
+
+### 16.6 verified mixed project
+
+**22 December 2026 · Passed on one objective.** Buddy paired on a fresh board and rechecked the existing *16.6 Desktop source review* task in Coordinator Development. At 21:43:43 UTC the task ran `git -C /workspace/orchestrator rev-parse HEAD` and returned [`3e79799`](https://github.com/larshelg/orchestrator/tree/3e79799). The task registered, received approval and claimed attempt 2. That claim launched local attempt 3. All six numbered reads exited zero. The Director compared all 1,498 lines with the output of `git show` piped to `cat -n` for each approved path. All six matched exactly. The native history showed no Worker edits or test runs.
+
+**Result.** Buddy accepted guide report 1 and source report 2, submitted comparison 3 at 21:45:58 UTC and unsubscribed. The owner accepted it at 21:46:36 after independent review. The requester returned `done` with both report IDs. The board preserved all five guide references and sixteen source and test references in order. All three tasks were complete, each with one acceptance. The Director never registered.
+
+| Question | Verified answer | Limit |
+| --- | --- | --- |
+| Can the Worker still receive an assignment? | A test sender recorded one fixed prompt after workspace preparation. The ordinary and research paths each skip the other kind. Buddy correctly resolved ambiguous wording in the local report using the source. | Workspace-free research needs explicit direct assignment. The delegated reviewer could not enable it. |
+| Can Buddy handle a blocked Desktop Worker? | Acknowledging the blocker sent nothing. The local test reviewer supplied an answer. One authorized prompt reached the recording sender, and the second delivery attempt did nothing. | The [hosted reader](../../src/dot-requests.ts) returned no report or review notice for the blocker. This trial did not give Buddy an answer path. |
+| Can both channels remind the same reviewer? | On the published code an Events send was followed by a Desktop retry at exactly 120 seconds. Both paths settled after one decision. The [candidate](../../src/dispatcher.ts) refused the Desktop sender both initially and at retry. | One reviewer can still have two senders. The published team command polls that inbox as well as delivering Worker prompts. Keep only one reminder sender per reviewer. |
+
+**Scope of acceptance.** Buddy recommended retaining existing receipts and making no code change for this comparison. The [independent checks](#166-independent-delivery-review) support that limited conclusion. All 22 published tests passed again, along with two disposable tests using recording senders. The assignment check used a second connection with a workspace root on the same disposable test board. No Desktop Worker participated in the hosted trial. Do not combine the published team loop with Buddy on the strength of this result.
+
+**Setup and operation.** Two setup messages, two public challenge comparisons, one private watch and a temporary catalog refresh preceded work. The tunnel was ready 245.545 seconds before submission, including operator time. The prior diagnostic was separate. The first authorized read came 17.436 seconds after start webhook acceptance. The first cloud turn began about 42 seconds after submission.
+
+| Measure | [15B.6 local control](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) | 15B.6 hosted, first job | 16.6 verified job |
+| --- | ---: | ---: | ---: |
+| Director relays / new user approvals during work | 5 / 0 | 0 / 0 | 0 / 0 |
+| Cloud turns / ACP turns | 4 / 1 scripted | 4 / 1 scripted | 3 / 1 live |
+| Reviewer turns after setup | 5 | 5 | Unavailable |
+| Desktop reminders / accepted MCP events | 3 / 0 | 0 / 1 | 0 / 3 |
+| Cloud corrections | 1 | 1 | 0 |
+| Submission to integrated receipt | 347.9 s | 195.5 s | 177.4 s |
+
+Buddy reported three native callbacks. The listener recorded one start event, two report events, three empty reads and one read of each pending report. No mid-job gateway commands, cleanup message or manual Worker relays were needed. The local and cloud reports reached the first authorized read in 14.211 and 12.290 seconds from commit. Decisions took 18.267 and 16.037 seconds respectively. The cloud callback and webhook could both wake Buddy. Submission to owner acceptance took 215.3 seconds. The jobs differed in scope, setup, corrections and pauses. These timings do not establish a speed advantage.
+
+The listener made zero additional `one` or `all` calls during the 1.2-second idle sample before pairing. No standalone dispatcher ran on this board. The [15B.6 local baseline](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline) measured 2,700 queries in 15 simulated minutes. This short sample excludes other processes and active lease checks. The matched idle comparison remains in 16.7.
+
+**Provider limits.** The same six-request, 60-second, 1 GiB cancellation and 1.5 GiB forced shutdown limits applied. OpenCode 2.6.7 with MiniMax M3.1 Flash at Medium finished in 7.511 seconds. Summed resident memory peaked at 573,408 KiB over 40 samples. All three processes exited. The parent checked subscription quota at startup and before each of two sends. Both streams ended cleanly. The board reserved 19,718 input bytes and an 8,192 output-token ceiling. No metered fallback or retry. Across six live boards eight exchanges had confirmed responses. The [earlier uncertain exchange](#166-live-project) remains potentially consumed.
+
+**Return to local operation.** No open decisions, active grants, routes, runners or leases remained. SQLite integrity and foreign keys passed. The restored catalog exposed one marker and zero events. ChatGPT fetched the single tool and confirmed the refresh. The dedicated client and private socket stopped by 21:47:01 UTC. The Director removed the temporary boards and project copy after verification. `pnpm run verify` confirmed the existing Stage 14 pin `12f8e8f77329` in memory. All 30 focused tests passed after shutdown, including packaged cloud-off assignment, reply and reminder delivery. The full `pnpm check` passed 381 tests with zero skips on build `b100d7d7179c`, source prefix `cf0aaed4e485` and schema 16. Biome flagged the existing pnpm store symlink and template style suggestion. A large board fixture triggered the Skybridge size warning.
+
 ## Outcome and lessons
 
-**Hold 16.6.** Use the qualified v2 candidate for the next separately approved live trial. Retain a time limit and monitor the whole OpenCode process tree. The live project still lacks an accepted local report, Buddy's comparison and the owner's receipt. The previous uncertain send stays on hold. Keep the dispatcher and installed release. Defer 16.7 and overnight hosting.
+**16.6 passed. Keep Stage 14 installed.** A hosted reviewer completed a real read-only project without manual relays. Setup and independent owner review still required the operator. One working hosted job supports continuing to [16.7](#167--retire-the-standalone-dispatcher) after review. Keep the existing local route until its replacement demonstrates cloud-off delivery, recovery across processes and one reminder sender per reviewer. Leave the old uncertain send on hold. No rollout or overnight operation.

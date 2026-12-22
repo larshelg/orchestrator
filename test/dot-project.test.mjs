@@ -191,6 +191,7 @@ test("16.6 project watch, native checkout, one launch, two reports and private o
   );
   const claim = await f.worker("claim_task", f.work);
   assert.equal(claim.criteria, f.cloudAssignment);
+  assert.match(claim.criteria, /cat -n once per file/);
   const files = z
     .string()
     .parse(claim.criteria)
@@ -240,6 +241,36 @@ test("16.6 project watch, native checkout, one launch, two reports and private o
   assert.equal(f.pilot.accept().state, "done");
   assert.equal(f.calls(), 1);
 });
+
+test("16.6 a cloud claim and an accepted local report cannot produce an owner receipt", async (t) => {
+  const f = await fixture(t);
+  await f.worker("claim_task", f.work);
+  const { reports, localFinished } = await f.read();
+  assert.equal(localFinished, true);
+  assert.equal(reports.length, 1);
+  assert.equal(reports[0].worker, "local");
+  await f.call("review_trial_report", {
+    ...f.auth,
+    messageId: reports[0].id,
+    decision: "accept",
+    reason: "Checked the guide",
+  });
+  await assert.rejects(
+    f.call("finish_trial_review", { ...f.auth, finding: "Local only" }),
+  );
+  await f.unsubscribe();
+  await assert.rejects(
+    f.worker("complete_task", {
+      ...f.work,
+      summary: "Late report",
+      evidence: cloudEvidence,
+    }),
+  );
+  assert.throws(() => f.pilot.accept());
+  assert.equal(f.pilot.db.one("SELECT count(*) n FROM messages").n, 1);
+  assert.equal(f.calls(), 1);
+});
+
 test("16.6 loss of watch before claim prevents local spend and cloud access", async (t) => {
   const f = await fixture(t);
   await f.unsubscribe();

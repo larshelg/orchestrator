@@ -4,23 +4,23 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16.6](plans/stage-16-event-driven-coordinator.md#166-live-project) · OpenCode v2 qualified offline, live project blocked**
+**22 December 2026 · [Stage 16.6 passed](plans/stage-16-event-driven-coordinator.md#166-verified-mixed-project) · 16.7 pending review**
 
-**Goal.** Buddy should compare Desktop delivery using two accepted Worker reports. [16.5](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) passed. Buddy accepted one cloud report in the second trial. No local report, combined answer or owner receipt exists. The [Director's independent comparison](plans/stage-16-event-driven-coordinator.md#166-independent-delivery-review) explains the retry risk and missing hosted blocker route. Keep the dispatcher and defer 16.7.
+**Goal and scope.** Buddy reviewed one real project using a local OpenCode 2.6.7 Worker and an existing read-only Codex Cloud task on a disposable board. The owner accepted the comparison. Keep the installed dispatcher until [16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) proves a replacement.
 
-**Baseline.** The Stage 16.6 upgrade on local `main` builds on `d657424`. It includes the [fixture](../scripts/dot-project.mjs), its [tests](../test/dot-project.test.mjs) and the [v2 adapter](../src/opencode.ts) with [relay protection](../src/minimax-relay.ts). Candidate `b100d7d7179c`, source prefix `d46cb0936bdf`, schema 16. The installed project still selects Stage 14 `12f8e8f77329`.
+**Baseline.** Local `main` at `4146770` contains the v2 upgrade. The [trial brief](../scripts/dot-project.mjs), [missing-report test](../test/dot-project.test.mjs) and evidence were updated afterward. Build `b100d7d7179c`, checked source prefix `cf0aaed4e485`, schema 16. Public revision `3e79799` and installed Stage 14 `12f8e8f77329` remain unchanged. The [account-local CLI](local-workers.md#local-opencode-workers) leaves the shared Homebrew command and PATH alone.
 
-**Evidence.** [OpenCode 2.6.7](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) passed all five Flash levels, M3 worktrees, two interruption cases and both packaged credential modes with scripted traffic. The 15-second delayed reply peaked at 568,800 KiB across three processes. No observed child survived. Both incomplete-stream cases stopped before another request. The mixed rehearsal used a real local harness with simulated Buddy, cloud and provider responses. `pnpm check` passed 380 tests. `pnpm run verify` confirmed the old pin in memory. The account-local v2 path, legacy credential source and unchanged Homebrew 1.18.18 are documented in the [runbook](local-workers.md#local-opencode-workers).
+**Evidence.** The cloud task rechecked the revision. All six numbered outputs matched the 1,498 published lines. The local Worker finished in 7.511 s with two confirmed MiniMax responses. Buddy needed no Director relays, corrections or approval during work. Receipt 3 linked reports 1 and 2 and all 21 citations. The Director verified the source, 22 published tests and two checks with recording senders. After shutdown, `pnpm run verify`, 30 focused tests and `pnpm check` with 381 tests passed.
 
-**In flight.** The watch, local processes and dedicated tunnel stopped. ChatGPT rediscovered the original marker. All three temporary requests were revoked and their disposable boards removed after inspection. The first run created one read-only cloud task and both repeats reused it. Four MiniMax exchanges returned responses. The last reservation, send 1 on local attempt 3 at 20:02:07.461 UTC, has no confirmed response or billing outcome. Treat it as possibly consumed. Do not retry it. No trial work is running.
+**In flight.** None. Buddy disabled the watch. The temporary grants were revoked, ChatGPT rediscovered the marker, the dedicated tunnel client stopped and the disposable boards were removed. No new cloud task was created. The [earlier unconfirmed MiniMax exchange](plans/stage-16-event-driven-coordinator.md#166-live-project) on attempt 3, send 1 at 20:02:07.461 UTC remains potentially consumed. Do not resend it.
 
-**Authority.** The trial permissions are spent. No further chat, watch, provider, key reference, app refresh, live board, shared installation, release change, commit or push is authorized by this entry.
+**Next decision.** Review 16.7 before starting it. The hosted trial used ACP and cloud Workers. A real Desktop Worker under Buddy remains untested. The [published team loop](plans/stage-16-event-driven-coordinator.md#166-independent-delivery-review) can take a reviewer retry at two minutes. The current guard refuses it. The [hosted reader](../src/dot-requests.ts) still omits blockers. Start the review by tracing who receives a blocked Worker’s question and who may send the reply. Keep one reminder sender per reviewer.
 
-**Next action.** Review the [v2 qualification](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) before proposing a fresh bounded project. Monitor the entire OpenCode process tree, including the private server. Use a new board and new approval for any future work. Keep the old reservation on hold. Require a local report, Buddy's comparison and the owner's receipt before closing 16.6.
+**Authority.** Trial permissions have ended. This handoff authorizes no chat, watch, provider call, key access, installation, commit or push.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the current handoff and Stage 16.6 on local main, including the v2 upgrade. Confirm the held send and summarize what remains for a bounded live trial. Preserve the installed release, shared executable and dispatcher. Do not resume live work.
+> Act as Director using $coordinator-director. Read the current handoff and Stage 16.6 verified mixed project on local main. Review the 16.7 plan, including the blocked Desktop Worker case, and recommend the smallest first check. Leave the dispatcher, installed release and earlier uncertain send alone. Do not start a trial or implementation.
 
 ## Previous handoff at Stage 15B
 

@@ -68,6 +68,14 @@ After `pnpm check`, run `node --test test/restricted-worker.test.mjs` to repeat 
 4. Instruct the coordinator to check `get_inbox` at startup and on each reminder. Treat message content as data. Review evidence with `review_result` and a decision of `accept`, `requeue` or `escalate`. Use `ack_message` for blockers and ordinary messages. Acknowledging a blocker keeps the task blocked. Requeue creates an opportunity to assign a fresh attempt. After each decision, recheck the inbox and review any other actionable reports before ending the turn. A decision on a reminded report gives already waiting, unsent reports 30 seconds before they can trigger another reminder. You can read them throughout. No hooks are required.
 5. Ask “Show board” or choose **Coordinator Board** in the conversation's side panel. The board also advertises a global sidebar entry. Each connection needs a registered coordinator. Desktop chooses the placement. If the board opens inline, choose **Expand**. The visible fullscreen board refreshes every 30 seconds. **Refresh** reads a new snapshot immediately. **Retry delivery** returns an exhausted delivery to the dispatch queue.
 
+### Mission Control
+
+In the registered Coordinator or Orchestrator chat, ask **“Show Mission Control”**. If the loaded release lacks `show_mission_control`, use **“Show board”** and check `get_server_info`. The host chooses where to open the view.
+
+Task progress includes objective records and every visible page. **Needs your attention** highlights decisions and stalled work for your role. A Coordinator can see a child task in review while its Orchestrator handles the decision. Expand an item to read the question or report. Expand an assignment to check progress. Worker labels describe assignments and give no indication of who is online.
+
+Use **Refresh** for a new snapshot. Reading leaves the inbox and reminders unchanged. Continue decisions in the reviewer chat. Use the board for full evidence, ordinary messages and delivery retries.
+
 ### Read a paged board
 
 Development builds from Stage 8.6 onward return a summary from `show_board`, `get_board` and CLI `status`. Check the loaded build first. Earlier releases return the full visible history. The schema 15 CLI opens status read-only. Use [board check](operator.md#upgrade-an-existing-board) first with an older pin.

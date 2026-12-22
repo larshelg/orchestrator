@@ -10,9 +10,11 @@ try {
   if (checked) {
     run("biome", "lint", ".");
     run("biome", "format", ".");
-    run("pnpm", "run", "typecheck");
   }
+  // Skybridge refreshes .skybridge/views.d.ts before compiling the server.
+  // A checkout upgraded from an older release may still list only the board.
   run("skybridge", "build");
+  if (checked) run("pnpm", "run", "typecheck");
   run(process.execPath, "scripts/bundle-views.mjs");
   const build = readFileSync("dist/build-id.txt", "utf8").trim();
   if (checked) run(process.execPath, "--test");

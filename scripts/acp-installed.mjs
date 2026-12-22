@@ -71,7 +71,7 @@ try {
     allowed,
   );
   console.log("Verified", workerCount, "dedicated Desktop Worker tools.");
-  for (const name of ["show_board"]) {
+  for (const name of ["show_board", "show_mission_control"]) {
     const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
     const { contents } = await clients[0].readResource({ uri });
     assert.match(contents[0].text, /<script type="module">/);
@@ -83,7 +83,7 @@ try {
   console.log(
     "Verified isolated pin,",
     tools.length,
-    "reviewer tools and offline board.",
+    "reviewer tools and both offline views.",
   );
   const home = join(project, "home");
   const cache = join(home, ".cache/opencode");

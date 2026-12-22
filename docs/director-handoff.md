@@ -4,17 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**21 December 2026 · Stage 12 complete · Stage 10.5 installed**
+**22 December 2026 · Stage 13 complete in development · Stage 10.5 installed**
 
-**Outcome.** [Stage 11](reports/stage-11-simplification.md#closeout) corrected operator documentation and Director trial guidance. [Stage 12](reports/stage-12-minimal-instructions.md#repeat) demonstrated verified delivery twice with no procedural coaching. The repeat eliminated the Worker field mistakes and source lookups. It retained two team errors, grew from 58 to 61 client invocations and tripled discovery output. The Director removed the signature candidate and its temporary test.
+**Result.** [Mission Control](reports/stage-13-mission-control.md#product-brief) shares the board server and reviewer permissions. Ask “Show Mission Control” for the overview and “Show board” for detail on a supporting build. The isolated Coordinator accepted and applied two Worker submissions with one automatic reminder. All three trial worktrees retired. The Director audited and transferred the 14 files, corrected [two upgrade issues](reports/stage-13-mission-control.md#upgrade-findings) and ran the full suite. No outstanding trial work or chat permission.
 
-**Baseline.** Both stages used `8da6c46` as the product baseline. The restored checkout passed 306 tests. Installed build `ecfcc6074552`, schema 16 and live data are unchanged. The three repeat chats finished, the dispatcher stopped, worktrees retired and temporary fixtures were removed. All trial authorizations are spent.
+**Release.** Local main at `7591c8d` plus uncommitted Stage 13 changes. [Candidate](reports/stage-13-mission-control.md#adoption-and-release) `76da6fb52c7c` passed 318 tests and offline browser checks. Project pin `ecfcc6074552` still serves the existing board only. Both use schema 16. No live board, activation or push. Native placement remains untested.
 
-**Next action.** Discuss the next project objective with the user. No further trial, implementation or release is scheduled. [Discovery findings](findings.md#portable-client-discovery) explain why field names alone did not justify changing the client.
+**Next action.** Review the local change with the user. Commit, publish and activate only within new instructions. If releasing, follow the [existing board procedure](operator.md#upgrade-an-existing-board) and verify both native views in a registered reviewer chat after reconnecting.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the Stage 12 decision and the roadmap, check local Git status and brief me on the next decision. Do not start chats or change the board.
+> Act as Director. Review the Stage 13 report and confirm the current checkout and installed pin. Explain what remains before a native Mission Control check. Leave chats, boards and releases unchanged.
 
 ## Previous handoff at Stage 8.9G
 

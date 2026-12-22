@@ -17,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified in development. Stage 10.5 remains installed. |
 | [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |
 | [11 · Simplify Coordinator itself](reports/stage-11-simplification.md) | Corrected the research board example and removed a redundant trial command on a prechecked client. Runtime unchanged. |
 | [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Installed. |

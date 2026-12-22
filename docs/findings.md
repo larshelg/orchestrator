@@ -9,6 +9,7 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A local listener disappeared during shutdown | [Hold ownership until admitted work finishes](#foreground-ownership-during-drain) |
 | An apply process died before returning | [Compare destination bytes and the application receipt](#interrupted-file-publication) |
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
+| Adding or renaming a Skybridge view | [Test a previously built checkout](#skybridge-view-upgrades) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
 | A second turn wakes on the same Worker thread | [Reconcile claims and distinguish turn identity from write authority](#worker-turns-and-director-requests) |
 | Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
@@ -59,9 +60,15 @@ Repeat [hard termination](../scripts/concurrency/recovery.mjs) and [caught rollb
 
 **21 December 2026 · [Implementation request replay](reports/stage-9-persistent-coordinator.md#scripted-results).** Persist intent separately before publication. A kill before commit and a kill after commit both left the expected file. Only the second had a matching event. Check the current verification even when projecting pending status. A stale receipt initially advertised readiness although application itself refused it. Repeat both kills and the superseded verification case when changing the transaction or reconnect path. A pending intent is a reason to inspect, even after someone restores the old bytes.
 
+## Skybridge view upgrades
+
+Run `pnpm check` in a previously built checkout as well as a clean copy. [Stage 13](reports/stage-13-mission-control.md#upgrade-findings) compiled in isolation while the existing checkout still had the previous view names in `.skybridge/views.d.ts`. Let Skybridge regenerate this file before standalone type checking. When the packaged resource list changes, test the digest of the previous release and a new release with a missing asset.
+
 ## Board pages and outstanding decisions
 
 A busy event stream can push a stalled attempt off every recent preview. For each open attempt, check its own latest task event and update time. Count inspections and pending mail across the reviewer's scope before selecting a page. A cursor continues one list. It cannot establish that other queues are empty.
+
+For [Mission Control](reports/stage-13-mission-control.md#independent-checks), use `counts.attention` and `tasks/attention` for the reviewer's distinct tasks. The older `attentionTaskIds` preview belongs to `tasks/inspect` and covers only recovery signals. Check exhausted reminders separately.
 
 In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-results) the oldest stalled attempt was absent from the latest events and reachable on the second inspection page. Keep that case when changing how [operational state](reports/stage-8-system-review.md#87--separate-operational-state-and-make-upgrades-explicit) is stored. A bounded response alone says little about database work. Check query costs separately, especially correlated scans of historical sessions.
 

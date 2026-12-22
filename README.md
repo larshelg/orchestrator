@@ -4,6 +4,8 @@
 
 Use Trusted mode only with trusted participants and code. Worktrees separate edits while sharing your OS account. Independently review changes before relying on them. See the [trust model](docs/architectur.md#trust-boundaries) for the limits of the Restricted and VM pilots.
 
+In a registered reviewer chat, ask **“Show Mission Control”** for progress, decisions, assignments and recent activity. Ask **“Show board”** to inspect the evidence and delivery history. [Mission Control](docs/operator.md#mission-control) requires a build with both views.
+
 ## Install and reload
 
 Use Node.js 24+, the Codex CLI and the pnpm version pinned in [package.json](package.json). From the project root, build and test a development checkout with the first two commands. The last command lists verified builds without opening a board.

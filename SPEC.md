@@ -94,7 +94,7 @@ In development a foreground operator can authorize one reviewer and named local 
 
 Reserve sends durably before contacting Desktop. A successful queue operation is not a claim. Reconcile against claim, reply acknowledgment and current attempt before retrying. Ambiguous sends require independent inspection and an explicit operator decision. No automatic retry of an uncertain assignment, provider launches or implicit permission from a board action.
 
-Before identity is known, offer only registration and build information. Discover tools for the bound role on each list and after reconnect. Support a dedicated Worker connection for hosts with cached discovery. Enforce permissions on calls even for stale catalogs. Keep Cloud and ACP contracts separate. Ship only the offline board view. Keep the old greeting in a test fixture.
+Before identity is known, offer only registration and build information. Discover tools for the bound role on each list and after reconnect. Support a dedicated Worker connection for hosts with cached discovery. Enforce permissions on calls even for stale catalogs. Keep Cloud and ACP contracts separate. Ship the offline board and Mission Control views. Keep the old greeting in a test fixture.
 
 ### Stage 6 · Reviewer reminders
 
@@ -110,6 +110,14 @@ When deciding a completed or failed report awaiting acknowledgment, allow 30 sec
 
 “Show board” opens **Coordinator Board** within the current Coordinator or Orchestrator’s review scope. It requests a fullscreen content tab beside the conversation and supports both thread and global entrypoints. The host controls placement. Inline presentations offer an Expand button. A visible fullscreen board reads `get_board` every 30 seconds without a model turn. Opening or refreshing preserves the viewer identity and task and delivery state.
 
+### Stage 13 · Mission Control
+
+“Show Mission Control” opens `show_mission_control` alongside the unchanged `show_board` option on the same local server. Give a registered Coordinator or Orchestrator a read-only overview of the current board within their review scope. Do not register, pair, acknowledge, retry, assign, send or decide from this view. Keep it off Worker, ACP and cloud catalogs. Enforce reviewer access on calls and refreshes.
+
+Show the current board and reviewer context, last successful snapshot time, visible task progress, pending decisions and blockers, team assignments and recent activity. Use the [reviewed brief](docs/reports/stage-13-mission-control.md). Keep scoped totals accurate across pages. Distinguish completed, failed and cancelled tasks, assignment state from presence, and another reviewer’s work from my pending decisions. Preserve visibility of recovery holds and failed reminders. Do not expose another recipient’s inbox. Indicate partial lists and provide read-only access to remaining items. Avoid unbounded history and keep the initial snapshot within the existing board budget.
+
+Use a responsive four-panel layout with labeled states, keyboard-accessible disclosure of item and assignment details, light and dark themes, readable empty and failure states and a manual refresh. Handle delayed responses and identity changes without showing another viewer's data. Keep assets offline and verify both views in the build and release integrity checks while preserving older release formats.
+
 ### Bounded board reads
 
 Both board tools and CLI status default to a reviewer-scoped summary. Keep its serialized structured content under 32 KiB with large histories and active queues. Query only the requested records and aggregate counts. Include outstanding inbox decisions, failed reminders and recovery signals independently of the latest activity page. Preserve the complete historical snapshot as an explicit compatibility read.
@@ -124,7 +132,7 @@ The shipped board uses its structured result and refreshes with `get_board`. Leg
 
 Codex launches the built server over stdio. The built MCP resource contains the React bundle and CSS so the sandbox can initialize without network access. Skybridge DevTools uses the development HTTP server with live reload.
 
-In this trusted project, `.codex/config.toml` selects a tested, versioned installation and an explicit tool list. Each installation includes the server, dependencies, CLI and the offline board view. Upgrades retain the project's SQLite path and previous installations. `get_server_info` compares the running build with the project pin so a supervisor can detect stale connections after activation or rollback. Desktop owns the connection lifecycle.
+In this trusted project, `.codex/config.toml` selects a tested, versioned installation and an explicit tool list. Each installation includes the server, dependencies, CLI and the offline views for that build. Upgrades retain the project's SQLite path and previous installations. `get_server_info` compares the running build with the project pin so a supervisor can detect stale connections after activation or rollback. Desktop owns the connection lifecycle.
 
 `show_board` shows tasks, current attempts, evidence, delivery states and history. Select a task to inspect it, refresh the snapshot or retry an exhausted delivery addressed to the viewer. Reading the board or inbox never acknowledges work. The designated reviewer can accept a successful result, request a new attempt or escalate. Optional Stop and Interrupt hooks flag Workers whose running attempts ended a turn without a report.
 

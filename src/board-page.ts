@@ -29,6 +29,7 @@ export const boardQuery = {
       "blocked",
       "review",
       "inspect",
+      "attention",
       "closed",
       "failed",
       "objectives",
@@ -84,6 +85,7 @@ type TaskRow = Task & {
   objectiveTitle: string | null;
   prerequisiteCount: number;
   attemptCount: number;
+  attentionDetail?: string | null;
 };
 type Key = number | string;
 type Counts = Record<
@@ -94,11 +96,13 @@ type Counts = Record<
   | "objectives"
   | "failed"
   | "active"
+  | "running"
   | "ready"
   | "waiting"
   | "blocked"
   | "review"
   | "inspect"
+  | "attention"
   | "people"
   | "workers"
   | "orchestrators"
@@ -109,6 +113,8 @@ type Counts = Record<
   number
 >;
 
+const inspect =
+  "recoverySignal IS NOT NULL AND (CASE WHEN recoverySignal='recovery_hold' THEN owner ELSE reviewer END)=who";
 const taskFilters = {
   all: "1",
   open: "state NOT IN ('done','cancelled','failed')",
@@ -121,9 +127,24 @@ const taskFilters = {
   blocked: "state='blocked'",
   review: "state='review'",
   failed: "state='failed'",
-  inspect:
-    "recoverySignal IS NOT NULL AND (CASE WHEN recoverySignal='recovery_hold' THEN owner ELSE reviewer END)=who",
+  inspect,
+  // A recovery hold has no current attempt. Only its owner can resolve it.
+  attention: `(${inspect}) OR (reviewer=who AND attempt_id IS NOT NULL AND (
+    state IN ('blocked','review') OR (state='failed' AND attempt_id IN (
+      SELECT m.attempt_id FROM messages m JOIN access ON m.recipient=access.who
+      WHERE m.kind='failed' AND m.acknowledged_at IS NULL
+    ))
+  ))`,
 };
+const attentionDetail = `CASE
+  WHEN p.recoverySignal='recovery_hold' THEN (
+    SELECT m.body FROM attempts h JOIN messages m ON m.id=h.recovery_message_id
+    WHERE h.task_id=t.id AND m.recipient=p.who AND m.acknowledged_at IS NULL
+    ORDER BY h.id DESC LIMIT 1
+  )
+  WHEN t.state IN ('review','failed') THEN a.summary
+  ELSE a.progress
+END AS attentionDetail,`;
 const personFilters = {
   all: "1",
   available: "available",
@@ -136,7 +157,7 @@ const reminderFilters = {
 const visible =
   "t.owner=boardOwner AND (who=boardOwner OR t.reviewer=who OR t.orchestrator=who)";
 const tasks = `, scoped AS (
-  SELECT t.id,t.state,t.orchestrator,t.reviewer,t.owner,who,
+  SELECT t.id,t.state,t.attempt_id,t.orchestrator,t.reviewer,t.owner,who,
   t.state='queued' AND NOT EXISTS(
     SELECT 1 FROM task_dependencies d JOIN tasks p ON p.id=d.prerequisite_id WHERE d.task_id=t.id AND p.state<>'done'
   ) AS ready,
@@ -239,7 +260,8 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
     // Count every visible decision independently of the requested page.
     const counts = {
       ...one<Counts>(
-        `${tasks} SELECT count(*) AS tasks,count(*) FILTER (WHERE state='done') AS done,${aggregate(taskFilters)} FROM scoped`,
+        `${tasks} SELECT count(*) AS tasks,count(*) FILTER (WHERE state='done') AS done,
+        count(*) FILTER (WHERE state='running') AS running,${aggregate(taskFilters)} FROM scoped`,
       ),
       ...one<Counts>(`${people} SELECT count(*) AS people,count(*) FILTER (WHERE role='worker') AS workers,
       count(*) FILTER (WHERE role='orchestrator') AS orchestrators,${aggregate(personFilters)} FROM roster`),
@@ -289,6 +311,7 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
       SELECT t.id,t.owner,t.reviewer,t.objective_id,t.orchestrator,t.state,t.attempt_id,t.updated_at,t.effort_min,t.effort_max,
       t.title,${clip("t.criteria")} AS criteria,${clip("t.scope")} AS scope,p.ready,p.recoverySignal,
       a.worker,w.label AS workerLabel,r.label AS reviewerLabel,o.title AS objectiveTitle,
+      ${section === "tasks" && filter === "attention" ? attentionDetail : ""}
       (SELECT count(*) FROM task_dependencies WHERE task_id=t.id) AS prerequisiteCount,
       (SELECT count(*) FROM attempts WHERE task_id=t.id) AS attemptCount,
       max(0,${recoveryLimit}-(SELECT count(*) FROM attempts WHERE task_id=t.id AND outcome='abandoned')) AS recoveriesRemaining

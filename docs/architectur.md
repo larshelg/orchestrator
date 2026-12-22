@@ -662,6 +662,8 @@ Message bodies come from the current recipient's inbox. Task evidence and delive
 
 While visible in fullscreen, the board calls `get_board` every 30 seconds without starting a model turn. **Refresh** repeats the current selection immediately. A changed viewer or coordinator invalidates the refresh. Closing the panel stops its polling. Workers and a running dispatcher continue independently.
 
+`show_mission_control` opens a second [Skybridge view](../src/views/show-mission-control.tsx) on the same server. It shares the bounded snapshot and reads additional pages through `get_board`. The `tasks/attention` filter selects decisions by reviewer and recovery holds by owner. It counts each task once. Exhausted reminders are a separate recipient-specific query. [Manual refresh](../src/mission-control.ts) checks the reviewer and board identity and rejects older snapshots. Neither view needs a remote asset or a second database.
+
 For pairing and reminder routing, see [accessing an existing board](findings.md#accessing-an-existing-board-from-another-chat).
 
 ## Where to look in the code

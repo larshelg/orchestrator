@@ -153,12 +153,17 @@ try {
   assert.equal(info.structuredContent?.loadedBuild, id);
   assert.equal(info.structuredContent.reloadRequired, false);
   if (verify) assert.equal(info.structuredContent.configuredBuild, id);
-  for (const name of legacyCatalog
-    ? ["show_board", "show_greeting"]
-    : ["show_board"]) {
+  // Verify exactly the views shipped with this pin, including legacy releases.
+  assert(allowed.includes("show_board"));
+  for (const name of allowed.filter((name) => name.startsWith("show_"))) {
     const uri = tools.find((tool) => tool.name === name)._meta.ui.resourceUri;
     const { contents } = await client.readResource({ uri });
     assert.match(contents[0].text, /<script type="module">/);
+    if (allowed.includes("show_mission_control"))
+      assert.deepEqual(contents[0]._meta.ui.csp, {
+        resourceDomains: [],
+        connectDomains: [],
+      });
   }
   console.log("Verified", tools.length, "tools and offline resources.");
 } finally {

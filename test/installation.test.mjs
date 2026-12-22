@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   appendFileSync,
   cpSync,
+  mkdirSync,
   mkdtempSync,
   readFileSync,
   rmSync,
@@ -16,11 +17,49 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import {
   install,
   activate,
+  checkRelease,
   releaseDir,
   digest,
   pinned,
   updateConfig,
 } from "../scripts/installation.mjs";
+
+test("the CLI view marker protects both resources while preserving prior single-view pins", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "coord-views-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, "assets"));
+  const files = [
+    "desktop.mjs",
+    "cli.mjs",
+    "assets/show-board.html",
+    "tools.json",
+    "acp.mjs",
+    "cloud.mjs",
+    "cloud-tools.json",
+    "cloud-private-tools.json",
+  ];
+  for (const file of files) writeFileSync(join(dir, file), file);
+  const cli = join(dir, "cli.mjs");
+  writeFileSync(cli, "// Coordinator schema 16\n// Coordinator cloud v2\n");
+  const sha = (data) => createHash("sha256").update(data).digest("hex");
+  const previous = sha(
+    files.map((file) => sha(readFileSync(join(dir, file)))).join(""),
+  ).slice(0, 12);
+  const id = join(dir, "build-id.txt");
+  writeFileSync(id, previous);
+  checkRelease(dir, previous);
+  const view = join(dir, "assets/show-mission-control.html");
+  writeFileSync(view, "Mission Control");
+  checkRelease(dir, previous);
+  appendFileSync(cli, "// Coordinator views v2\n");
+  const current = digest(dir);
+  writeFileSync(id, current);
+  checkRelease(dir, current);
+  appendFileSync(view, "changed");
+  assert.throws(() => checkRelease(dir, current), /contents/);
+  rmSync(view);
+  assert.throws(() => checkRelease(dir, current), /show-mission-control/);
+});
 
 test("activation preserves unrelated settings and refuses edits to the managed block", () => {
   const custom = "[mcp_servers.coordinator]\nenabled = false\n";
@@ -39,6 +78,13 @@ test("workspace access is an explicit project-only choice preserved across activ
   const project = mkdtempSync(join(tmpdir(), "coord-opt-in-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
   const id = install("dist", project);
+  assert.equal(
+    readFileSync(
+      join(releaseDir(id, project), "assets/show-mission-control.html"),
+      "utf8",
+    ),
+    readFileSync("dist/assets/show-mission-control.html", "utf8"),
+  );
   const config = () =>
     readFileSync(join(project, ".codex", "config.toml"), "utf8");
   activate(id, process.execPath, project);

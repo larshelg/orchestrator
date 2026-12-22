@@ -81,6 +81,10 @@ test("fresh, cached, paired and reconnected Desktop catalogs follow the verified
   assert.deepEqual(cached, bootstrap);
   assert.deepEqual(await pair.list(), bootstrap);
   assert.deepEqual(await reviewer.list(), bootstrap);
+  await assert.rejects(
+    reviewer.call("show_mission_control"),
+    /register_session/,
+  );
   await reviewer.call("register_session");
   const lead = await reviewer.list();
   assert.deepEqual(
@@ -88,6 +92,7 @@ test("fresh, cached, paired and reconnected Desktop catalogs follow the verified
     union.filter((n) => visibleTo("coordinator", n)),
   );
   assert(!lead.includes("show_greeting"));
+  assert(lead.includes("show_mission_control"));
   assert(!existsSync("dist/assets/show-greeting.html"));
   const { taskId } = await reviewer.call("create_task", {
     title: "Check",
@@ -108,6 +113,7 @@ test("fresh, cached, paired and reconnected Desktop catalogs follow the verified
     /role/,
   );
   await assert.rejects(pair.call("get_board"), /role/);
+  await assert.rejects(pair.call("show_mission_control"), /role/);
   await reviewer.call("delegate_objective", {
     title: "Team",
     scope: "Tests",
@@ -121,6 +127,7 @@ test("fresh, cached, paired and reconnected Desktop catalogs follow the verified
     union.filter((n) => visibleTo("orchestrator", n)),
   );
   assert(!orchestration.includes("apply_integration"));
+  assert(orchestration.includes("show_mission_control"));
   assert.deepEqual(
     [...new Set([...lead, ...orchestration, ...workerTools])].sort(),
     union,
@@ -145,6 +152,10 @@ test("a dedicated Desktop Worker connection never bootstraps a reviewer or serve
     /assigned Desktop Worker/,
   );
   await assert.rejects(scoped.call("get_board"), /Worker connection/);
+  await assert.rejects(
+    scoped.call("show_mission_control"),
+    /Worker connection/,
+  );
   await assert.rejects(scoped.call("get_inbox"), /assigned Desktop Worker/);
   const { taskId } = await lead.call("create_task", {
     title: "Check",

@@ -32,6 +32,11 @@ async function extension(outdir) {
     'import {example} from "../scripts/acp-example/adapter.mjs";\n' +
     registration.replace("registry([", "registry([example,");
   assert.notEqual(contents.indexOf("[example,"), -1);
+  // Include every release marker and the Node require shim that follows them.
+  const banner = readFileSync("dist/acp.mjs", "utf8").match(
+    /^(?:\/\/ Coordinator [^\n]+\n)+import \{createRequire[^\n]+/,
+  );
+  assert(banner, "Missing Node bundle header");
   await build({
     entryPoints: { desktop: "dist/__entry.js", acp: "dist/acp.js" },
     outdir,
@@ -41,12 +46,7 @@ async function extension(outdir) {
     target: "node24",
     external: ["vite"],
     bundle: true,
-    banner: {
-      js: readFileSync("dist/acp.mjs", "utf8")
-        .split("\n")
-        .slice(0, 3)
-        .join("\n"),
-    },
+    banner: { js: banner[0] },
     define: {
       EXAMPLE_AGENT: JSON.stringify(resolve("scripts/acp-example/agent.mjs")),
     },

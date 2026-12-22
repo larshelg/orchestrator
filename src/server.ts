@@ -116,7 +116,27 @@ export const app = new Skybridge({
     server,
     { store, actor, register, localRuns, role, workerOnly },
   ) => {
-    server.mcpMiddleware("resources/read", inlineView);
+    server.mcpMiddleware("resources/list", async (_request, extra, next) => {
+      const current = role(extra);
+      const result = await next();
+      return {
+        ...result,
+        resources: result.resources.filter(
+          (item) =>
+            item.name !== "show_mission_control" ||
+            visibleTo(current, item.name),
+        ),
+      };
+    });
+    server.mcpMiddleware("resources/read", async (request, extra, next) => {
+      if (
+        /^ui:\/\/views\/ext-apps\/show-mission-control\.html(?:\?|$)/.test(
+          request.params.uri,
+        )
+      )
+        store.reviewer(actor(extra));
+      return inlineView(request, extra, next);
+    });
     server.mcpMiddleware("tools/list", async (_request, extra, next) => {
       const current = role(extra);
       const result = await next();
@@ -720,7 +740,7 @@ export const app = new Skybridge({
         {
           name: "get_board",
           description:
-            "Read a scoped summary with bounded previews. Check counts, page.more and page.nextCursor. Select a section for full text. Continue with the same section, task, filter and cursor. Use tasks/inspect for stalled work, people/available for Workers and inbox for your pending decisions.",
+            "Read a scoped summary with bounded previews. Check counts, page.more and page.nextCursor. Select a section for full text. Continue with the same section, task, filter and cursor. Use tasks/attention for your blockers, pending reports and stalled work, tasks/inspect for recovery signals, people/available for Workers and inbox for your unread messages.",
           inputSchema: {
             ...boardQuery,
             full: z
@@ -780,6 +800,35 @@ export const app = new Skybridge({
           return {
             structuredContent: board,
             content: `${board.counts.tasks} tasks, ${board.counts.workers} workers, ${board.counts.inbox} unread.`,
+          };
+        },
+      )
+      .registerTool(
+        {
+          name: "show_mission_control",
+          title: "Mission Control",
+          description:
+            "Open Mission Control for a read-only overview of task progress, items needing your attention, team assignments and recent activity. Requires a registered Coordinator or Orchestrator.",
+          inputSchema: {},
+          annotations: read,
+          openai: {
+            entrypoints: [{ type: "global" }, { type: "thread" }],
+            availableDisplayModes: ["inline", "fullscreen"],
+            preferredDisplayMode: "fullscreen",
+            preferredModelDisplayMode: "fullscreen",
+          },
+          view: {
+            component: "show-mission-control",
+            description:
+              "Progress, pending decisions, assignments and activity.",
+            prefersBorder: true,
+          },
+        },
+        async (_query, extra) => {
+          const board = readBoard(store, actor(extra));
+          return {
+            structuredContent: board,
+            content: `${board.counts.done} of ${board.counts.tasks} tasks complete. Tasks needing your attention: ${board.counts.attention}. Exhausted reminders: ${board.counts.exhausted}.`,
           };
         },
       );

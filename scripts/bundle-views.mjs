@@ -21,8 +21,9 @@ const manifest = z
 assert.deepEqual(
   Object.values(manifest)
     .filter((e) => e.isEntry)
-    .map((e) => e.name),
-  ["show-board"],
+    .map((e) => e.name)
+    .sort(),
+  ["show-board", "show-mission-control"],
 );
 const css = await readFile(new URL(manifest["style.css"].file, assets), "utf8");
 await Promise.all(
@@ -65,7 +66,7 @@ await build({
   target: "node24",
   external: ["vite"],
   banner: {
-    js: `// Coordinator schema ${schemaVersion}\n// Coordinator cloud v2\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
+    js: `// Coordinator schema ${schemaVersion}\n// Coordinator cloud v2\n// Coordinator views v2\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
   },
 });
 await copyFile("scripts/tools.json", "dist/tools.json");

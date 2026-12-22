@@ -4,6 +4,22 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · Proposed**
+
+**Direction.** The user chose a hosted dot with MCP Events for future coordination and retained [local Desktop dispatch](architectur.md#coordinator-delivery). Let the user stay in the Director chat. Keep the Director outside the board and the owner responsible for final acceptance.
+
+**Baseline.** Published `main` at `3e79799` includes the [15B comparison](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison), four pilot scripts and 16 focused tests. Buddy used zero Director relays across two fixed jobs. The local control used five. The temporary listener was removed. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off. The Stage 16 proposal is local to this checkout at planning time.
+
+**Next decision.** Review [16.1](plans/stage-16-event-driven-coordinator.md#161--restore-one-complete-event-flow) first. The proposed checkpoint is one signed event, one authorized review and clean shutdown, reproducible from a fresh checkout with a simulated subscriber. Verify Skybridge 2.1.3 before depending on the old listener's behavior. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
+
+**In flight and authority.** None. The request covered planning only. No implementation, chat creation, watch, provider access, key use, tunnel, live board or installation is authorized by the plan.
+
+### Prompt for the next Director
+
+> Act as Director using $coordinator-director. Read the Stage 16 plan and 15B comparison. Explain the first offline checkpoint, what can be reused and what requires separate approval. No implementation or live actions.
+
+## Previous handoff at Stage 15B
+
 **22 December 2026 · [Stage 15B](reports/stage-15b-dot-coordinator.md) · Research complete · Development only**
 
 **User decision.** Use [a hosted dot with MCP Events](architectur.md#coordinator-delivery) as the target for future coordination. Keep the Desktop dispatcher supported for local teams. In the target workflow, the user plans and reviews with the Director while Buddy manages delegated work. The installed project remains local.
@@ -18,7 +34,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Next decision.** Choose a small real project to test the [hosted workflow](reports/stage-15b-dot-coordinator.md#outcome-and-lessons) in isolation. Check that the Director can inspect the result without carrying messages and that local delivery still works with cloud off. No new trial or rollout is authorized.
 
-### Prompt for the next Director
+### Earlier prompt for Stage 15B
 
 > Act as Director using $coordinator-director. Read the handoff, Coordinator delivery decision and Stage 15B report. Propose the smallest real-project test of a hosted dot with MCP Events while preserving local Desktop dispatch. No live actions.
 

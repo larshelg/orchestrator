@@ -4,6 +4,8 @@
 
 **User decision after 15B.** [A hosted dot with MCP Events](../architectur.md#coordinator-delivery) is the target for future coordination. Keep local Desktop dispatch supported and [autonomous ACP orchestration](acp-coordinator.md) frozen. The Mac stays online in this design. Overnight operation with the Mac off is a separate hosting decision.
 
+The [Stage 16 proposal](../plans/stage-16-event-driven-coordinator.md) covers the Mac-online workflow through a read-only trial on a real project. The hosting alternatives below remain unscheduled.
+
 ## One board and two conversations
 
 **Proposed experience.** Discuss ideas, approve scope and review evidence in the existing Director chat. The Director can still do straightforward work directly. For a delegated objective, hand over the brief, constraints, acceptance criteria and stopping conditions through the board. The dot runs the team in the background. Talking to the dot directly is optional.

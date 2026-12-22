@@ -214,6 +214,12 @@ For subscription-only trials the operator must verify automatic Credit usage is 
 
 ## Connect cloud Workers
 
+### Stage 16 · Event-driven Coordinator proposal
+
+The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a hosted dot manage a bounded objective while the Mac stores the board and enforces permissions. An authorized local requester can submit once and retrieve the reviewed result without board membership. Keep final acceptance with the owner. An event confers no authority and never acknowledges a report.
+
+Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
+
 ### Stage 15B.6 · Disposable operating comparison
 
 Use the [same mixed objective](docs/reports/stage-15b-dot-coordinator.md#15b6-is-it-easier-to-operate) with one local Desktop reviewer and two successive hosted jobs. Isolate all three boards. Address local reminders to the approved Desktop reviewer and stop that dispatcher before starting the hosted watch. Bind one private pairing to the two authorized hosted jobs only. Require a fresh objective reference, Worker task and grants on the second board. Preserve native task callbacks and allow a bounded event retry for an undecided report. Count Director relays, idle work, recovery and setup separately. Verify local operation again after removing the temporary connection. Leave the installed configuration unchanged.

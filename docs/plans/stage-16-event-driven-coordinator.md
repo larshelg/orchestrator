@@ -1,0 +1,125 @@
+---
+id: "16"
+title: Event-driven Coordinator
+status: proposed
+owner: director
+depends_on: ["15B"]
+current_phase: "16.1"
+---
+
+# Stage 16 · Event-driven Coordinator
+
+**Proposal · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. This plan proposes an opt-in candidate and a real-project trial. Implementation, live trials and rollout await separate decisions.
+
+## Objective and scope
+
+[Stay in the Director chat](../future-work/cloud-coordinator.md#one-board-and-two-conversations) to approve a brief and ask for the result. Buddy coordinates one local ACP Worker and one Codex Cloud Worker, reviews their evidence and requests a correction when needed. After setup, nobody should have to carry messages between chats or operate the gateway during a job.
+
+Start with one trusted operator, an online Mac, one active objective at a time and read-only work on a disposable project copy. Keep SQLite, the existing Worker tools, local review and the owner's final acceptance. The first deliverable is a reproducible, tested listener in the repository. The last is a packaged candidate with evidence for a release decision.
+
+Leave production boards, always-on hosting, automatic Director wake-ups, new views, repository writes by trial Workers and automatic failover outside this stage. [Local Events](stage-15-local-mcp-events.md) can stay blocked. [6F](stage-6f-on-demand-cloud-workers.md) covers automatic gateway startup for a local reviewer. Stage 16 can use an explicitly started foreground connection. [Autonomous ACP review](../future-work/acp-coordinator.md) stays frozen.
+
+## Acceptance criteria
+
+1. A fresh checkout can reproduce the event, review and recovery checks with documented commands and no external accounts or temporary source files.
+2. One approved request creates one objective. A duplicate submission, stale wake or lost reply cannot duplicate a launch, decision or final receipt. Ambiguous external effects stop for inspection.
+3. Buddy delivers a useful real-project answer backed by both Workers' accepted reports. The Director independently checks it without joining the board. Count zero manual relays or mid-job gateway commands. Record setup, approvals and any intervention separately.
+4. Interruptions end in a verified result or a visible, recoverable hold. After shutdown, local assignment delivery, blocker replies and reviewer reminders still work with cloud off. No reviewer receives reminders from both routes.
+
+## Findings and proposed design
+
+[15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) measured five Director relays after cloud task creation in the local control and zero on each of two hosted jobs. The dot reused a watch. The Mac still scheduled recovery. The exercise used fixed sums, scripted OpenCode responses and a temporary listener that was removed. The saving was fewer handoffs. Speed and cost remain unproven.
+
+| Starting point | Keep | Change for Stage 16 |
+| --- | --- | --- |
+| [Handoff](../../scripts/dot-handoff.mjs) and [request channel](../../scripts/research-channel.mjs) | Separate submission, pairing and scoped inspection | Bind an approved brief to a durable request ID. Replace the in-memory objective lookup. |
+| [Mixed review](../../scripts/dot-mixed.mjs) and [cloud grants](../../src/cloud-grants.ts) | Exact task, revision, challenge and attempt checks | Accept cited evidence, variable completion order and success without a forced correction. |
+| [OpenCode replay](../../scripts/dot-worker.mjs) and [ACP runs](../../src/acp-runs.ts) | Send accounting, receipt and exit checks | Keep scripted answers in tests. Use the existing approved runner for real work. |
+| [Recovery](../../scripts/dot-recovery.mjs) and [dispatcher](../../src/dispatcher.ts) | Inbox leases, bounded retries and acknowledgment | Tie a delivery ID to its occurrence. The pilot's board-wide last-reminder lookup assumes an isolated sender. |
+
+Drive the application from the fixtures. Leave synthetic owners, test credentials and fixed answers in the test harness. Give each trial job a disposable SQLite board and reuse the existing Store transitions. Avoid a second queue or a new scheduling service.
+
+```mermaid
+sequenceDiagram
+    participant D as Director
+    participant M as Mac MCP and SQLite
+    participant B as Buddy
+    participant L as Local ACP Worker
+    participant C as Codex Cloud task
+    D->>M: Submit approved brief once
+    M-->>B: Signed wake after commit
+    B->>M: Read authorized work and request local run
+    M->>L: Launch within approved limits
+    B->>C: Delegate in approved environment
+    C->>M: Register, then claim after scoped approval
+    L->>M: Report evidence
+    C->>M: Report evidence
+    C-->>B: Native completion callback
+    opt Action still pending at deadline
+        M-->>B: Wake the same reviewer
+    end
+    B->>M: Reconcile, decide and submit accepted evidence
+    D->>M: Read scoped result on request
+    M-->>D: Findings, references and acceptance state
+```
+
+**Authority.** Buddy coordinates the work through the existing delegated Orchestrator role. The owner retains final acceptance and application rights. The Director can submit an operator-approved request and read its limited result. This grants no board membership and leaves [Mission Control observation](../operator.md#director-observation) unchanged. Use one reminder sender per reviewer. Native task callbacks carry routine replies. A valid event only prompts a fresh authorized read.
+
+**Connection.** [OpenAI's event guide](https://developers.openai.com/plugins/build/mcp-events) describes authenticated subscription, verified callbacks, refresh and signed webhook delivery. [Dots can revisit tasks they create](https://learn.chatgpt.com/docs/dots/tasks-and-memory). The [private tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) carries incoming MCP calls. The Mac sends webhooks outward.
+
+**Open question for 16.1.** [15B.1](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b1-event-probe) used Skybridge 2.1.2. The [lockfile](../../pnpm-lock.yaml) resolves 2.1.3. Its event handler requires an authenticated subject or client ID before callback verification. Identify what the private connection can establish. A simulated subscriber belongs only in tests. If the connection cannot supply a verified identity, bring that decision back to the user before live work. Private pairing alone establishes no account identity.
+
+## Decision history
+
+| Date | Decision or proposal | Effect | Source |
+| --- | --- | --- | --- |
+| 22 December 2026 | Target a hosted dot and retain local dispatch | Keep both routes supported. Count the work each removes or adds. | User decision after [15B](../reports/stage-15b-dot-coordinator.md#decision-history) |
+| 22 December 2026 | Propose a foreground candidate and read-only review of Coordinator itself | Test a useful result before considering edits or production access. | Director proposal in response to the planning request |
+
+## Development checklist
+
+Use the [experiment guidelines](../../.agents/skills/coordinator-director/references/experiment-guidelines.md). Record evidence beside each check. Phases 16.1–16.5 use disposable boards, local receivers and simulated hosts or providers. No account, tunnel, paid request or new chat is needed for those phases.
+
+### 16.1 · Restore one complete event flow
+
+- [ ] Add a Skybridge listener and one documented replay command to the repository. The proposed command after building is `node --test test/dot-events.test.mjs`. On a temporary board exercise discovery, a simulated authenticated subscription, callback verification, a committed report, one signed `coordinator.attention_required` event, a scoped read and one decision. Verify the signature and receipt independently. Close the listener and repeat from a clean checkout.
+- [ ] Reject an absent subscriber, wrong queue, invalid challenge and stale reference. A rolled-back report sends nothing. After unsubscribe, a matching commit stays silent. Keep event data to an opaque reference and a bounded reason. Keep secrets out of traces.
+
+**Recommended first checkpoint.** Reproduce the missing transport without the original Mac session. Record how the subscriber was authenticated and what still needs a live check.
+
+### 16.2 · Hand off a real brief
+
+- [ ] Bind the request to the operator, project revision, allowed inputs, acceptance criteria, Worker and correction limits, expiry and stopping conditions. Submit twice across a lost reply and reopen the same board. Return the original objective. Reject a changed brief under the same ID.
+- [ ] Pair the intended reviewer and scope every read and decision to the active objective. Deny a Worker, another session, a stale proof and a revoked grant. Verify the Director can retrieve only the request's status, authorized evidence and final decision, including after reconnect.
+
+### 16.3 · Coordinate two Workers without fixed answers
+
+- [ ] Run two different briefs under one simulated watch with separate grants. Exercise local-first and cloud-first completion. Require a current revision and challenge before cloud access. Preserve the [seven Worker tools](../../scripts/cloud-tools.json). Reject reviewer calls from a Worker even if names are visible.
+- [ ] Pass one job on the first attempt. In the other, retain the correct report and requeue only the incomplete one with a reason. Obtain a fresh grant for a new attempt in the same cloud task. Verify one final receipt links only accepted evidence. Reject completion with missing evidence or an outstanding provider send.
+
+### 16.4 · Recover interrupted work
+
+- [ ] Drop a callback before a report, interrupt after a report and pause after the first decision. Reconcile the objective, attempts, inbox and receipts on reconnect or a bounded deadline. Cover a late local result and an [ACP stall](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b3-local-supervision). Recover known work or expose the exact unresolved step. Never relaunch on silence.
+- [ ] Restart the entire listener before and after webhook acceptance. Retry uncertain delivery with the same event ID. Give a later reminder a new ID. Check duplicate and out-of-order arrivals, watch refresh, expiry, disconnect, cancellation and revocation. A refresh cannot extend a job grant. Surface [undecided reports at expiry](../findings.md#mcp-events-replay) even when marked `awaiting_ack`.
+- [ ] Keep callback URLs and signing secrets out of board evidence and logs. Rotate signing material on refresh without creating a second watch. If authority cannot be re-established, suspend delivery until fresh pairing. Verify zero idle board scans by the event sender between known signals and deadlines for the controlled writers. Count any other processes or polling.
+
+### 16.5 · Rehearse the packaged candidate
+
+- [ ] Package the opt-in foreground entry point and document startup, health, stop and recovery. From a separate temporary installation, run it without the source checkout. Verify catalog and build identity. Refuse a stale build, unsupported authentication or overlapping reviewer sender. Expose reviewer operations separately from the seven Worker tools. Keep the installed catalogs unchanged.
+- [ ] Run `pnpm check`, candidate verification and a cloud-off replay. The [team dispatcher](../../src/desktop-delivery.ts) also polls the reviewer. Verify ordinary Desktop assignments, blocker replies and reminders still arrive once. Confirm clean teardown, SQLite integrity, foreign keys, no active grants and an unchanged project pin. Rehearse any schema change on a copy first.
+
+### 16.6 · Run the first real project
+
+**Proposed question.** Can Desktop Worker delivery coexist with Buddy reviewing the same objective? Return a table covering assignments, blocker replies and reviewer reminders. For each, compare documented behavior with the source and tests. Identify any duplicate delivery risk and recommend the smallest justified change, including leaving the code alone.
+
+- [ ] Obtain separate approval for the public revision, data scope, private connection, app catalog, key reference, Buddy setup and watch, one cloud task with at most one correction, and one local OpenCode run with an explicit provider and spending limit. Verify the subscriber identity before submitting work. Confirm the actual [checkout directory](../findings.md#mcp-events-discovery). Stop if any boundary is unavailable.
+- [ ] Give the local Worker approved public excerpts from the [operator guide](../operator.md) and the cloud Worker a disposable read-only checkout of that revision to trace [assignment delivery](../../src/desktop-delivery.ts) and [reminders](../../src/dispatcher.ts). Use text assignments without workspaces. The [Desktop-only research flag](../../SPEC.md#desktop-delivery-and-discovery) cannot apply to these Workers. Require file and test references. Let Buddy decide whether a correction is needed.
+- [ ] Independently compare the returned claims with the pinned source and reproduce the delivery behavior using recording senders. Count relays, approvals, turns, wake latency, idle reads and setup separately against 15B.6. A scripted provider only proves rehearsal. Stop the watch, revoke access, restore any temporary catalog, verify cloud-off operation and record the release recommendation.
+
+## Evidence
+
+**Planning baseline · 22 December 2026.** Revision `3e79799` contains the [15B report](../reports/stage-15b-dot-coordinator.md) and 16 focused tests. Stage 14 remains installed at `12f8e8f77329`, schema 16. No Stage 16 checks have run. For each phase record revision, environment, real and simulated actors, observed result, interventions, cleanup and remaining uncertainty.
+
+## Outcome and lessons
+
+Pending. Recommend adoption only if the answer is independently useful, recurring relays stay at zero and local delivery remains intact. Otherwise narrow the candidate to the proven scope or keep the current release. Installation on the user's project and ongoing cloud access require a separate decision.

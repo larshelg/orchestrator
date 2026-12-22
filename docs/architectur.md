@@ -656,6 +656,8 @@ On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` fo
 
 Design new coordination workflows for a hosted dot such as Buddy. The user can [plan and review in the Director chat](future-work/cloud-coordinator.md#one-board-and-two-conversations). The dot manages the approved objective and follows up with Workers. The Mac stays online to run Coordinator MCP, enforce grants, execute local work and keep the SQLite board. Both routes use the same assignment, evidence and review rules.
 
+[Stage 16 proposes](plans/stage-16-event-driven-coordinator.md#findings-and-proposed-design) giving the dot the existing Orchestrator role for one objective. The owner keeps final acceptance. A separate local request lets the Director submit a preapproved brief and retrieve the scoped result without becoming a reviewer. This path is outside the installed release.
+
 | Reviewer | How work resumes | Status |
 | --- | --- | --- |
 | Hosted dot | MCP Events wake the dot for approved work and unresolved decisions. Native Codex Cloud callbacks handle routine follow-ups in the same task. | Target for development. Tested on disposable boards only. |

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { cloudCatalog } from "../dist/cloud-catalog.js";
 import { installedGrants } from "../dist/cloud-grants.js";
 import { workerServer } from "../dist/cloud-tools.js";
+import { trialGrants } from "../dist/dot-mixed.js";
 import { handoff } from "./dot-handoff.mjs";
 
 function check(ok) {
@@ -14,12 +15,14 @@ function check(ok) {
 // Forward the unmodified private Worker definitions and calls. The private
 // listener takes the session from the host request, never from tool input.
 export async function connectTrialWorker({ pilot, auth }) {
-  const { id, tools } = await cloudCatalog("private");
+  const { id } = await cloudCatalog("private");
   const server = workerServer(pilot.db, auth, id, "private");
   const client = new Client({ name: "mixed-trial", version: "1" });
   const [a, b] = InMemoryTransport.createLinkedPair();
   await server.connect(a);
   await client.connect(b);
+  const { tools } = await client.listTools();
+  tools.sort((a, b) => a.name.localeCompare(b.name));
   return {
     tools,
     call(session, name, args) {
@@ -45,9 +48,7 @@ export function mixedTrial(revision, now = Date.now, localReviewer) {
   const { db, reviewer, requestId, mixedScope } = pilot;
   // Use the gateway's connection-local table on the disposable connection so
   // that approval and assignment share one transaction and rollback together.
-  db.db.exec(`CREATE TEMP TABLE cloud_grants(
-    challenge TEXT PRIMARY KEY, session_hash TEXT NOT NULL, proof_hash TEXT NOT NULL,
-    expires INTEGER NOT NULL, attempt INTEGER UNIQUE, generation INTEGER)`);
+  trialGrants(db);
   const grants = installedGrants(db, reviewer, () => true);
   const pending = new Map();
   const seen = new Set();

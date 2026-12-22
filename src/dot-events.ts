@@ -20,6 +20,7 @@ const access = z.strictObject({
 const decision = access.extend({
   messageId: z.int().positive(),
   decision: z.enum(["accept", "requeue"]),
+  reason: z.string().trim().min(1).max(250).optional(),
 });
 const payload = z.strictObject({
   reference: z.uuid(),
@@ -34,6 +35,8 @@ function allowed(ok: unknown): asserts ok {
 }
 
 type Review = {
+  reviewer: string;
+  completed?(): boolean;
   active(): boolean;
   read(session: unknown, input: z.infer<typeof access>): object;
   decide(session: unknown, input: z.infer<typeof decision>): object;
@@ -47,8 +50,9 @@ type Review = {
 // each request. No Desktop registration, public socket or default identity.
 export function reviewListener(
   scope: z.infer<typeof filter> & { subject: string; callback: string },
-  review: Review,
+  initial: Review,
 ) {
+  let review = initial;
   let watch: EventSubscription | undefined;
   // Verification can finish after unsubscribe. Invalidate in-flight requests
   // without retaining their auth context or blocking a later subscription.
@@ -132,6 +136,18 @@ export function reviewListener(
   });
   return {
     app,
+    // Host-only handover. Keep the verified subscription and replace
+    // every job operation together, including the writer signal.
+    replace(next: Review) {
+      allowed(
+        watch &&
+          review.reviewer === next.reviewer &&
+          review.completed?.() &&
+          next.active(),
+      );
+      review.stop();
+      review = next;
+    },
     async publish() {
       if (!connected()) return { sent: false };
       return review.publish(async ({ id, reference }) => {

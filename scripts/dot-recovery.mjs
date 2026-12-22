@@ -1,4 +1,4 @@
-// Stage 15B.5 only. Use the existing inbox leases with one injected sender.
+// Offline review trials. Use the existing inbox leases with one injected sender.
 // The listener owns the subscription and pairing. The publisher owns neither.
 import { createHash } from "node:crypto";
 import { pollInbox } from "../dist/dispatcher.js";
@@ -30,7 +30,7 @@ export function nextReview(store, reviewer) {
   return Math.max(row.due, row.busy ?? 0, row.held ?? 0);
 }
 
-export async function publishReview(store, reviewer, current, send) {
+export async function publishReview(store, reviewer, current, send, requestId) {
   if (typeof send !== "function") throw Error("A private sender is required.");
   const due = current() ? nextReview(store, reviewer) : undefined;
   if (due === undefined || due > store.now()) return { sent: false, count: 0 };
@@ -43,7 +43,9 @@ export async function publishReview(store, reviewer, current, send) {
     const { last } = store.one(
       "SELECT coalesce(max(id),0) AS last FROM events WHERE kind='reminder_queued'",
     );
-    const id = createHash("sha256").update(`${reviewer}/${last}`).digest("hex");
+    // A second disposable board on this watch starts at the same counter.
+    const scope = requestId ? `${reviewer}/${requestId}` : reviewer;
+    const id = createHash("sha256").update(`${scope}/${last}`).digest("hex");
     if ((await send(id)) !== true) throw Error("No delivery receipt.");
   });
 }
@@ -59,6 +61,8 @@ export function reviewRoute(pilot, connected) {
   }
   return {
     active,
+    reviewer,
+    completed: pilot.completed,
     next() {
       if (active() && pilot.reviewNotice()) return nextReview(db, reviewer);
     },
@@ -69,6 +73,7 @@ export function reviewRoute(pilot, connected) {
         reviewer,
         () => !!notice && active(),
         (id) => send({ id, ...notice }),
+        pilot.requestId,
       );
     },
     ...(dot.launch && {

@@ -2,6 +2,8 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { closeSync, openSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { z } from "zod";
+import { AcpRuns } from "./acp-runs.js";
+import { mixedAssignment, type ReviewAccess } from "./dot-mixed.js";
 import { Store } from "./store.js";
 import { validatePaths } from "./workspace-files.js";
 
@@ -48,7 +50,6 @@ type Binding = Omit<z.infer<typeof approval>, "brief"> & {
   generation: number;
 };
 type Approved = Binding & { approved: z.infer<typeof brief> };
-type ReviewAccess = { proof: string; queue: string; reference: string };
 
 function requireAccess(ok: unknown): asserts ok {
   if (!ok) throw Error("Request unavailable.");
@@ -208,13 +209,69 @@ export class RequestBoard extends Store {
     const { state, decision } = receipt;
     if (state !== "done" || decision !== "accept") return { state, decision };
     try {
-      const accepted = evidence.parse(JSON.parse(receipt.evidence ?? ""));
+      const saved = z
+        .record(z.string(), z.unknown())
+        .parse(JSON.parse(receipt.evidence ?? ""));
+      if (row.approved.workers === 2) {
+        const accepted = this.mixedEvidence(row, saved.finding);
+        requireAccess(JSON.stringify(accepted) === receipt.evidence);
+        return { state, decision, evidence: accepted };
+      }
+      const accepted = evidence.parse(saved);
       if (accepted.sources.every((s) => row.approved.inputs.includes(s.path)))
         return { state, decision, evidence: accepted };
     } catch {
       /* Withhold unstructured output. */
     }
     return { state: "needs_attention", decision };
+  }
+
+  private citations(row: Approved, raw: string) {
+    // Reserve half of the final citation budget for each report.
+    const sources = evidence.shape.sources.max(16).parse(JSON.parse(raw));
+    requireAccess(sources.every((s) => row.approved.inputs.includes(s.path)));
+    return sources;
+  }
+
+  // Derive both links from current accepted attempts under the same lock
+  // as submission. Recheck the saved receipt on the requester channel.
+  private mixedEvidence(row: Approved, finding: unknown) {
+    const accepted = this.all<{
+      id: number;
+      attempt: number;
+      evidence: string;
+    }>(
+      `SELECT m.id,a.id AS attempt,a.evidence FROM tasks t
+       JOIN attempts a ON a.id=t.attempt_id AND a.task_id=t.id
+       JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
+       WHERE t.objective_id=? AND t.owner=? AND t.reviewer=? AND t.state='done'
+         AND m.kind='completed' AND m.decision='accept' AND m.acknowledged_at IS NOT NULL`,
+      row.task,
+      row.owner,
+      row.reviewer,
+    );
+    requireAccess(
+      typeof finding === "string" && !/[a-f0-9]{48}/i.test(finding),
+    );
+    const run = new AcpRuns(this).status(row.reviewer, row.id);
+    const local = accepted.find((r) => r.attempt === run.attemptId);
+    const cloud = accepted.find((r) => this.cloudAttempt(r.attempt));
+    requireAccess(
+      accepted.length === 2 &&
+        local &&
+        cloud &&
+        local !== cloud &&
+        run.receipt?.messageId === local.id &&
+        run.state === "finished" &&
+        run.provider?.unconfirmed === 0,
+    );
+    const sources = [local, cloud].flatMap((r) =>
+      this.citations(row, r.evidence),
+    );
+    return {
+      ...evidence.parse({ finding, sources }),
+      reports: [local.id, cloud.id],
+    };
   }
 
   private reviewObjective(row: Binding) {
@@ -301,9 +358,10 @@ export class RequestBoard extends Store {
       const pending = this.all<{
         id: number;
         summary: string;
+        attempt: number;
         evidence: string;
       }>(
-        `SELECT m.id,m.body AS summary,a.evidence FROM tasks t
+        `SELECT m.id,m.body AS summary,a.id AS attempt,a.evidence FROM tasks t
              JOIN attempts a ON a.task_id=t.id AND a.id=t.attempt_id
              JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
              WHERE t.objective_id=? AND t.owner=? AND t.reviewer=? AND t.state='review'
@@ -314,16 +372,36 @@ export class RequestBoard extends Store {
       );
       return { pending, corrections: totals.corrections };
     };
-    const authorize = (caller: unknown, input: ReviewAccess) => {
+    const authorize = (
+      caller: unknown,
+      input: ReviewAccess,
+      expected: string = reference,
+    ) => {
       requireAccess(
         caller === reviewer &&
           input.proof === proof &&
           input.queue === queue &&
-          input.reference === reference,
+          input.reference === expected,
       );
       return reports();
     };
+    const team =
+      approved.workers === 2
+        ? mixedAssignment(
+            this,
+            reviewer,
+            id,
+            approved.revision,
+            current,
+            authorize,
+          )
+        : undefined;
     return {
+      team,
+      requestId: id,
+      completed: () =>
+        !this.db.isTransaction &&
+        this.transaction(() => this.status(row).state === "done", true),
       db: this,
       reviewer,
       queue,
@@ -341,7 +419,15 @@ export class RequestBoard extends Store {
           this.transaction(
             () => ({
               brief: structuredClone(approved),
-              reports: authorize(caller, input).pending,
+              reports: authorize(caller, input).pending.map(
+                ({ attempt, ...report }) =>
+                  team
+                    ? {
+                        ...report,
+                        worker: this.cloudAttempt(attempt) ? "cloud" : "local",
+                      }
+                    : report,
+              ),
             }),
             true,
           ),
@@ -350,21 +436,49 @@ export class RequestBoard extends Store {
           input: ReviewAccess & {
             messageId: number;
             decision: "accept" | "requeue";
+            reason?: string;
           },
         ) =>
           this.transaction(() => {
             const { pending, corrections } = authorize(caller, input);
-            requireAccess(pending.some((r) => r.id === input.messageId));
+            const report = pending.find((r) => r.id === input.messageId);
+            requireAccess(report);
+            const reason = input.reason?.trim();
+            if (reason !== undefined)
+              requireAccess(
+                reason && reason.length <= 250 && !/[a-f0-9]{48}/i.test(reason),
+              );
             requireAccess(
               input.decision === "accept" ||
                 (input.decision === "requeue" &&
+                  reason &&
                   corrections < approved.corrections),
             );
+            if (team) {
+              if (input.decision === "accept")
+                this.citations(row, report.evidence);
+              if (this.cloudAttempt(report.attempt))
+                team.revoke(report.attempt);
+              else requireAccess(input.decision === "accept");
+            }
             return this.acknowledge(
               reviewer,
               input.messageId,
               input.decision,
-              "Scoped report review",
+              reason ?? "Scoped report review",
+            );
+          }),
+        finish: (caller: unknown, input: ReviewAccess & { finding: string }) =>
+          this.transaction(() => {
+            authorize(caller, input);
+            requireAccess(team && row.attempt);
+            const receipt = this.mixedEvidence(row, input.finding);
+            return this.finish(
+              reviewer,
+              row.attempt,
+              "completed",
+              receipt.finding,
+              JSON.stringify(receipt),
             );
           }),
       },

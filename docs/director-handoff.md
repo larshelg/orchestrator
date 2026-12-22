@@ -4,21 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · 16.2 passed offline**
+**22 December 2026 · [Stage 16.3](plans/stage-16-event-driven-coordinator.md#163-offline-mixed-review) · Complete after independent review**
 
-**Direction.** The user chose a hosted dot with MCP Events for future coordination and retained [local Desktop dispatch](architectur.md#coordinator-delivery). Let the user stay in the Director chat. Keep the Director outside the board and the owner responsible for final acceptance.
+**Goal.** One simulated watch serves successive mixed teams while the user stays with the Director. Each job has its own board and reviewer grant. The owner decides the final result. Keep [Desktop delivery](architectur.md#coordinator-delivery) unchanged.
 
-**Baseline.** Local `main` contains plan `40bb1f8` and the [16.1 listener](../src/dot-events.ts) at `dd60765` above published `3e79799`. The [request board](../src/dot-requests.ts), [shared host](../scripts/dot-test-host.mjs) and [handoff tests](../test/dot-requests.test.mjs) initially live in this checkout's working changes. Verify their presence before resuming. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off.
+**Checkout.** Resume on local `main` after the fast-forward from `codex/stage-16-3`. The 16.3 commit follows `6ad8de3` and includes the [assignment module](../src/dot-mixed.ts) and [team tests](../test/dot-team.test.mjs). Source digest prefix `fe9f7747c02e`. The packaged build remains `12f8e8f77329`, schema 16. The installed release was untouched. Preserve unrelated uncommitted plugin research in `docs/future-work/` on the main worktree.
 
-**Evidence.** [16.2](plans/stage-16-event-driven-coordinator.md#162-offline-handoff) recovered a single objective after a lost reply and process restart. Only the intended reviewer could decide. The Director retrieved an owner-accepted finding after reconnecting. A requeue preserved the original decision without exposing a replacement attempt. All 356 project tests passed. A clean checkout reproduced the 19 listener and handoff tests.
+**Evidence.** [Two jobs](plans/stage-16-event-driven-coordinator.md#163-offline-mixed-review) exercised both arrival orders. Only the cloud report lacking a citation needed a second attempt. One local run and one owner-accepted receipt per job. An unconfirmed send and a missing local exit independently prevented completion. The first replay exposed [equal event IDs across boards](findings.md#mcp-events-replay). Including the request ID fixed the collision. All 41 dot tests and all 362 tests in `pnpm check` passed. The user confirmed that the supervising Director independently passed the 41 focused tests and four additional edge cases.
 
-**Next decision.** [16.3](plans/stage-16-event-driven-coordinator.md#163--coordinate-two-workers-without-fixed-answers) awaits approval. Start with one offline brief, two simulated Workers and a final receipt linked to both accepted reports. Then reverse completion order on a second brief under the same watch and correct only the incomplete report. Before a live trial, decide how the private connection will establish the subscriber identity simulated in 16.1. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
+**Limits and authority.** Scripted participants and provider responses. The host supplied subscriber identity and revision observations. Live authentication, independent model judgment and interruption recovery remain unverified. No active trials, outstanding external work or cleanup. The user authorized the 16.3 commit and local fast-forward only. No push, deployment, live experiment or work on 16.4 is authorized.
 
-**In flight and authority.** None. Approval covered 16.2 offline only. No live chat, hosted watch, provider, key, tunnel, production board or release activation was used.
+**Next decision.** [16.4 · Recover interrupted work](plans/stage-16-event-driven-coordinator.md#164--recover-interrupted-work) is the first open phase. If requested, brief the user on recovery using the [existing inbox leases](../scripts/dot-recovery.mjs) and the [event replay findings](findings.md#mcp-events-replay). Wait for explicit authorization before implementation or experiments.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Verify the 16.2 checkout and handoff evidence. Explain the first 16.3 experiment and how to keep one simulated watch separate from the two job grants. No implementation or live actions.
+> Act as Director using $coordinator-director. Read the current handoff and Stage 16 plan. Verify the integrated 16.3 baseline on local main and preserve the unrelated plugin research. Brief me on the first open recovery check in 16.4, then pause. No edits or live actions.
 
 ## Previous handoff at Stage 15B
 

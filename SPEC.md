@@ -220,6 +220,12 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.3 · Offline mixed review
+
+Keep one verified subscription across successive disposable boards. Only the trusted host can switch the active review. Require a fresh pairing, proof and reference for each brief. Keep reviewer calls separate from the seven private Worker tools. Bind cloud approval to the intended task, session, challenge and approved revision on every attempt. A correction needs a reason, a new challenge and a new grant in that same task.
+
+Accept cited reports in either order. For a two-Worker brief, derive the final references from the current accepted local and cloud reports. Require the local run to finish with its report and no unconfirmed provider sends. Submit once for owner review. Only after owner acceptance may the requester see the finding, approved citations and linked report IDs.
+
 ### Stage 16.2 · Offline request and review
 
 On a dedicated disposable board the local operator approves one brief for a specific requester and reviewer. Bind the project and revision, permitted inputs, acceptance criteria, Worker and correction limits, expiry and stopping conditions. Preserve the original objective and attempt across retries and reconnects. Refuse a different brief under the same request ID. The local requester can submit and check status without joining the board. Release only the owner's decision and authorized findings with citations after acceptance. Keep raw reports, private notes and credentials out of the result.

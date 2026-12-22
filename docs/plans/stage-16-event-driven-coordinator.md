@@ -4,12 +4,12 @@ title: Event-driven Coordinator
 status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.3"
+current_phase: "16.4"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay) and [16.2](#162-offline-handoff) passed offline. The two-Worker simulation in 16.3 awaits approval. Rollout remains a separate decision.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. The supervising Director independently reviewed 16.3 and it is complete. [16.4](#164--recover-interrupted-work) awaits authorization. Rollout remains a separate decision.
 
 ## Objective and scope
 
@@ -77,6 +77,8 @@ sequenceDiagram
 | 22 December 2026 | Propose a foreground candidate and read-only review of Coordinator itself | Test a useful result before considering edits or production access. | Director proposal in response to the planning request |
 | 22 December 2026 | Implement 16.1 only, from plan `40bb1f8` | Use a simulated subscriber and disposable board. Leave the installed release and private connection alone. | User approved the first checkpoint after committing the plan. |
 | 22 December 2026 | Implement 16.2 from `dd60765` | Reopen a disposable board after a lost reply. Use the existing owner for final acceptance and keep the Director outside the board. | User requested 16.2 only. |
+| 22 December 2026 | Implement 16.3 from `6ad8de3` | Verify two successive disposable jobs under one simulated watch. Stop for independent review before 16.4. | User authorized offline experiments only. |
+| 22 December 2026 | Complete 16.3 after independent review | Commit the reviewed changes on `codex/stage-16-3` and fast-forward local `main`. Leave 16.4 pending. | User confirmed the supervising Director’s review and authorized local integration only. |
 
 ## Development checklist
 
@@ -96,8 +98,8 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.3 · Coordinate two Workers without fixed answers
 
-- [ ] Run two different briefs under one simulated watch with separate grants. Exercise local-first and cloud-first completion. Require a current revision and challenge before cloud access. Preserve the [seven Worker tools](../../scripts/cloud-tools.json). Reject reviewer calls from a Worker even if names are visible.
-- [ ] Pass one job on the first attempt. In the other, retain the correct report and requeue only the incomplete one with a reason. Obtain a fresh grant for a new attempt in the same cloud task. Verify one final receipt links only accepted evidence. Reject completion with missing evidence or an outstanding provider send.
+- [x] Run two different briefs under one simulated watch with separate grants. Exercise local-first and cloud-first completion. Require a current revision and challenge before cloud access. Preserve the [seven Worker tools](../../scripts/cloud-tools.json). Reject reviewer calls from a Worker even if names are visible. [Watch and access checks](#163-offline-mixed-review)
+- [x] Pass one job on the first attempt. In the other, retain the correct report and requeue only the incomplete one with a reason. Obtain a fresh grant for a new attempt in the same cloud task. Verify one final receipt links only accepted evidence. Reject completion with missing evidence or an outstanding provider send. [Correction and receipt checks](#163-offline-mixed-review)
 
 ### 16.4 · Recover interrupted work
 
@@ -157,6 +159,33 @@ node --test test/dot-requests.test.mjs
 **Boundaries.** The public challenge lasts five minutes. A confirmed proof lasts up to fifteen minutes and ends by the brief deadline. Replacing the pairing invalidated the old proof on a second connection. Wrong sessions, a Worker, stale references, revoked access, excess work and an unauthorized correction could not change a decision. An owner requeue initially hid the original decision because it cleared the current attempt. The [regression](../findings.md#mcp-events-replay) now preserves that decision and withholds a later attempt's accepted evidence.
 
 **Independent repeat and limits.** All 35 dot checks and all 356 tests in `pnpm check` passed. Targeted lint passed. The two unrelated Biome notices from 16.1 remain. A clean Git index checkout after a frozen offline install reproduced all 19 listener and request tests. Both source digests began `351bb5ab6a1a`. Both builds and the pinned release verified as `12f8e8f77329`. This was a local function channel with simulated identities and a scripted review. The operator and owner remain trusted to check the revision, stopping conditions and meaning of the finding. No live subscriber, Worker launch, board migration or release change. Linking a final receipt to two accepted Worker reports belongs to 16.3.
+
+### 16.3 offline mixed review
+
+**22 December 2026 · Complete after independent review.** The supervising Director passed all 41 focused tests and four additional edge cases, as confirmed by the user. To reproduce the repository checks on the 16.3 revision, use the installation and build from [16.1](#161-offline-replay) and allow a loopback receiver. Run the [six mixed checks](../../test/dot-team.test.mjs) alone or include them in the full replay.
+
+```sh
+node --test test/dot-team.test.mjs
+node --test test/dot-*.test.mjs
+pnpm check
+```
+
+**One watch, two grants.** The [host](../../scripts/dot-test-host.mjs) supplied the same authenticated subject and reviewer session throughout. The [listener](../../src/dot-events.ts) verified one callback and delivered two signed wakes on that subscription. After owner acceptance the host switched to a second disposable board with a fresh pairing, queue, proof and reference. Mixing any one of the previous credentials into a read or decision failed. The Worker could see the reviewer tool names but could neither read nor decide even with the review credentials. Private Worker discovery matched the full catalog and the [seven allowed names](../../scripts/cloud-tools.json).
+
+**First failure.** Both wakes originally had the same ID. Each board started with the same last-reminder counter for the same reviewer. Including the durable request ID in the [publisher](../../scripts/dot-recovery.mjs) produced distinct IDs on repeat. The [counter still assumes one sender](../findings.md#mcp-events-replay). Listener restart and delivery recovery remain open.
+
+| Brief | Report order and decision | Owner-accepted evidence |
+| --- | --- | --- |
+| Reminder timing | Local first, then cloud. Both passed immediately. | 30-second lease and 120-second initial retry delay, [dispatcher lines 9–10](../../src/dispatcher.ts). Both original reports. |
+| Cloud access lifetime | Cloud first with no citation. Keep the local report, requeue only the cloud report with a reason and accept the correction. | Five-minute challenge and fifteen-minute approval, [cloud grant lines 6–7](../../src/cloud-grants.ts). Local original and cloud correction. |
+
+**Checks.** The [assignment](../../src/dot-mixed.ts) checked the supplied revision, session, native task and current challenge. Wrong or expired inputs left no Worker attempts or local run. The correction returned the stored reason and used a new attempt and proof on the same cloud task. A spare earlier challenge, the old proof and another correction failed. Each board recorded one ACP run, one final receipt and zero approved cloud routes after review. Integrity and foreign keys passed.
+
+The [request board](../../src/dot-requests.ts) derived the receipt from current accepted reports. Missing or unapproved citations, one missing acceptance, an unfinished run and an outstanding provider send blocked progress. The exit and send tests independently held one condition after both decisions, then satisfied it without another launch. The requester saw the result only after owner acceptance, including on a fresh connection. A deliberately mislinked receipt submitted directly through the trusted Store stayed hidden even after owner acceptance. The two cited files matched `git show` at the approved revision.
+
+**Verification.** Node 26.7.0, pnpm 11.25.0, Skybridge 2.1.3. All 41 dot tests and all 362 project tests passed. Targeted lint passed. Biome suggested a template literal in an unrelated reminder test. The ordinary preview listed exactly the 30 tools visible to a Coordinator. Comparing that role with the entire Desktop allowlist initially included six Worker-only names. The source digest begins `fe9f7747c02e`. The packaged build remains `12f8e8f77329`, schema 16.
+
+**Limits.** Real SQLite transactions, MCP calls, signed webhooks and ACP accounting. The host simulated identities, supplied the observed revision and invoked scoped approval and final submission locally. Workers, provider responses and reviewer judgment were scripted. The host and owner still verify the meaning of the evidence. A Skybridge help invocation attempted telemetry and failed at DNS. Builds and preview used disabled telemetry. The preview, loopback receiver and temporary boards were closed. The offline trial used no live chat, external provider, tunnel, production board or installation. Local Git integration leaves the installed release unchanged. Work stops before 16.4.
 
 ## Outcome and lessons
 

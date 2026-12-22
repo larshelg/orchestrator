@@ -54,11 +54,10 @@ export async function reviewHost(
   t,
   p,
   session,
-  { challenge, proof },
+  { challenge, proof, queue = p.queue },
   echo = (value) => value,
 ) {
   const subject = randomUUID();
-  const { queue } = p;
   const key = randomBytes(32);
   const received = [];
   const receiver = createServer(async (req, res) => {
@@ -132,6 +131,9 @@ export async function reviewHost(
   return {
     p,
     listener,
+    replace(next) {
+      listener.replace(reviewRoute(next, () => true));
+    },
     received,
     call,
     subscribe,

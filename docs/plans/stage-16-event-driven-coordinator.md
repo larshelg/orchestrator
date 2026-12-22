@@ -9,7 +9,7 @@ current_phase: "16.5"
 
 # Stage 16 · Event-driven Coordinator
 
-**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review of [16.4 recovery](#164-offline-recovery) passed. The [16.5 packaging rehearsal](#165--rehearse-the-packaged-candidate) awaits authorization. Rollout remains a separate decision.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery). [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review of [16.4 recovery](#164-offline-recovery) passed. The current phase is the [16.5 packaging rehearsal](#165--rehearse-the-packaged-candidate). After a successful [16.6 project](#166--run-the-first-real-project), [16.7](#167--retire-the-standalone-dispatcher) aims to retire the standalone dispatcher while preserving local Desktop delivery. Rollout remains a separate decision.
 
 ## Objective and scope
 
@@ -25,6 +25,7 @@ Leave production boards, always-on hosting, automatic Director wake-ups, new vie
 2. One approved request creates one objective. A duplicate submission, stale wake or lost reply cannot duplicate a launch, decision or final receipt. Ambiguous external effects stop for inspection.
 3. Buddy delivers a useful real-project answer backed by both Workers' accepted reports. The Director independently checks it without joining the board. Count zero manual relays or mid-job gateway commands. Record setup, approvals and any intervention separately.
 4. Interruptions end in a verified result or a visible, recoverable hold. After shutdown, local assignment delivery, blocker replies and reviewer reminders still work with cloud off. No reviewer receives reminders from both routes.
+5. Hosted and local teams receive authorized prompts without a separate dispatcher process, a launchd reminder job or recurring scans for deliveries. Demonstrate this on the packaged candidate before retiring the old commands.
 
 ## Findings and proposed design
 
@@ -81,6 +82,7 @@ sequenceDiagram
 | 22 December 2026 | Complete 16.3 after independent review | Commit the reviewed changes on `codex/stage-16-3` and fast-forward local `main`. Leave 16.4 pending. | User confirmed the supervising Director’s review and authorized local integration only. |
 | 22 December 2026 | Implement 16.4 from `dc04280` | Reproduce interruption failures before changing recovery. Preserve Desktop dispatch. Stop for independent review before 16.5. | User authorized offline experiments and a separate worktree. |
 | 22 December 2026 | Complete 16.4 after independent review | Integrate the recovery work into local `main` while preserving the separate research and Stage 17 proposal. Leave 16.5 pending. | User authorized local commits and integration only. |
+| 22 December 2026 | Plan [16.7](#167--retire-the-standalone-dispatcher) after 16.6 | Preserve local delivery and retire the standalone dispatcher once both routes pass. Keep the existing release working during the transition. | User requested a simplification phase. Implementation and rollout remain separate decisions. |
 
 ## Development checklist
 
@@ -121,6 +123,18 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 - [ ] Obtain separate approval for the public revision, data scope, private connection, app catalog, key reference, Buddy setup and watch, one cloud task with at most one correction, and one local OpenCode run with an explicit provider and spending limit. Verify the subscriber identity before submitting work. Confirm the actual [checkout directory](../findings.md#mcp-events-discovery). Stop if any boundary is unavailable.
 - [ ] Give the local Worker approved public excerpts from the [operator guide](../operator.md) and the cloud Worker a disposable read-only checkout of that revision to trace [assignment delivery](../../src/desktop-delivery.ts) and [reminders](../../src/dispatcher.ts). Use text assignments without workspaces. The [Desktop-only research flag](../../SPEC.md#desktop-delivery-and-discovery) cannot apply to these Workers. Require file and test references. Let Buddy decide whether a correction is needed.
 - [ ] Independently compare the returned claims with the pinned source and reproduce the delivery behavior using recording senders. Count relays, approvals, turns, wake latency, idle reads and setup separately against 15B.6. A scripted provider only proves rehearsal. Stop the watch, revoke access, restore any temporary catalog, verify cloud-off operation and record the release recommendation.
+
+### 16.7 · Retire the standalone dispatcher
+
+Start after 16.6 succeeds and its findings are reviewed. The goal is to let operators run either team without starting or supervising a dispatcher. The [15B.6 baseline](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline) counted 2,700 idle SQL reads in 15 simulated minutes for two Desktop Workers and a reviewer. Removing the reviewer check alone left 1,800 Worker checks.
+
+- [ ] **Run the mixed team without a dispatcher.** Repeat the 16.6 workflow with both polling loops stopped. Verify Buddy receives MCP Events, the cloud task returns through its native callback and the local ACP Worker reports to the board. Interrupt a review and verify that the existing [recovery logic](#164-offline-recovery) wakes only Buddy.
+- [ ] **Deliver locally with cloud off.** Test an existing Coordinator process calling [`codex queue`](../../src/dispatcher.ts) after commit, outside the transaction. Cover workspace assignments, workspace-free research, approved blocker replies and local reviewer reminders. Preserve the [operator’s explicit limits](../operator.md#managed-desktop-delivery) on recipients, attempts and duration. Separately test Desktop Workers with Buddy reviewing. Only Buddy should receive review events. No [local MCP subscription](stage-15-local-mcp-events.md#151-host-subscription-test) is required for the queue.
+- [ ] **Prove recovery across processes.** Kill an independent writer after commit but before signaling, with no further writes. Set a recovery deadline before the test and require delivery or a visible hold by then. Test restart, reconnect, duplicate signals, a crash after queueing and a review interrupted before a decision. Reconcile from SQLite at startup, on signals and at known deadlines. Preserve leases, receipts, acknowledgments and bounded retries. Retry an uncertain Worker send only after confirming absence and authorization.
+- [ ] **Measure the packaged replacement.** Replay the same idle window across all delivery processes. Require zero periodic delivery reads, zero duplicate assignments or decisions and no new watcher service. Compare setup steps and delivery latency. Verify both routes on disposable boards, with separate approval for live trials. Rehearse stopping old jobs and rolling back without overlapping senders.
+- [ ] **Remove the old paths.** Delete the [`dispatch` loop](../../src/cli.ts), [`dispatch-team` loop](../../src/desktop-delivery.ts) and [launchd controller](../../scripts/reminders.mjs). Move the shared board path lookup so [board checks](../../scripts/board.mjs) still work. Keep `desktop-receipts` and `retry-desktop`. Update package scripts, CLI help, operator instructions, skills and tests. Run `pnpm check` and repeat packaged verification after removal.
+
+If a supported workflow still depends on polling, keep its working path, record the failing case and leave 16.7 open. Moving the same loop into MCP would leave the cost in place.
 
 ## Evidence
 

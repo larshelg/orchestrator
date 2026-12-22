@@ -4,7 +4,7 @@ The user gives one objective to a **Coordinator**. For a small job the Coordinat
 
 **Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). An optional [dispatcher](#returning-a-result-to-an-idle-reviewer) can run under macOS supervision. Configurable concurrency limits remain a design option.
 
-**Target architecture · 22 December 2026.** The user chose [a hosted dot as Coordinator](#coordinator-delivery) with MCP Events for future development. Keep the Desktop dispatcher as a supported local option. The installed release continues to use Desktop.
+**Target architecture · 22 December 2026.** The user chose [a hosted dot as Coordinator](#coordinator-delivery) with MCP Events. [Stage 16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) aims to preserve local Desktop delivery while removing the standalone dispatcher. The installed release still uses the dispatcher.
 
 [Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
@@ -676,6 +676,8 @@ Each new disposable request board stores a random wake ID per request. A trigger
 | Local Desktop reviewer | The dispatcher queues inbox reminders. The [team dispatcher](../src/desktop-delivery.ts) also delivers authorized Desktop assignments and blocker replies. | Installed and supported with cloud access off. |
 
 **One reminder sender per reviewer.** Keep Worker delivery independent of reviewer selection. The current team dispatcher also polls the reviewer's inbox, so it cannot run unchanged alongside an event sender for that reviewer. A webhook receipt leaves the decision outstanding. The [recovery fixture](../scripts/dot-recovery.mjs) reuses the dispatcher's SQLite leases and retries.
+
+**Proposed for [16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher).** On a committed change, an existing Coordinator process would check the board and deliver authorized work through MCP Events for Buddy or `codex queue` for Desktop. SQLite keeps the delivery records. The hardest case is a separate writer that exits after committing and before signaling. The replacement must detect that case even if the board stays quiet, without scanning it every two seconds.
 
 The [15B.6 comparison](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) stopped Desktop dispatch before starting the hosted watch. One subscription served two approved jobs. Each had a fresh board, event reference, cloud task and expiring reviewer grant. The Mac scheduled one recovery wake when a review stopped. Returning to local operation was tested separately with cloud off. Automatic transfer of an active review between hosts remains unverified.
 

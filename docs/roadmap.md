@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Direction** · Design future coordination around [a hosted dot with MCP Events](architectur.md#coordinator-delivery). Keep the existing Desktop dispatcher supported for local teams. The hosted path can progress independently of the local subscription restriction in 15.1.
+**Direction** · Design future coordination around [a hosted dot with MCP Events](architectur.md#coordinator-delivery). After the 16.6 project succeeds, [16.7 aims to retire the standalone dispatcher](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher). Local teams must still receive assignments, blocker replies and review reminders with cloud off.
 
 **Installed** · [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) runs build `12f8e8f77329`, schema 16. A fresh Desktop chat verified the pin and Mission Control discovery before registration. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
 
@@ -10,9 +10,9 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| In progress · 16.4 complete | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [Recovery passed offline](plans/stage-16-event-driven-coordinator.md#164-offline-recovery) across listener loss, missed callbacks and grant expiry. Independent review passed. [16.5 packaging rehearsal](plans/stage-16-event-driven-coordinator.md#165--rehearse-the-packaged-candidate) awaits authorization. |
+| In progress · 16.4 complete | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [Recovery passed offline](plans/stage-16-event-driven-coordinator.md#164-offline-recovery) across listener loss, missed callbacks and grant expiry. Independent review passed. The current phase is the [16.5 packaging rehearsal](plans/stage-16-event-driven-coordinator.md#165--rehearse-the-packaged-candidate). |
 | Proposed · after 16 | [17 · Overnight cloud operation](plans/stage-17-overnight-cloud-operation.md) | Hand off one approved job in the evening and inspect a verified result or blocker in the morning. [Test Buddy with two cloud tasks and the Mac off](plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) before deciding on hosting. |
-| Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | Desktop rejected third-party stdio subscriptions. [Keep the dispatcher](plans/stage-15-local-mcp-events.md#151-host-subscription-test) and revisit when host support changes. |
+| Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | [Desktop rejected third-party stdio subscriptions](plans/stage-15-local-mcp-events.md#151-host-subscription-test). Revisit when host support changes. Stage 16.7 can test direct Desktop queue delivery independently. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

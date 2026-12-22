@@ -2,9 +2,9 @@
 
 **Research · [Local trial blocked at 15.1](../plans/stage-15-local-mcp-events.md) · [Hosted comparison complete in 15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison)** · 22 December 2026 · [Research index](README.md)
 
-**Can an idle reviewer resume its existing conversation when a Worker reports, with fewer moving parts than our current dispatcher?** A hosted dot handled two jobs without a separate reviewer dispatcher. The Mac listener still handled retries. Keep the dispatcher for Desktop delivery. The [bundled Desktop app-server](../plans/stage-15-local-mcp-events.md#151-host-subscription-test) rejected a local subscription before delivery.
+**Can an idle reviewer resume its existing conversation when a Worker reports, with fewer moving parts than our current dispatcher?** A hosted dot handled two jobs without a separate reviewer dispatcher. The Mac listener still handled retries. The installed release uses the dispatcher for Desktop delivery. The [bundled Desktop app-server](../plans/stage-15-local-mcp-events.md#151-host-subscription-test) rejected a local subscription before delivery.
 
-**User decision · 22 December 2026.** Follow the [hosted dot architecture](../architectur.md#coordinator-delivery) for new coordination work. Retain the Desktop dispatcher for local teams. The local subscription experiment remains blocked independently.
+**User decision · 22 December 2026.** Follow the [hosted dot architecture](../architectur.md#coordinator-delivery) for new coordination work. [Stage 16.7](../plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) targets removal of the standalone dispatcher using the existing Desktop queue for local teams. The local subscription experiment remains blocked independently.
 
 ## Current behavior
 

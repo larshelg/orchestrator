@@ -874,6 +874,7 @@ export class AcpRuns {
                 r.title,
                 r.criteria,
                 ...(t.body ? [`For this attempt: ${t.body}`] : []),
+                `Coordinator tools are bound to attempt ${r.attempt}. Omit the optional attemptId argument.`,
                 adapter(r.harness).instructions(scope(r)?.paths),
               ].join("\n"),
       };

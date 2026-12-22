@@ -123,6 +123,11 @@ test("a reviewed Flash retry inherits effort, with separate guidance and receipt
     runs.ready(job, `ses_${level}`, job.model, level);
     const turn = runs.next(job);
     assert.match(turn.text, /Find even values\nCount once/);
+    assert(
+      turn.text.includes(
+        `bound to attempt ${run.attemptId}. Omit the optional attemptId`,
+      ),
+    );
     assert(turn.text.includes(input.instructions));
     assert(!turn.text.includes("private review"));
     assert.equal(

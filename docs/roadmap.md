@@ -10,7 +10,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| In progress · 16.5 complete | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | The [packaged reviewer](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) passed independent offline review with separate catalogs and cloud-off Desktop delivery. [16.6 · First real project](plans/stage-16-event-driven-coordinator.md#166--run-the-first-real-project) awaits approval. |
+| Blocked · 16.6 | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [Buddy accepted one cloud report](plans/stage-16-event-driven-coordinator.md#166-live-project). The local report and owner receipt are missing. [OpenCode 2.6.7 passed offline](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification). Hold the uncertain send. Keep the dispatcher and installed release. |
 | Proposed · after 16 | [17 · Overnight cloud operation](plans/stage-17-overnight-cloud-operation.md) | Hand off one approved job in the evening and inspect a verified result or blocker in the morning. [Test Buddy with two cloud tasks and the Mac off](plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) before deciding on hosting. |
 | Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | [Desktop rejected third-party stdio subscriptions](plans/stage-15-local-mcp-events.md#151-host-subscription-test). Revisit when host support changes. Stage 16.7 can test direct Desktop queue delivery independently. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |

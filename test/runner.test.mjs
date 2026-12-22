@@ -69,25 +69,34 @@ test("release verification covers the runner and still accepts the legacy five-f
   assert(!existsSync(join(releaseDir(old, project), "acp.mjs")));
 });
 
-test("the capability probe distinguishes a missing executable, incompatible CLI and help on stderr", (t) => {
+test("OpenCode requires the qualified v2 CLI and ACP command, with no user catalog", (t) => {
   const file = join(folder(t), "fake");
-  assert.equal(probeOpenCode(file).state, "missing");
-  const fake = (help, version = "1.18.18") =>
+  const probe = () => probeOpenCode(file, []);
+  assert.equal(probe().state, "missing");
+  const fake = (help, version = "opencode v2.6.7") =>
     writeFileSync(
       file,
       `#!/bin/sh
-if [ "$1" = "--version" ]; then echo ${version}; else echo "${help}" >&2; fi
+if [ "$*" = "--version" ]; then echo "${version}"
+elif [ "$*" = "acp --help" ]; then echo "${help}" >&2
+else exit 1; fi
 `,
       { mode: 0o700 },
     );
-  fake("--pure --cwd", "99.0.0");
-  assert.deepEqual(probeOpenCode(file), { state: "incompatible" });
-  fake("--cwd");
-  assert.equal(probeOpenCode(file).state, "incompatible");
+  const help = "  opencode acp [flags]";
+  for (const version of [
+    "1.18.18",
+    "opencode v2.6.8",
+    "opencode v2.6.7-dev",
+    "opencode v3.0.0",
+  ]) {
+    fake(help, version);
+    assert.deepEqual(probe(), { state: "incompatible" });
+  }
   fake("--pure --cwd");
-  const result = probeOpenCode(file);
-  assert(["available", "missing_catalog"].includes(result.state));
-  assert.equal(result.version, "1.18.18");
+  assert.equal(probe().state, "incompatible");
+  fake(help);
+  assert.deepEqual(probe(), { state: "available", version: "2.6.7" });
 });
 
 function fixture(t) {

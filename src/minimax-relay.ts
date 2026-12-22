@@ -6,16 +6,8 @@ import { checkSubscription } from "./minimax-credentials.js";
 import { models, type Charge } from "./acp-provider.js";
 import { workerTools } from "./acp-adapter.js";
 import type { Job } from "./acp-runs.js";
-export function permissions(job: Job) {
-  return {
-    "*": "deny",
-    ...Object.fromEntries(
-      workerTools(!!job.workspace).map((name) => [
-        `coordinator_${name}`,
-        "allow",
-      ]),
-    ),
-  };
+export function miniMaxTools(job: Job) {
+  return workerTools(!!job.workspace).map((name) => `coordinator_${name}`);
 }
 const endpoint = "https://api.minimax.io/anthropic/v1/messages";
 export type Provider = {
@@ -47,9 +39,7 @@ export async function sendRequest(
       tools: z
         .array(
           z.looseObject({
-            name: z.enum(
-              Object.keys(permissions(job)).filter((k) => k !== "*"),
-            ),
+            name: z.enum(miniMaxTools(job)),
           }),
         )
         .min(1),
@@ -93,19 +83,43 @@ export async function sendRequest(
   return { response, complete };
 }
 
-// Observe only a bounded SSE event-name line. HTTP EOF, message_stop and a
-// successful tool invocation are independent. This never drives dispatch.
+const stopData = z.object({ type: z.literal("message_stop") });
+// OpenCode can retry after HTTP EOF even if the stop header arrived. Require
+// the complete Anthropic event. Inspect only its bounded data line.
 export function streamObserver() {
   let partial = "",
+    stop = false,
+    confirmed = false,
     seen = false;
   return {
     feed(bytes: Uint8Array) {
       if (seen) return;
       const lines = (partial + Buffer.from(bytes).toString("latin1")).split(
-        /[\r\n]/,
+        /\r?\n/,
       );
-      partial = (lines.pop() ?? "").slice(0, 64);
-      seen = lines.some((line) => /^event: ?message_stop$/.test(line));
+      const tail = lines.pop() ?? "";
+      for (const line of lines) {
+        if (!line) {
+          if (stop && confirmed) {
+            seen = true;
+            return;
+          }
+          stop = false;
+          confirmed = false;
+        } else if (line.startsWith("event:")) {
+          stop = /^event: ?message_stop$/.test(line);
+          confirmed = false;
+        } else if (stop && line.startsWith("data:")) {
+          try {
+            confirmed =
+              line.length <= 1024 &&
+              stopData.safeParse(JSON.parse(line.slice(5))).success;
+          } catch {
+            confirmed = false;
+          }
+        }
+      }
+      partial = tail.slice(0, stop ? 1025 : 64);
     },
     seen: () => seen,
   };
@@ -117,16 +131,19 @@ export async function relay(job: Job, provider: Provider) {
   const token = randomBytes(32).toString("hex");
   const abort = new AbortController();
   const service = createServer(async (req, res) => {
+    if (
+      abort.signal.aborted ||
+      req.method !== "POST" ||
+      req.url !== "/v1/messages" ||
+      (req.headers["x-api-key"] !== token &&
+        req.headers.authorization !== `Bearer ${token}`)
+    ) {
+      res.writeHead(400).end("{}");
+      return;
+    }
     try {
       const turn = provider.canSend();
-      if (
-        !turn ||
-        req.method !== "POST" ||
-        req.url !== "/v1/messages" ||
-        (req.headers["x-api-key"] !== token &&
-          req.headers.authorization !== `Bearer ${token}`)
-      )
-        throw Error();
+      if (!turn) throw Error();
       let body = "";
       req.setEncoding("utf8");
       for await (const b of req) {
@@ -149,11 +166,12 @@ export async function relay(job: Job, provider: Provider) {
         res.write(chunk);
       }
       complete(stream.seen());
+      // OpenCode 2 can retry after a clean HTTP EOF inside a tool argument.
+      // Keep the original exchange visible and refuse another reservation.
+      if (!stream.seen()) abort.abort();
       res.end();
     } catch {
-      // A failed or uncertain subscription exchange must not cause an
-      // automatic second dispatch within the same job.
-      if (provider.subscription) abort.abort();
+      abort.abort();
       if (!res.headersSent) res.writeHead(400);
       res.end("{}");
     }
@@ -165,6 +183,7 @@ export async function relay(job: Job, provider: Provider) {
   return {
     url: `http://127.0.0.1:${addr.port}/v1`,
     token,
+    signal: abort.signal,
     close() {
       abort.abort();
       service.close();

@@ -14,6 +14,8 @@ import { openAcp } from "../dist/acp-worker.js";
 import { runOne } from "../dist/acp-driver.js";
 import { openCode } from "../dist/opencode.js";
 
+const effort = process.argv[2] ?? "medium";
+assert(["low", "medium", "high", "xhigh", "max"].includes(effort));
 const reviewer = randomUUID();
 const path = join(
   mkdtempSync(join(tmpdir(), "coordinator-replay-")),
@@ -37,7 +39,7 @@ const respond = async (_url, options) => {
   const n = ++calls;
   console.log("Scripted model request", n, data.model);
   assert.equal(data.model, "MiniMax-M3.1-Flash");
-  assert.equal(data.output_config.effort, "medium");
+  assert.equal(data.output_config.effort, effort);
   assert.deepEqual(data.tools.map((t) => t.name).sort(), [
     "coordinator_complete_task",
     "coordinator_fail_task",
@@ -98,7 +100,7 @@ async function launch(taskId) {
     requestId: randomUUID(),
     taskId,
     model: models[1],
-    effort: "medium",
+    effort,
   };
   const { runId } = await call("launch_worker", input);
   running = runOne(
@@ -119,7 +121,7 @@ try {
     reviewer,
     fixtureApproval(tasks, {
       model: models[1],
-      efforts: ["medium"],
+      efforts: [effort],
       followUps: true,
       requests: 5,
     }),
@@ -132,7 +134,7 @@ try {
   assert.equal(first.runId, runId);
   assert.equal(first.state, "busy");
   assert.equal(first.turns.length, 1);
-  assert.equal(first.observedEffort, "medium");
+  assert.equal(first.observedEffort, effort);
   hold.resolve();
   const status = () => call("get_worker_status", { runId });
   await until(async () => (await status()).state === "idle");
@@ -227,7 +229,9 @@ try {
   );
   await call("cancel_task", { taskId: interrupted.input.taskId });
   console.log(
-    "Passed. One accepted report, a stopped run, an interrupted runner and no real provider calls.",
+    "Passed.",
+    effort,
+    "One accepted report, a stopped run, an interrupted runner and no real provider calls.",
   );
 } finally {
   controller.abort();

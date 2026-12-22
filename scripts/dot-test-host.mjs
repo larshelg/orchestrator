@@ -2,10 +2,10 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { rpc } from "./dot-rpc.mjs";
 import { z } from "zod";
 import { reviewListener } from "../dist/dot-events.js";
 import { reviewRoute } from "./dot-recovery.mjs";
+import { rpc } from "./dot-rpc.mjs";
 
 export { rpc };
 
@@ -18,7 +18,10 @@ const post = z.union([
   z.strictObject({
     eventId: z.string().min(1),
     name: z.literal(name),
-    data: z.strictObject({ reference: z.uuid(), reason: z.literal("review") }),
+    data: z.strictObject({
+      reference: z.uuid(),
+      reason: z.enum(["start", "review"]),
+    }),
     timestamp: z.iso.datetime(),
     cursor: z.null(),
   }),

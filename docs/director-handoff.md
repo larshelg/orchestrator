@@ -4,23 +4,23 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16.5](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) · Complete after independent offline review**
+**22 December 2026 · [Stage 16.6](plans/stage-16-event-driven-coordinator.md#166-live-project) · OpenCode v2 qualified offline, live project blocked**
 
-**Goal.** Package the foreground reviewer separately from the existing Desktop and cloud Worker catalogs. Preserve local delivery with cloud off. Both [16.5 checks](plans/stage-16-event-driven-coordinator.md#165--rehearse-the-packaged-candidate) passed.
+**Goal.** Buddy should compare Desktop delivery using two accepted Worker reports. [16.5](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) passed. Buddy accepted one cloud report in the second trial. No local report, combined answer or owner receipt exists. The [Director's independent comparison](plans/stage-16-event-driven-coordinator.md#166-independent-delivery-review) explains the retry risk and missing hosted blocker route. Keep the dispatcher and defer 16.7.
 
-**Baseline.** Resume on local `main` after integrating `1829ec3` from `codex/stage-16-5` with the [16.7 plan](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) in `22c38b2`. Candidate `a072440d5699`, source digest prefix `38472dc0cb9f`, schema 16. The project still selects Stage 14 build `12f8e8f77329`. These changes are local.
+**Baseline.** The Stage 16.6 upgrade on local `main` builds on `d657424`. It includes the [fixture](../scripts/dot-project.mjs), its [tests](../test/dot-project.test.mjs) and the [v2 adapter](../src/opencode.ts) with [relay protection](../src/minimax-relay.ts). Candidate `b100d7d7179c`, source prefix `d46cb0936bdf`, schema 16. The installed project still selects Stage 14 `12f8e8f77329`.
 
-**Evidence.** The [independent review](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) reproduced all ten release files and passed 376 tests plus three additional checks covering failed pairing, disconnected reviewer delivery and revocation. The [runbook](../README.md#rehearse-the-foreground-reviewer-offline) uses a temporary installation, a simulated subscriber, loopback callbacks and a recording Desktop queue.
+**Evidence.** [OpenCode 2.6.7](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) passed all five Flash levels, M3 worktrees, two interruption cases and both packaged credential modes with scripted traffic. The 15-second delayed reply peaked at 568,800 KiB across three processes. No observed child survived. Both incomplete-stream cases stopped before another request. The mixed rehearsal used a real local harness with simulated Buddy, cloud and provider responses. `pnpm check` passed 380 tests. `pnpm run verify` confirmed the old pin in memory. The account-local v2 path, legacy credential source and unchanged Homebrew 1.18.18 are documented in the [runbook](local-workers.md#local-opencode-workers).
 
-**Limits.** The [foreground host](architectur.md#foreground-reviewer-rehearsal) accepts one disposable request board. It requires a verified subject and test mode for [loopback callbacks](findings.md#mcp-events-replay). A live subscriber identity still needs verification. Keep older dispatchers off trial boards. Inspect abandoned reservations and uncertain sends before recovery. Desktop dispatch stays in service until its replacement passes 16.7.
+**In flight.** The watch, local processes and dedicated tunnel stopped. ChatGPT rediscovered the original marker. All three temporary requests were revoked and their disposable boards removed after inspection. The first run created one read-only cloud task and both repeats reused it. Four MiniMax exchanges returned responses. The last reservation, send 1 on local attempt 3 at 20:02:07.461 UTC, has no confirmed response or billing outcome. Treat it as possibly consumed. Do not retry it. No trial work is running.
 
-**In flight and authority.** No active trial, live subscription or outstanding cleanup. The user authorized local commit and integration through 16.5. No push, installation, deployment, chat, watch, provider call or tunnel access is authorized by this handoff.
+**Authority.** The trial permissions are spent. No further chat, watch, provider, key reference, app refresh, live board, shared installation, release change, commit or push is authorized by this entry.
 
-**Next action.** [16.6 · Run the first real project](plans/stage-16-event-driven-coordinator.md#166--run-the-first-real-project) is the first open phase. Establish how the host will verify the subscriber. Confirm an available public revision and the trial scope with the user before starting live work. The dispatcher retirement plan follows a successful 16.6 review.
+**Next action.** Review the [v2 qualification](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) before proposing a fresh bounded project. Monitor the entire OpenCode process tree, including the private server. Use a new board and new approval for any future work. Keep the old reservation on hold. Require a local report, Buddy's comparison and the owner's receipt before closing 16.6.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the current handoff and Stage 16 plan on local main. Confirm the integrated 16.5 baseline and identify the smallest safe route to an authenticated 16.6 trial. Brief me on any missing prerequisites and approvals before live work.
+> Act as Director using $coordinator-director. Read the current handoff and Stage 16.6 on local main, including the v2 upgrade. Confirm the held send and summarize what remains for a bounded live trial. Preserve the installed release, shared executable and dispatcher. Do not resume live work.
 
 ## Previous handoff at Stage 15B
 

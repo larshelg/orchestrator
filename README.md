@@ -87,6 +87,15 @@ The [schema 16 release](docs/reports/stage-10-5-reminders.md#project-rollout) su
 
 ### Local Worker runbook
 
+For optional OpenCode Workers on Apple Silicon, this checkout uses [OpenCode 2.6.7](https://github.com/anomalyco/opencode/releases/tag/v2.6.7). Install the [official CLI](https://opencode.ai/docs/) under the runner's account and check it by its full path.
+
+```sh
+npm install --global --prefix "$HOME/.local/opencode-v2" @opencode/cli@2.6.7
+"$HOME/.local/opencode-v2/bin/opencode" --version
+```
+
+Expect `opencode v2.6.7`. Leave PATH and Homebrew unchanged. Older pinned releases still use their original CLI. See [Worker prerequisites](docs/local-workers.md#local-opencode-workers) and [scripted verification](docs/local-workers.md#replay-without-a-provider-account) before enabling a runner.
+
 #### [Local ACP adapters](docs/local-workers.md#local-acp-adapters)
 #### [Local Gemini pilot](docs/local-workers.md#local-gemini-pilot)
 #### [Operator controls for a disposable candidate](docs/local-workers.md#operator-controls-for-a-disposable-candidate)

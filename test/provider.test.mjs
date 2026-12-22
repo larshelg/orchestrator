@@ -8,6 +8,7 @@ import { rmSync } from "node:fs";
 import { AcpRuns, initAcp, models } from "../dist/acp-runs.js";
 import { Store } from "../dist/store.js";
 import { sendRequest } from "../dist/opencode.js";
+import { relay, streamObserver } from "../dist/minimax-relay.js";
 import { z } from "zod";
 
 function setup(t) {
@@ -448,8 +449,52 @@ test("MiniMax subscription quota precedes each reservation, delivery is rechecke
   assert.equal(runs.providerStatus(owner).remaining.requests, 1);
 });
 
+test("a truncated or failed MiniMax exchange blocks OpenCode retries without losing the reservation", async (t) => {
+  for (const truncated of [true, false]) {
+    const { runs, owner, policy, start } = setup(t);
+    runs.approve(owner, policy);
+    const { job, turn } = start();
+    let sends = 0;
+    const link = await relay(job, {
+      key: "synthetic-provider-key",
+      canSend: () => turn.request,
+      reserve: (...args) => runs.reserve(job, ...args),
+      transport: async () => {
+        sends++;
+        if (!truncated) throw Error("Disconnected");
+        return new Response("event: message_start\n\ndata: partial\n\n");
+      },
+    });
+    t.after(link.close);
+    async function request(token) {
+      const res = await fetch(`${link.url}/messages`, {
+        method: "POST",
+        headers: { "x-api-key": token },
+        body: JSON.stringify({
+          model: "MiniMax-M3.1-Flash",
+          stream: true,
+          max_tokens: 100,
+          output_config: { effort: "medium" },
+          tools: [{ name: "coordinator_complete_task" }],
+        }),
+      });
+      await res.text();
+      return res.status;
+    }
+    assert.equal(await request("invalid"), 400);
+    assert.equal(sends, 0);
+    assert.equal(await request(link.token), truncated ? 200 : 400);
+    assert.equal(await request(link.token), 400);
+    assert.equal(sends, 1);
+    const s = runs.status(owner, job.runId);
+    assert.equal(s.lastExchange.streamStop, truncated ? 0 : null);
+    assert.equal(s.provider.unconfirmed, truncated ? 0 : 1);
+    assert.equal(s.provider.remaining.requests, 1);
+    assert.equal(s.receipt, null);
+  }
+});
+
 test("provider diagnostics store only the SSE marker, never payload or unrecognized activity", async (t) => {
-  const { streamObserver } = await import("../dist/minimax-relay.js");
   const stream = streamObserver();
   stream.feed(
     Buffer.from(
@@ -461,7 +506,22 @@ test("provider diagnostics store only the SSE marker, never payload or unrecogni
   assert.equal(stream.seen(), false);
   for (const byte of Buffer.from("event: message_stop\r\n"))
     stream.feed(Uint8Array.of(byte));
+  assert.equal(stream.seen(), false);
+  for (const byte of Buffer.from('data: {"type":"message_stop"}\r\n'))
+    stream.feed(Uint8Array.of(byte));
+  assert.equal(stream.seen(), false);
+  stream.feed(Buffer.from("\r\n"));
   assert(stream.seen());
+  for (const line of [
+    "",
+    "{",
+    '{"type":"error"}',
+    `${" ".repeat(1200)}{"type":"message_stop"}`,
+  ]) {
+    const partial = streamObserver();
+    partial.feed(Buffer.from(`event: message_stop\ndata: ${line}\n\n`));
+    assert.equal(partial.seen(), false);
+  }
   const { runs, owner, policy, start, send } = setup(t);
   runs.approve(owner, policy);
   const run = start();

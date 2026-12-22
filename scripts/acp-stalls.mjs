@@ -25,7 +25,7 @@ const model = models[1],
 assert.equal(openCodeAdapter.probe().state, "available");
 for (const mode of live
   ? ["subscription"]
-  : ["fragmented", "truncated", "delayed"]) {
+  : ["fragmented", "truncated", "stop-header", "delayed"]) {
   const path = initAcp(),
     dir = dirname(path),
     root = join(dir, "source"),
@@ -91,6 +91,13 @@ for (const mode of live
     let count = 0;
     const transport = async () => {
       const n = ++count;
+      // A text response has no tool to justify a second request.
+      if (mode === "stop-header") {
+        const text = await response(n, "MiniMax-M3.1-Flash", null).text();
+        return new Response(
+          `${text.split("event: message_stop")[0]}event: message_stop\n`,
+        );
+      }
       const data = response(
         n,
         "MiniMax-M3.1-Flash",
@@ -178,11 +185,21 @@ for (const mode of live
       "SELECT 1 FROM submissions WHERE attempt_id=? AND final=1",
       attemptId,
     );
+    const cut = mode === "truncated" || mode === "stop-header";
     if (!live) {
-      assert(s.lastToolAt);
-      assert.equal(s.lastExchange.streamStop, mode === "truncated" ? 0 : 1);
+      if (mode === "stop-header") assert.equal(s.lastToolAt, null);
+      else assert(s.lastToolAt);
+      assert.equal(s.lastExchange.streamStop, cut ? 0 : 1);
     }
-    if (mode === "truncated") {
+    if (cut) {
+      const expected = mode === "truncated" ? 2 : 1;
+      assert.equal(
+        count,
+        expected,
+        "no automatic retry after a truncated exchange",
+      );
+      assert.equal(s.provider.remaining.requests, 3 - expected);
+      assert.equal(s.provider.unconfirmed, 0);
       assert.equal(s.receipt, null);
       assert(!sealed);
       const seen = db.inspectAttempt(reviewer, attemptId);

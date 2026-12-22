@@ -178,6 +178,10 @@ Reserve one request, the encoded input bytes and maximum output tokens in SQLite
 
 Include the foreground runner and scoped Worker MCP server in one verified release artifact. Preserve verification of older releases. Reject missing or modified artifacts before activation. Report missing prerequisites and incompatible OpenCode command options before taking a job.
 
+For the [Stage 16.6 OpenCode upgrade](docs/plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification), use the account-local OpenCode 2.6.7 binary with loopback-only outbound IP access and a fresh profile. Check the CLI before pickup and the ACP agent identity and version before session creation. Use no fallback executable or user model cache. Require the approved model and effort on ACP and on each outgoing request. Allow only the four reporting tools plus the two file tools on managed assignments.
+
+An incomplete MiniMax stream must stop further sends on that run. Count a stop only after receiving the `message_stop` event name, matching JSON data and event boundary. Keep HTTP completion, provider reservations, committed reports and review decisions independent. Preserve receipts and hold uncertain sends for inspection.
+
 Only foreground start and development run may load a saved MiniMax key. Default to the environment and require explicit operator selection for OpenCode. Fail before claiming work if the selected source is invalid. Keep secrets out of errors, board records and Worker processes. Credential selection grants no provider authority.
 
 Schema 10 binds installed launches to a project and build. One managed runner at a time owns a reviewer queue on a board. Status and stop target that scope. Keep development jobs separate, including queued work migrated from schema 9. Stop the active run on explicit shutdown or loss of the selected build. Keep queued assignments and committed reports inspectable. Expiry must fence stale updates and leave an uncertain delivery for supervised recovery.
@@ -219,6 +223,12 @@ For subscription-only trials the operator must verify automatic Credit usage is 
 The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a hosted dot manage a bounded objective while the Mac stores the board and enforces permissions. An authorized local requester can submit once and retrieve the reviewed result without board membership. Keep final acceptance with the owner. An event confers no authority and never acknowledges a report.
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
+
+### Stage 16.6 · Read-only project trial
+
+On one disposable board, verify the operator-confirmed Buddy session and a separate short-lived watch credential before submitting the brief. Require the paired session, private proof and objective reference for review. Private pairing establishes only the approved trial identity. Retain separate reviewer and Worker permissions even when the temporary probe lists both sets of tools. Keep the installed listener's test boundary intact.
+
+Allow one cloud task at the approved revision and one subscription-only local text assignment. Check the native task, registration challenge and revision before launch. A correction requires a reason, fresh proof and a new attempt in that cloud task. Derive the final citations from both accepted reports and reserve acceptance for the owner. Stop on missing authority or an uncertain send. Restore the marker and verify local delivery with cloud off.
 
 ### Stage 16.5 · Installed foreground rehearsal
 

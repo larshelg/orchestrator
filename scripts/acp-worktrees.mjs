@@ -181,6 +181,7 @@ try {
       requestId: randomUUID(),
       taskId,
       model: models[0],
+      ...(i === 1 ? { effort: "none" } : {}),
       workspace: { base, paths: [path] },
     });
     const sum = numbers.reduce((a, b) => a + b, 0);
@@ -246,6 +247,7 @@ try {
         path === "alpha.mjs" ? "report_grace_elapsed" : "end_turn",
       );
     assert.equal(status.observedModel, models[0]);
+    assert.equal(status.observedEffort, "none");
     sessions.add(status.sessionId);
     const workspace = await call("inspect_workspace", {
       attemptId,

@@ -8,7 +8,7 @@ import { randomUUID } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
-  copyFileSync,
+  symlinkSync,
   mkdtempSync,
   realpathSync,
   rmSync,
@@ -16,7 +16,7 @@ import {
   readFileSync,
 } from "node:fs";
 import { join } from "node:path";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   activate,
@@ -26,6 +26,7 @@ import {
   checkRelease,
 } from "./installation.mjs";
 import { connect, response, fixtureApproval } from "./acp-fixture.mjs";
+import { diagnostic } from "../dist/failures.js";
 import { z } from "zod";
 
 const project = realpathSync(mkdtempSync(join(tmpdir(), "coord-installed-")));
@@ -86,14 +87,10 @@ try {
     "reviewer tools and both offline views.",
   );
   const home = join(project, "home");
-  const cache = join(home, ".cache/opencode");
+  const bin = ".local/opencode-v2/bin";
   const data = join(home, ".local/share/opencode");
-  mkdirSync(cache, { recursive: true });
+  mkdirSync(join(home, bin), { recursive: true });
   mkdirSync(data, { recursive: true });
-  copyFileSync(
-    join(process.env.HOME, ".cache/opencode/models.json"),
-    join(cache, "models.json"),
-  );
   const env = {
     HOME: home,
     COORDINATOR_MINIMAX_CREDENTIAL_SOURCE: subscription
@@ -126,24 +123,35 @@ try {
         ),
       );
   assert.equal(control("enable").enabled, true);
+  // An empty account must not fall back to a shared install on PATH.
+  assert.equal(control("status").opencode.state, "missing");
+  symlinkSync(join(homedir(), bin, "opencode"), join(home, bin, "opencode"));
   const status = control("status");
   assert.equal(status.state, "stopped");
-  assert.equal(status.opencode.state, "available");
+  assert.deepEqual(status.opencode, { state: "available", version: "2.6.7" });
   console.log("Isolated release", build, "OpenCode", status.opencode.version);
   const preload = join(project, "scripted.mjs");
   writeFileSync(
     preload,
     `
- import {existsSync,appendFileSync} from 'node:fs';
+ import {existsSync,appendFileSync,readFileSync} from 'node:fs';
+ import {join} from 'node:path';
+ import assert from 'node:assert/strict';
  import {setTimeout as delay} from "node:timers/promises";
  import processes from "node:child_process";
  import {syncBuiltinESMExports} from "node:module";
  const secret=${JSON.stringify(syntheticKey)};
  const spawn=processes.spawn;
  processes.spawn=(executable,args,options)=>{
-   if (args[0]==="acp") {
+   if (args.at(-1)==="acp") {
+     assert.equal(executable,"/usr/bin/sandbox-exec");
+     assert.equal(args[0],"-p");
+     assert.match(args[1],/deny network-outbound/);
+     assert.equal(args[2],join(process.env.HOME,".local/opencode-v2/bin/opencode"));
+     assert.equal(args.length,4);
      const local=options.env.MINIMAX_API_KEY;
-     if(process.env.MINIMAX_API_KEY || !/^[0-9a-f]{64}$/.test(local) || JSON.stringify([args,options]).includes(secret))
+     const config=readFileSync(join(options.env.XDG_CONFIG_HOME,"opencode/opencode.json"),"utf8");
+     if(process.env.MINIMAX_API_KEY || !/^[0-9a-f]{64}$/.test(local) || JSON.stringify([args,options,config]).includes(secret) || config.includes(local))
        throw Error("Unexpected child credential");
      appendFileSync("checked-child","x");
    }
@@ -159,7 +167,10 @@ try {
    }
    if(url!=="https://api.minimax.io/anthropic/v1/messages")throw Error("Unexpected request");
    if(options.body.includes(secret)||options.headers.Authorization!=="Bearer "+secret)throw Error("Unexpected credential placement");
-   const {model}=JSON.parse(options.body);
+   const {model,output_config,tools}=JSON.parse(options.body);
+   assert.equal(model,"MiniMax-M3.1-Flash");
+   assert.equal(output_config.effort,"medium");
+   assert.deepEqual(tools.map(t=>t.name).sort(),["coordinator_complete_task","coordinator_fail_task","coordinator_report_blocker","coordinator_update_progress"]);
    appendFileSync("requests","x");
    while(!options.signal.aborted && !existsSync("deliver"))await delay(50);
    if(options.signal.aborted)throw Error("cancelled");
@@ -289,10 +300,9 @@ try {
     },
   );
   assert.equal(missing.status, 1);
-  assert.match(
-    missing.stderr,
-    subscription ? /subscription entry/ : /Cannot load the MiniMax API key/,
-  );
+  // The installed CLI exposes fixed diagnostics only. Credential parsing and
+  // source-specific errors are tested inside the process in minimax-credentials.
+  assert.deepEqual(JSON.parse(missing.stderr), diagnostic("OPERATION_FAILED"));
   assert(
     !missing.stderr.includes(syntheticKey) &&
       !missing.stdout.includes(syntheticKey),
@@ -322,6 +332,13 @@ try {
   assert.equal(before.sessionId, replay.sessionId);
   assert.equal(replay.turns.length, 1);
   assert.equal(count(), 1);
+  if (subscription) {
+    // The old ACP process exceeded the trial cutoff before a slow first reply.
+    await delay(15000);
+    assert.equal((await check(first)).state, "busy");
+    assert.equal(count(), 1);
+    console.log("Waited 15 seconds for the first response without a resend.");
+  }
   writeFileSync(join(project, "deliver"), "yes");
   await until(async () => (await check(first)).state === "finished");
   const done = await check(first);
@@ -358,10 +375,14 @@ try {
     console.log("Subscription startup and every send checked quota.");
   }
   if (subscription) {
+    const beforeRestart = logs.length;
     start(true);
     await until(() => child.exitCode !== null);
     assert.equal(await exited, 1);
-    assert.match(logs, /Select opencode-subscription/);
+    assert.deepEqual(
+      JSON.parse(logs.slice(beforeRestart)),
+      diagnostic("OPERATION_FAILED"),
+    );
     assert.equal(count(), after);
     assert.deepEqual(await check(second), stopped);
     console.log("Refused a subscription key in metered environment mode.");

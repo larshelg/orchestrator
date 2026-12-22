@@ -258,6 +258,7 @@ export async function projectTrial({
       challenge: input.challenge,
     });
     approvedAttempt = result.attemptId;
+    signal();
     record("approved", result.attemptId);
     return {
       ...result,
@@ -445,13 +446,15 @@ export async function projectTrial({
           if (!catalog.tools.some((t) => t.name === name)) return next();
           const sid = session(req);
           check(current() && worker && sid && sid !== buddy);
-          const response = await worker.call(sid, name, args);
-          record("cloud", name, response.isError ? "denied" : "ok");
-          if (!response.isError) {
-            if (name === "claim_task" && !launched) launch();
-            if (name === "complete_task") signal();
+          try {
+            const response = await worker.call(sid, name, args);
+            record("cloud", name, response.isError ? "denied" : "ok");
+            if (!response.isError && name === "claim_task" && !launched)
+              launch();
+            return response;
+          } finally {
+            if (current()) signal();
           }
-          return response;
         },
       );
       function tool(name, description, inputSchema, fn) {

@@ -41,6 +41,7 @@ export async function pollInbox(
   owner: string,
   send = queueReminder,
   route: "desktop" | "events" = "desktop",
+  actionable?: () => number[],
 ) {
   store.reviewer(owner);
   if (
@@ -53,15 +54,16 @@ export async function pollInbox(
     )
   )
     return { sent: false, count: 0 };
-  return dispatch(store, owner, send, route);
+  return dispatch(store, owner, send, route, actionable);
 }
 
-// A single outstanding reminder covers every item in the recipient's inbox.
+// One outstanding reminder covers every eligible item in the recipient's inbox.
 export async function dispatch(
   store: Store,
   owner: string,
   send = queueReminder,
   route: "desktop" | "events" = "desktop",
+  actionable?: () => number[],
 ) {
   const lease = randomUUID();
   const boardOwner = store.reviewer(owner).owner;
@@ -77,13 +79,15 @@ export async function dispatch(
       )
     )
       return 0;
-    const inbox =
-      "message_id IN (SELECT id FROM messages WHERE recipient=? AND acknowledged_at IS NULL)";
+    // Recheck the paired grant and exact visible message IDs under this write lock.
+    const ids = actionable ? JSON.stringify(actionable()) : null;
+    const inbox = `message_id IN (SELECT id FROM messages WHERE recipient=? AND acknowledged_at IS NULL
+        AND (? IS NULL OR id IN (SELECT value FROM json_each(?))))`;
+    const args = [owner, ids, ids, now];
     if (
       store.one(
         `SELECT 1 FROM deliveries WHERE ${inbox} AND state IN ('leased','awaiting_ack') AND next_at>?`,
-        owner,
-        now,
+        ...args,
       )
     )
       return 0;
@@ -91,8 +95,7 @@ export async function dispatch(
       `UPDATE deliveries SET state='needs_attention',lease=NULL,
       last_error=coalesce(last_error,'No acknowledgment received') WHERE ${inbox}
       AND state IN ('leased','awaiting_ack','pending') AND next_at<=? AND tries>=?`,
-      owner,
-      now,
+      ...args,
       retryMs.length,
     );
     if (expired.changes)
@@ -109,8 +112,7 @@ export async function dispatch(
       WHERE ${inbox} AND state IN ('pending','leased','awaiting_ack') AND next_at<=?`,
         lease,
         now + leaseMs,
-        owner,
-        now,
+        ...args,
       ).changes,
     );
   });

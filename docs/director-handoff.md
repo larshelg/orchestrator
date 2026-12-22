@@ -4,23 +4,25 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16.6 passed](plans/stage-16-event-driven-coordinator.md#166-verified-mixed-project) · 16.7 pending review**
+**22 December 2026 UTC · [Stage 16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) · Offline checkpoint verified**
 
-**Goal and scope.** Buddy reviewed one real project using a local OpenCode 2.6.7 Worker and an existing read-only Codex Cloud task on a disposable board. The owner accepted the comparison. Keep the installed dispatcher until [16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) proves a replacement.
+**Goal and scope.** Prove that a hosted reviewer can recover an interrupted review with both dispatcher loops off on the trial board. Keep cloud-off operation, both dispatcher commands and the launchd controller available. See [delivery design](architectur.md#coordinator-delivery).
 
-**Baseline.** Local `main` at `4146770` contains the v2 upgrade. The [trial brief](../scripts/dot-project.mjs), [missing-report test](../test/dot-project.test.mjs) and evidence were updated afterward. Build `b100d7d7179c`, checked source prefix `cf0aaed4e485`, schema 16. Public revision `3e79799` and installed Stage 14 `12f8e8f77329` remain unchanged. The [account-local CLI](local-workers.md#local-opencode-workers) leaves the shared Homebrew command and PATH alone.
+**Baseline.** The checkpoint is on `codex/stage-16-7` in `/Users/larshelg/comfyui/another/coordinator-stage-16-7` over `fdcb5b8`. Verify the branch head and working tree before continuing. The [independently verified build](plans/stage-16-event-driven-coordinator.md#167-independent-checkpoint) is `abc49abade5e`, source prefix `08b76014a036`, schema 16. This worktree has no release pin. The original checkout's last verified Stage 14 installation was `12f8e8f77329`.
 
-**Evidence.** The cloud task rechecked the revision. All six numbered outputs matched the 1,498 published lines. The local Worker finished in 7.511 s with two confirmed MiniMax responses. Buddy needed no Director relays, corrections or approval during work. Receipt 3 linked reports 1 and 2 and all 21 citations. The Director verified the source, 22 published tests and two checks with recording senders. After shutdown, `pnpm run verify`, 30 focused tests and `pnpm check` with 381 tests passed.
+**Evidence.** All 402 tests, the 42 offline cases and both independent suites matched expectations. A [resumed Worker](plans/stage-16-event-driven-coordinator.md#167-recovery-after-resumption) recovered one wake for a silent completion at 80 seconds. The host preserved older questions and receipts. The [16.6 live project](plans/stage-16-event-driven-coordinator.md#166-verified-mixed-project) involved OpenCode and Codex Cloud. No live Desktop Worker participated under Buddy.
 
-**In flight.** None. Buddy disabled the watch. The temporary grants were revoked, ChatGPT rediscovered the marker, the dedicated tunnel client stopped and the disposable boards were removed. No new cloud task was created. The [earlier unconfirmed MiniMax exchange](plans/stage-16-event-driven-coordinator.md#166-live-project) on attempt 3, send 1 at 20:02:07.461 UTC remains potentially consumed. Do not resend it.
+**Decisions and limits.** The 60-second inspection threshold is provisional. An independent writer can still commit after the last check with no signal. Never send Desktop reminders to a reviewer reserved for Events. The remaining [checklist](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) governs dispatcher retirement.
 
-**Next decision.** Review 16.7 before starting it. The hosted trial used ACP and cloud Workers. A real Desktop Worker under Buddy remains untested. The [published team loop](plans/stage-16-event-driven-coordinator.md#166-independent-delivery-review) can take a reviewer retry at two minutes. The current guard refuses it. The [hosted reader](../src/dot-requests.ts) still omits blockers. Start the review by tracing who receives a blocked Worker’s question and who may send the reply. Keep one reminder sender per reviewer.
+**In flight.** No active trial at this checkpoint. The 16.6 watch and tunnel were closed and the marker restored. The [earlier uncertain MiniMax send](plans/stage-16-event-driven-coordinator.md#166-live-project) at 20:02:07.461 UTC may have been consumed. Leave it on hold.
 
-**Authority.** Trial permissions have ended. This handoff authorizes no chat, watch, provider call, key access, installation, commit or push.
+**Authority.** The user authorized this checkpoint and one mixed trial in the supervising chat. Those live approvals are limited to that run and chat. No live board, integration, dispatcher removal, push or rollout.
+
+**Next action.** Rehearse the interrupted review on a disposable board. For the authorized trial, measure the original and retry events, the gap before a decision, each Worker's receipt, final acceptance and any manual relays. Restore the marker, stop the trial and verify local delivery. Check for a newer trial record before starting anything.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the current handoff and Stage 16.6 verified mixed project on local main. Review the 16.7 plan, including the blocked Desktop Worker case, and recommend the smallest first check. Leave the dispatcher, installed release and earlier uncertain send alone. Do not start a trial or implementation.
+> Act as Director using $coordinator-director. Read this handoff and the Stage 16 plan in the 16.7 worktree. Verify the checkout, any newer evidence and outstanding live effects. Brief the user on remaining gates. Do not repeat a live trial or change the release from this handoff alone.
 
 ## Previous handoff at Stage 15B
 

@@ -224,6 +224,12 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.7 · First delivery changes
+
+Use the existing single reviewer timer for the earliest attempt, lease, retry or permission deadline. Check each assigned, running or blocked child independently of the current reviewer step. Show overdue attempts without repeatedly scanning them. Reconcile after controlled operations and on reconnect. Keep the dispatcher available for independent writers.
+
+On a disposable request board, let the paired reviewer read and answer current managed Desktop blockers under the same objective and proof checks as reports. Scope reminder leases to actionable messages. Derive the recipient from the blocker. Store the reply and acknowledge the question atomically. A repeated answer cannot add mail. Keep permission to queue one fixed Worker prompt separate, bounded to the approved Worker, attempt and foreground grant. Preserve local and cloud Worker catalogs.
+
 ### Stage 16.6 · Read-only project trial
 
 On one disposable board, verify the operator-confirmed Buddy session and a separate short-lived watch credential before submitting the brief. Require the paired session, private proof and objective reference for review. Private pairing establishes only the approved trial identity. Retain separate reviewer and Worker permissions even when the temporary probe lists both sets of tools. Keep the installed listener's test boundary intact.

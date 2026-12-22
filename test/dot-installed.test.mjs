@@ -21,6 +21,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { RequestBoard } from "../dist/dot-requests.js";
 import { Store } from "../dist/store.js";
+import { pollDesktop } from "../dist/desktop-delivery.js";
 import { pollInbox } from "../dist/dispatcher.js";
 import { visibleTo } from "../dist/desktop-catalog.js";
 import {
@@ -67,13 +68,14 @@ function fixture(t) {
     assert(!existsSync(project));
     assert.equal(pinned(), original);
   });
-  function launch(overrides) {
+  function launch(overrides, recorder = false) {
     const child = fork(join(dir, "review.mjs"), [], {
       cwd: project,
       env: { ...env, NODE_ENV: "test", ...overrides },
       silent: true,
       execArgv: [
         "--permission",
+        ...(recorder ? ["--allow-child-process"] : []),
         `--allow-fs-read=${project}`,
         `--allow-fs-write=${project}`,
         ...(process.allowedNodeEnvironmentFlags.has("--allow-net")
@@ -192,6 +194,123 @@ async function request(t, echo) {
   };
 }
 
+test("packaged review queues only the approved reply once across repeated tool calls", async (t) => {
+  const {
+    db,
+    path,
+    project,
+    reviewer,
+    worker,
+    launch,
+    id,
+    operator,
+    start,
+    callback,
+    key,
+    received,
+    authInfo,
+    boards,
+  } = await request(t);
+  const seed = db.pairReviewer(id, reviewer);
+  seed.confirm(operator, seed.challenge).revoke();
+  const root = join(project, "repo");
+  mkdirSync(root);
+  const store = new Store(path, Date.now, root, "existing");
+  boards.push(store);
+  const { taskId } = store.create(reviewer, "Check file", "Ask first");
+  const previous = process.env.TMPDIR;
+  let attempt;
+  try {
+    process.env.TMPDIR = project;
+    attempt = store.assign(reviewer, taskId, worker, "Scripted", undefined, {
+      kind: "isolated_directory",
+      paths: ["a.js"],
+    }).attemptId;
+  } finally {
+    if (previous === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = previous;
+  }
+  const replyTo = { worker, attempt };
+  assert.equal(
+    (
+      await pollDesktop(
+        store,
+        { ...replyTo, reviewer, reply: false },
+        async () => {},
+      )
+    ).state,
+    "queued",
+  );
+  store.claim(worker, attempt);
+  const { messageId } = store.progress(worker, attempt, "What next?", true);
+  // Only this recorder is on the child process PATH.
+  writeFileSync(
+    join(project, "codex"),
+    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/queue"\n',
+    { mode: 0o700 },
+  );
+  const { child, call, exit } = launch(
+    { COORDINATOR_WORKSPACE_ROOT: root },
+    true,
+  );
+  const { challenge } = await call({ ...start, replyTo });
+  const { proof, filter } = await call({ operator, challenge });
+  await call({
+    method: "events/subscribe",
+    authInfo,
+    params: {
+      name: "coordinator.attention_required",
+      arguments: filter,
+      delivery: {
+        mode: "webhook",
+        url: callback,
+        secret: `whsec_${key.toString("base64")}`,
+      },
+    },
+  });
+  const reference = received.at(-1).event.data.reference;
+  const requestAnswer = {
+    method: "tools/call",
+    authInfo,
+    params: {
+      name: "answer_trial_blocker",
+      arguments: {
+        queue: filter.queue,
+        proof,
+        reference,
+        messageId,
+        answer: "Continue.",
+      },
+      _meta: { "openai/session": reviewer },
+    },
+  };
+  const reply = await call(requestAnswer);
+  assert.deepEqual(await call(requestAnswer), reply);
+  const answer = reply.structuredContent.messageId;
+  assert.equal(store.inbox(worker).length, 1);
+  store.acknowledge(worker, answer, "ack", "");
+  assert.equal(
+    store.one(
+      "SELECT count(*) n FROM messages WHERE recipient=? AND kind='message'",
+      worker,
+    ).n,
+    1,
+  );
+  assert.equal(
+    store.one(
+      "SELECT count(*) n FROM desktop_sends WHERE state='received' AND generation=1",
+    ).n,
+    2,
+  );
+  assert.equal(
+    readFileSync(join(project, "queue"), "utf8"),
+    `queue --thread ${worker} --message Check your Coordinator inbox for the reply on attempt ${attempt}.\n`,
+  );
+  child.kill("SIGTERM");
+  await exit();
+  checkBoard(store);
+});
+
 test("a crash holds the reservation and a disconnect drains callback verification", {
   timeout: 15000,
 }, async (t) => {
@@ -307,6 +426,7 @@ test("installed foreground review uses one verified host and one sender", {
     [name],
   );
   assert.deepEqual((await rpc("tools/list")).tools.map((t) => t.name).sort(), [
+    "answer_trial_blocker",
     "read_trial_reports",
     "review_trial_report",
   ]);

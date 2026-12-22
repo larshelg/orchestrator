@@ -281,6 +281,7 @@ test("one watch serves local-first and cloud-first briefs with separate authorit
   };
   const { tools } = await host.call("tools/list", {});
   assert.deepEqual(tools.map((tool) => tool.name).sort(), [
+    "answer_trial_blocker",
     "read_trial_reports",
     "review_trial_report",
   ]);
@@ -565,7 +566,7 @@ test("a lost callback produces one bounded inspection and a late local result co
   assert.equal((await watch.signal()).step, "wait");
   const silent = await watch.due(30000);
   assert.equal(silent.step, "inspect missing report");
-  assert.equal(silent.delay, 870000);
+  assert.equal(silent.delay, 30000);
   assert.deepEqual(
     silent.children.map((c) => c.state),
     ["assigned", "running"],
@@ -631,7 +632,7 @@ test("an unconfirmed send and then a stalled ACP lease hold the original attempt
   assert.equal(stalled.children[0].local, "busy");
   assert.equal(stalled.children[1].attempt, cloud.attemptId);
   assert.equal(stalled.pendingSend, false);
-  assert.equal(stalled.delay, 885000);
+  assert.equal(stalled.delay, 45000);
   assert.equal(f.db.one("SELECT count(*) n FROM acp_sends").n, 1);
   assert.equal(f.db.one("SELECT count(*) n FROM attempts").n, 3);
   assert.equal(host.received.length, 1);
@@ -652,8 +653,12 @@ test("a rotated watch cannot extend a job or hide awaiting_ack at expiry", async
   const refresh = await host.refresh(3600000);
   assert.equal(refresh.id, sub.id);
   assert.notEqual(host.delivery.secret, original);
-  assert.equal((await watch.signal()).delay, 120000);
-  await watch.due(120000);
+  assert.equal((await watch.signal()).delay, 60000);
+  const check = await watch.due(60000);
+  assert.equal(check.inbox[0].tries, 1);
+  assert.deepEqual(check.overdue, [check.children[0].attempt]);
+  assert.equal(check.delay, 60000);
+  await watch.due(60000);
   await watch.due(300000);
   const expired = await watch.due(480000);
   assert.equal(expired.step, "pair");

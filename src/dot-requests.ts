@@ -64,10 +64,15 @@ function requireAccess(ok: unknown): asserts ok {
 // Only explicit new trial files get the extra table. Reopen never installs
 // it or upgrades an existing board. No credentials or report copies here.
 export class RequestBoard extends Store {
-  constructor(path: string, mode: "create" | "existing", now = Date.now) {
+  constructor(
+    path: string,
+    mode: "create" | "existing",
+    now = Date.now,
+    workspaceRoot = "",
+  ) {
     requireAccess(isAbsolute(path));
     if (mode === "create") closeSync(openSync(path, "wx", 0o600));
-    super(path, now, "", mode === "create" ? "open" : "existing");
+    super(path, now, workspaceRoot, mode === "create" ? "open" : "existing");
     try {
       if (mode === "create")
         this.db.exec(`CREATE TABLE dot_requests(
@@ -379,7 +384,7 @@ export class RequestBoard extends Store {
           row.generation + 1,
         ),
       );
-    const reports = () => {
+    const reviewItems = () => {
       requireAccess(current());
       const totals = this.one<{ workers: number; corrections: number }>(
         `SELECT count(DISTINCT t.id) AS workers, count(m.id) AS corrections
@@ -405,6 +410,33 @@ export class RequestBoard extends Store {
       );
       return { pending, corrections: totals.corrections };
     };
+    // Only a claimed managed Desktop assignment can supply a question.
+    // Only the latest blocker is current, even if it has since been answered.
+    // Order by ID so resuming and blocking in the same millisecond is safe.
+    // The reviewer cannot name a recipient or enable Desktop delivery.
+    const questions = (replayId: number | null = null) =>
+      this.all<{
+        id: number;
+        attempt: number;
+        question: string;
+        worker: string;
+        note: string;
+        acknowledged: number | null;
+      }>(
+        `SELECT m.id,a.id AS attempt,m.body AS question,a.worker,m.note,m.acknowledged_at acknowledged
+         FROM tasks t JOIN attempts a ON a.id=t.attempt_id AND a.task_id=t.id
+         JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
+         JOIN desktop_sends d ON d.attempt_id=a.id AND d.purpose='assignment' AND d.state='received'
+         JOIN workspaces w ON w.attempt_id=a.id AND w.retired IS NULL AND w.kind<>'cloud_sandbox'
+         WHERE t.objective_id=? AND t.owner=? AND t.reviewer=? AND t.state='blocked'
+           AND a.ended_at IS NULL AND a.read_only_research=0
+           AND m.id=(SELECT max(id) FROM messages WHERE attempt_id=a.id AND kind='blocker')
+           AND (m.acknowledged_at IS NULL OR (m.id=? AND m.decision='ack')) ORDER BY m.id`,
+        task,
+        row.owner,
+        reviewer,
+        replayId,
+      );
     const authorize = (
       caller: unknown,
       input: ReviewAccess,
@@ -416,8 +448,13 @@ export class RequestBoard extends Store {
           input.queue === queue &&
           input.reference === expected,
       );
-      return reports();
+      return reviewItems();
     };
+    const actionable = () =>
+      this.transaction(() => {
+        const { pending } = reviewItems();
+        return [...pending, ...questions()].map((m) => m.id);
+      }, true);
     const team =
       approved.workers === 2
         ? mixedAssignment(
@@ -456,21 +493,59 @@ export class RequestBoard extends Store {
       revoke() {
         closed = true;
       },
-      reviewNotice: () =>
-        this.transaction(
-          () => (reports().pending.length ? { reference } : undefined),
-          true,
-        ),
+      actionable,
+      reviewNotice: () => (actionable().length ? { reference } : undefined),
       dot: {
         read: (caller: unknown, input: ReviewAccess) =>
-          this.transaction(
-            () => ({
+          this.transaction(() => {
+            const { pending } = authorize(caller, input);
+            return {
               brief: structuredClone(approved),
-              reports: authorize(caller, input).pending.map(describe),
+              reports: pending.map(describe),
+              blockers: questions().map(({ id, attempt, question }) => ({
+                id,
+                attempt,
+                question,
+              })),
               ...(team && { accepted: this.accepted(row).map(describe) }),
-            }),
-            true,
-          ),
+            };
+          }, true),
+        answer: (
+          caller: unknown,
+          input: ReviewAccess & { messageId: number; answer: string },
+        ) =>
+          this.transaction(() => {
+            authorize(caller, input);
+            const body = text.parse(input.answer).trim();
+            requireAccess(!/[a-f0-9]{48}/i.test(body));
+            const blocker = questions(input.messageId).find(
+              (m) => m.id === input.messageId,
+            );
+            requireAccess(blocker);
+            if (blocker.acknowledged !== null) {
+              // A repeated answer must match the exact message linked by the
+              // original acknowledgment, even after a new pairing.
+              const saved = this.one<{ messageId: number }>(
+                `SELECT id messageId FROM messages WHERE attempt_id=? AND sender=? AND recipient=?
+                   AND kind='message' AND 'Reply #'||id=? AND body=?`,
+                blocker.attempt,
+                reviewer,
+                blocker.worker,
+                blocker.note,
+                body,
+              );
+              requireAccess(saved);
+              return { messageId: saved.messageId };
+            }
+            const reply = this.send(reviewer, blocker.worker, body);
+            this.acknowledge(
+              reviewer,
+              blocker.id,
+              "ack",
+              `Reply #${reply.messageId}`,
+            );
+            return reply;
+          }),
         decide: (
           caller: unknown,
           input: ReviewAccess & {

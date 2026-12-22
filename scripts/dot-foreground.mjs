@@ -34,6 +34,9 @@ const start = z.strictObject({
     .refine((value) => /^http:\/\/127\.0\.0\.1:\d+\//.test(value)),
   reviewer: z.uuid(),
   id: z.uuid(),
+  replyTo: z
+    .strictObject({ worker: z.uuid(), attempt: z.int().positive() })
+    .optional(),
 });
 
 function open() {
@@ -62,7 +65,15 @@ function open() {
   const lock = `${board}.review`;
   mkdirSync(lock, { mode: 0o700 });
   try {
-    return { db: new RequestBoard(board, "existing"), lock };
+    return {
+      db: new RequestBoard(
+        board,
+        "existing",
+        Date.now,
+        process.env.COORDINATOR_WORKSPACE_ROOT,
+      ),
+      lock,
+    };
   } catch (error) {
     rmdirSync(lock);
     throw error;
@@ -95,6 +106,11 @@ function run({ db, lock }) {
     if (!current()) throw Error("Stale build.");
     if (!pair) {
       scope = start.parse(msg);
+      if (
+        scope.replyTo &&
+        !isAbsolute(process.env.COORDINATOR_WORKSPACE_ROOT ?? "")
+      )
+        throw Error("Desktop replies require an absolute workspace root.");
       pair = db.pairReviewer(scope.id, scope.reviewer);
       return { build, challenge: pair.challenge };
     }
@@ -104,7 +120,7 @@ function run({ db, lock }) {
       const filter = { queue: grant.queue, challenge: pair.challenge };
       listener = reviewListener(
         { subject, callback, ...filter },
-        reviewRoute(grant, current),
+        reviewRoute(grant, current, scope.replyTo),
       );
       follow = followReview(
         { reconcile: () => track(listener.reconcile()) },
@@ -115,7 +131,12 @@ function run({ db, lock }) {
       await follow.signal();
       return { filter, proof: pair.proof };
     }
-    if (msg.op === "health") return { build, step: state.step };
+    if (msg.op === "health")
+      return {
+        build,
+        step: state.step,
+        ...(state.overdue?.length && { overdue: state.overdue }),
+      };
     if (msg.op === "signal") {
       await follow.signal();
       return state;
@@ -123,15 +144,18 @@ function run({ db, lock }) {
     const { method, params, authInfo } = msg;
     if (authInfo?.extra?.subject !== scope.subject)
       throw Error("Subscriber required.");
-    const result = await rpc(listener.app, method, params, authInfo);
-    if (
-      !stopping &&
-      (method === "tools/call" ||
-        method === "events/subscribe" ||
-        method === "events/unsubscribe")
-    )
-      await follow.signal();
-    return result;
+    try {
+      return await rpc(listener.app, method, params, authInfo);
+    } finally {
+      // A committed operation may lose its response.
+      if (
+        !stopping &&
+        ["tools/call", "events/subscribe", "events/unsubscribe"].includes(
+          method,
+        )
+      )
+        await follow.signal();
+    }
   }
   for (const event of ["disconnect", "SIGINT", "SIGTERM"])
     process.on(event, stop);

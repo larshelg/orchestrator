@@ -16,6 +16,7 @@ type Target = {
   reviewer: string;
   worker: string;
   reply: boolean;
+  replyMessage?: number;
   attempt?: number;
   research?: boolean;
 };
@@ -104,6 +105,9 @@ function eligible(store: Store, target: Target, retry?: Retry) {
     if (!reply || (previous && previous.message_id !== reply.id)) return;
     message = reply.id;
   }
+  // A hosted answer cannot be used to trigger an assignment or older mail.
+  if (target.replyMessage !== undefined && target.replyMessage !== message)
+    return;
   return { row, purpose, previous, message };
 }
 

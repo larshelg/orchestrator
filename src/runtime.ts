@@ -6,6 +6,9 @@ import { join } from "node:path";
 export const version = metadata.version;
 function onDisk() {
   if (process.env.NODE_ENV !== "production") return "development";
+  return installedBuild();
+}
+export function installedBuild() {
   try {
     return readFileSync(
       new URL("./build-id.txt", import.meta.url),
@@ -16,7 +19,7 @@ function onDisk() {
   }
 }
 const loadedBuild = onDisk();
-function projectPin() {
+export function projectPin() {
   const root = process.env.COORDINATOR_PROJECT_ROOT;
   if (!root) return undefined;
   try {

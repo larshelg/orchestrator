@@ -1,4 +1,4 @@
-import { failureCode, guidance } from "./failures.js";
+import { failureCode, guidance, OperatorError } from "./failures.js";
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -22,12 +22,25 @@ export async function queueDesktop(owner: string, prompt: string) {
   });
 }
 
+// A request reserves a previously unused reviewer before delegation. Never
+// switch that reviewer to Desktop during an outage or between event retries.
+export function requireDesktopReviewer(store: Store, reviewer: string) {
+  if (
+    store.one(
+      "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='dot_requests'",
+    ) &&
+    store.one("SELECT 1 FROM dot_requests WHERE reviewer=?", reviewer)
+  )
+    throw new OperatorError("PERMISSION_REQUIRED", "Reserved for Events.");
+}
+
 // Skip empty polls. dispatch still arbitrates busy hints, leases and retry
 // limits under the write lock, including deliveries that need attention.
 export async function pollInbox(
   store: Store,
   owner: string,
   send = queueReminder,
+  route: "desktop" | "events" = "desktop",
 ) {
   store.reviewer(owner);
   if (
@@ -40,7 +53,7 @@ export async function pollInbox(
     )
   )
     return { sent: false, count: 0 };
-  return dispatch(store, owner, send);
+  return dispatch(store, owner, send, route);
 }
 
 // A single outstanding reminder covers every item in the recipient's inbox.
@@ -48,10 +61,13 @@ export async function dispatch(
   store: Store,
   owner: string,
   send = queueReminder,
+  route: "desktop" | "events" = "desktop",
 ) {
   const lease = randomUUID();
   const boardOwner = store.reviewer(owner).owner;
   const count = store.transaction(() => {
+    if (route !== "events" || send === queueReminder)
+      requireDesktopReviewer(store, owner);
     const now = store.now();
     if (
       store.one(

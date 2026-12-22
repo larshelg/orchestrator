@@ -24,6 +24,15 @@ For a **new board** in a trusted project, run `pnpm run connect` to install and 
 
 Run `pnpm run board check` before switching builds. Follow the [backup, rehearsal and recovery procedure](docs/operator.md#upgrade-an-existing-board) before connecting schema 16 to existing data. A code rollback alone cannot reverse a migration.
 
+### Rehearse the foreground reviewer offline
+
+After a build, run `SKYBRIDGE_TELEMETRY_DISABLED=1 node --test test/dot-installed.test.mjs`. This [scripted host](test/dot-installed.test.mjs) installs the candidate in a temporary project, starts the listener, checks a signed loopback wake and stops it. A separate temporary installation exercises Desktop with a recording queue. No project activation or cloud connection is needed.
+
+- **Start.** Only the trusted host forks the verified release's `review.mjs` over private Node IPC. Set `NODE_ENV=test` for this child only, with the temporary `COORDINATOR_PROJECT_ROOT`, matching `COORDINATOR_BUILD` and absolute `COORDINATOR_DB` for an existing disposable request board. Leave Desktop and the gateway on their ordinary settings. Only this candidate's dispatch commands understand the reservation. Keep older dispatchers away from trial boards.
+- **Pair and check.** Follow the [host exchange](docs/architectur.md#foreground-reviewer-rehearsal). Confirm the challenge with the operator. Check the build and expect `subscribe` before watch verification. Health reports the last observed step. Signal after external writes and reconnects for fresh state. Inspect any unresolved send before retrying.
+- **Stop.** Unsubscribe, disconnect the parent channel or send SIGTERM, then wait for exit and release of the board's `.review` directory. Revoke the request when retiring the trial. Verify no active grants, intact SQLite and empty foreign key checks before deleting disposable data.
+- **Recover.** After a crash, confirm the old sender and writers stopped. Inspect the board and any uncertain receipt. Only then remove the abandoned empty reservation directory. Restart against the same verified release and board with fresh pairing and subscription. Respect the existing lease. Never replay a Worker launch on silence. A stale pin requires checking the selected release first.
+
 ## Run one project
 
 The [verified rehearsal](docs/reports/stage-8-system-review.md#repeatability-results) used two local Workers on a disposable Git copy of `ms` 2.1.3. It requires no activation, cloud service or provider key. Use a trusted disposable Git root with a committed base. From the checked development root, set these values once and give each participating chat the same **absolute** paths through its local shell.

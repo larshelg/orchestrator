@@ -11,7 +11,7 @@ import { vmWatchdog, VerificationError } from "./verification-process.js";
 import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
 import { desktopCommand } from "./desktop-delivery.js";
-import { pollInbox } from "./dispatcher.js";
+import { requireDesktopReviewer, pollInbox } from "./dispatcher.js";
 import { readBoard } from "./board-page.js";
 import { grantObserver, revokeObserver } from "./observer.js";
 import { Store } from "./store.js";
@@ -146,6 +146,7 @@ async function main() {
       if (option && option !== "--once")
         throw new Error("Unknown dispatch option");
       db.reviewer(id);
+      requireDesktopReviewer(db, id);
       console.error("Watching reviewer", id);
       for (;;) {
         const result = await pollInbox(db, id);

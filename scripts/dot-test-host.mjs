@@ -2,10 +2,12 @@
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createServer } from "node:http";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
+import { rpc } from "./dot-rpc.mjs";
 import { z } from "zod";
 import { reviewListener } from "../dist/dot-events.js";
 import { reviewRoute } from "./dot-recovery.mjs";
+
+export { rpc };
 
 const name = "coordinator.attention_required";
 const post = z.union([
@@ -22,50 +24,14 @@ const post = z.union([
   }),
 ]);
 
-// Simulate only the host. Run the real stateless MCP request handler, with
-// identity supplied by the transport, never by JSON-RPC arguments.
-export async function rpc(app, method, params, authInfo) {
-  const server = await app.createServerInstance();
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  try {
-    await server.connect(transport);
-    const request = new Request("https://coordinator.invalid/mcp", {
-      method: "POST",
-      headers: {
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    });
-    const response = await transport.handleRequest(request, { authInfo });
-    const { result, error } = await response.json();
-    if (error) throw Error(`MCP rejected ${method} (${error.code})`);
-    if (result?.isError) throw Error("Tool rejected");
-    return result;
-  } finally {
-    await server.close();
-  }
-}
-
-export async function reviewHost(
-  t,
-  p,
-  session,
-  { challenge, proof, queue = p.queue },
-  echo = (value) => value,
-) {
-  const subject = randomUUID();
-  let key = randomBytes(32);
+export async function reviewReceiver(t, key, echo = (value) => value) {
   const received = [];
   const receiver = createServer(async (req, res) => {
     let body = "";
     for await (const chunk of req) body += chunk;
     const id = req.headers["webhook-id"];
     const timestamp = req.headers["webhook-timestamp"];
-    const signature = createHmac("sha256", key)
+    const signature = createHmac("sha256", key())
       .update(`${id}.${timestamp}.${body}`)
       .digest("base64");
     if (
@@ -89,6 +55,19 @@ export async function reviewHost(
   await once(receiver, "listening");
   t.after(() => new Promise((resolve) => receiver.close(resolve)));
   const callback = `http://127.0.0.1:${receiver.address().port}/hook`;
+  return { callback, received };
+}
+
+export async function reviewHost(
+  t,
+  p,
+  session,
+  { challenge, proof, queue = p.queue },
+  echo = (value) => value,
+) {
+  const subject = randomUUID();
+  let key = randomBytes(32);
+  const { callback, received } = await reviewReceiver(t, () => key, echo);
   const create = (grant) =>
     reviewListener(
       { subject, queue, challenge, callback },

@@ -32,6 +32,9 @@ export function releaseFiles(dir: string) {
       "cloud.mjs",
       "cloud-tools.json",
       "cloud-private-tools.json",
+      ...(twoViews && cli.split("\n", 4)[3] === "// Coordinator review v1"
+        ? ["review.mjs"]
+        : []),
     ];
   }
   if (/^\/\/ Coordinator schema \d+\n\/\/ Coordinator cloud v2\n/.test(cli))

@@ -1,0 +1,559 @@
+import assert from "node:assert/strict";
+import { fork, spawn, spawnSync } from "node:child_process";
+import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  rmdirSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
+import { z } from "zod";
+import { RequestBoard } from "../dist/dot-requests.js";
+import { Store } from "../dist/store.js";
+import { pollInbox } from "../dist/dispatcher.js";
+import { visibleTo } from "../dist/desktop-catalog.js";
+import {
+  activate,
+  checkRelease,
+  install,
+  pinned,
+  releaseDir,
+} from "../scripts/installation.mjs";
+import { reviewReceiver } from "../scripts/dot-test-host.mjs";
+import { verifyCloud } from "../scripts/cloud-catalog.mjs";
+import { connect } from "../scripts/acp-fixture.mjs";
+import { verifyDesktopWorker } from "../scripts/verify-desktop-worker.mjs";
+
+function fixture(t) {
+  const original = pinned();
+  const project = realpathSync(mkdtempSync(join(tmpdir(), "coord-review-")));
+  const build = install("dist", project);
+  const dir = releaseDir(build, project);
+  const path = join(project, "board.sqlite");
+  const reviewer = randomUUID(),
+    worker = randomUUID();
+  const children = new Set();
+  const boards = [];
+  const env = {
+    HOME: project,
+    PATH: project,
+    NODE_ENV: "production",
+    SKYBRIDGE_TELEMETRY_DISABLED: "1",
+    COORDINATOR_PROJECT_ROOT: project,
+    COORDINATOR_DB: path,
+    COORDINATOR_BUILD: build,
+  };
+  activate(build, process.execPath, project);
+  assert.equal(pinned(project), build);
+  t.after(async () => {
+    for (const child of children) {
+      const exited = once(child, "exit");
+      child.kill("SIGKILL");
+      await exited;
+    }
+    for (const board of boards) if (board.db.isOpen) board.db.close();
+    rmSync(project, { recursive: true, force: true });
+    assert(!existsSync(project));
+    assert.equal(pinned(), original);
+  });
+  function launch(overrides) {
+    const child = fork(join(dir, "review.mjs"), [], {
+      cwd: project,
+      env: { ...env, NODE_ENV: "test", ...overrides },
+      silent: true,
+      execArgv: [
+        "--permission",
+        `--allow-fs-read=${project}`,
+        `--allow-fs-write=${project}`,
+        ...(process.allowedNodeEnvironmentFlags.has("--allow-net")
+          ? ["--allow-net"]
+          : []),
+      ],
+    });
+    children.add(child);
+    const closed = once(child, "close");
+    child.once("exit", () => children.delete(child));
+    let logs = "";
+    for (const stream of [child.stdout, child.stderr])
+      stream.on("data", (data) => {
+        logs += data;
+      });
+    let seq = 0;
+    async function call(request) {
+      const response = once(child, "message", {
+        signal: AbortSignal.timeout(5000),
+      });
+      child.send({ seq: ++seq, ...request });
+      const [reply] = await response;
+      assert.equal(reply.seq, seq);
+      if (reply.error) throw Error(reply.error);
+      return reply.result;
+    }
+    return {
+      child,
+      call,
+      async exit(code = 0) {
+        assert.deepEqual(await closed, [code, null], logs);
+        return logs;
+      },
+    };
+  }
+  return { project, dir, build, path, env, reviewer, worker, launch, boards };
+}
+
+function checkBoard(db) {
+  assert.equal(db.one("PRAGMA integrity_check").integrity_check, "ok");
+  assert.deepEqual(db.all("PRAGMA foreign_key_check"), []);
+  assert(!db.one("SELECT 1 FROM cloud_routes WHERE approved=1"));
+  assert(!db.one("SELECT 1 FROM deliveries WHERE state='leased'"));
+  assert(!db.one("SELECT 1 FROM acp_runs"));
+  assert(!db.one("SELECT 1 FROM acp_approvals WHERE revoked IS NULL"));
+  assert(!db.one("SELECT 1 FROM acp_turn_grants WHERE revoked IS NULL"));
+}
+
+test("the listener verifies its own bytes, pin and trial board before pairing", {
+  timeout: 20000,
+}, async (t) => {
+  const { dir, path, build, launch, project } = fixture(t);
+  const ordinary = new Store(path);
+  ordinary.db.close();
+  await launch().exit(1);
+  assert(!existsSync(`${path}.review`));
+  const trial = join(project, "trial.sqlite");
+  new RequestBoard(trial, "create").db.close();
+  await launch({ COORDINATOR_DB: trial, NODE_ENV: "production" }).exit(1);
+  await launch({
+    COORDINATOR_DB: trial,
+    COORDINATOR_BUILD: "000000000000",
+  }).exit(1);
+  const file = join(dir, "review.mjs");
+  appendFileSync(file, "\n// changed");
+  assert.throws(() => checkRelease(dir, build), /contents/);
+  await launch({ COORDINATOR_DB: trial }).exit(1);
+  rmSync(file);
+  assert.throws(() => checkRelease(dir, build), /review.mjs/);
+  assert(!existsSync(`${trial}.review`));
+});
+
+async function request(t, echo) {
+  const installation = fixture(t);
+  const { path, reviewer, boards } = installation;
+  const db = new RequestBoard(path, "create");
+  boards.push(db);
+  const owner = randomUUID(),
+    operator = randomUUID(),
+    requester = randomUUID(),
+    id = randomUUID();
+  const brief = {
+    title: "Review",
+    project: "fixture",
+    revision: "a".repeat(40),
+    inputs: ["a.js"],
+    criteria: "Check one result",
+    workers: 1,
+    corrections: 0,
+    expiresAt: Date.now() + 600000,
+    stopWhen: "Any missing input",
+  };
+  db.register(owner, undefined, "Owner");
+  db.approveRequest({ owner, operator, requester, reviewer, id, brief });
+  db.requester(operator, requester)({ op: "submit", id, brief });
+  const key = randomBytes(32);
+  const { callback, received } = await reviewReceiver(t, () => key, echo);
+  const subject = randomUUID();
+  const authInfo = {
+    token: randomUUID(),
+    clientId: "fixture",
+    scopes: [],
+    extra: { subject },
+  };
+  const start = { id, reviewer, subject, callback, mode: "verified-subject" };
+  return {
+    ...installation,
+    db,
+    operator,
+    id,
+    key,
+    callback,
+    received,
+    authInfo,
+    start,
+  };
+}
+
+test("a crash holds the reservation and a disconnect drains callback verification", {
+  timeout: 15000,
+}, async (t) => {
+  const stalled = Promise.withResolvers(),
+    resume = Promise.withResolvers();
+  const {
+    db,
+    operator,
+    id,
+    start,
+    launch,
+    path,
+    authInfo,
+    callback,
+    key,
+    received,
+  } = await request(t, async (value) => {
+    stalled.resolve();
+    await resume.promise;
+    return value;
+  });
+  const lock = `${path}.review`;
+  async function pair() {
+    const host = launch();
+    const { challenge } = await host.call(start);
+    return { ...host, ...(await host.call({ operator, challenge })) };
+  }
+  const first = await pair();
+  const killed = once(first.child, "exit");
+  first.child.kill("SIGKILL");
+  assert.deepEqual(await killed, [null, "SIGKILL"]);
+  assert(existsSync(lock));
+  await launch().exit(1);
+  assert.equal(db.one("SELECT generation FROM dot_requests").generation, 1);
+  rmdirSync(lock);
+  const next = await pair();
+  assert(first.proof !== next.proof);
+  const stopped = once(next.child, "exit", {
+    signal: AbortSignal.timeout(6000),
+  });
+  next.child.send({
+    authInfo,
+    method: "events/subscribe",
+    params: {
+      name: "coordinator.attention_required",
+      arguments: next.filter,
+      delivery: {
+        mode: "webhook",
+        url: callback,
+        secret: `whsec_${key.toString("base64")}`,
+      },
+    },
+  });
+  try {
+    await Promise.race([
+      stalled.promise,
+      stopped.then(() => assert.fail("Exited before verification")),
+    ]);
+    next.child.disconnect();
+    await launch().exit(1);
+    assert(existsSync(lock));
+  } finally {
+    resume.resolve();
+  }
+  assert.deepEqual(await stopped, [0, null]);
+  assert(!existsSync(lock));
+  assert.equal(received.length, 1);
+  db.revokeRequest(operator, id);
+  checkBoard(db);
+});
+
+test("installed foreground review uses one verified host and one sender", {
+  timeout: 25000,
+}, async (t) => {
+  const {
+    dir,
+    path,
+    project,
+    build,
+    env,
+    reviewer,
+    worker,
+    launch,
+    db,
+    operator,
+    id,
+    key,
+    callback,
+    received,
+    authInfo,
+    start,
+  } = await request(t);
+  const denied = /Review unavailable/;
+  const unsupported = launch();
+  await assert.rejects(unsupported.call({ ...start, mode: "private" }), denied);
+  await unsupported.exit();
+  const { child, call, exit } = launch();
+  const ready = await call(start);
+  assert.equal(ready.build, build);
+  const alias = join(project, "alias");
+  symlinkSync(path, alias);
+  await launch({ COORDINATOR_DB: alias }).exit(1);
+  const { proof, filter } = await call({
+    operator,
+    challenge: ready.challenge,
+  });
+  assert.deepEqual(await call({ op: "health" }), { build, step: "subscribe" });
+  const rpc = (method, params = {}, identity = authInfo) =>
+    call({ method, params, authInfo: identity });
+  const name = "coordinator.attention_required";
+  assert.deepEqual(
+    (await rpc("events/list")).events.map((e) => e.name),
+    [name],
+  );
+  assert.deepEqual((await rpc("tools/list")).tools.map((t) => t.name).sort(), [
+    "read_trial_reports",
+    "review_trial_report",
+  ]);
+  const delivery = {
+    mode: "webhook",
+    url: callback,
+    secret: `whsec_${key.toString("base64")}`,
+  };
+  const sub = { name, arguments: filter, delivery };
+  for (const identity of [
+    null,
+    { clientId: "private" },
+    { ...authInfo, extra: { subject: worker } },
+  ])
+    await assert.rejects(rpc("events/subscribe", sub, identity), denied);
+  assert.equal(received.length, 0);
+  const subscription = await rpc("events/subscribe", sub);
+  assert.equal(received[0].event.type, "verification");
+  const { taskId } = db.create(reviewer, "Read", "Check");
+  const { attemptId } = db.assign(reviewer, taskId, worker, "Scripted");
+  db.claim(worker, attemptId);
+  const { messageId } = db.finish(
+    worker,
+    attemptId,
+    "completed",
+    "Result",
+    "Evidence",
+  );
+  for (const args of [
+    ["dispatch", reviewer, "--once"],
+    ["dispatch-team", reviewer, worker],
+  ]) {
+    const result = spawnSync(
+      process.execPath,
+      [join(dir, "cli.mjs"), ...args],
+      {
+        env: { ...env, COORDINATOR_WORKSPACE_ROOT: project },
+        cwd: project,
+        encoding: "utf8",
+        timeout: 5000,
+      },
+    );
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /PERMISSION_REQUIRED/);
+  }
+  await assert.rejects(
+    pollInbox(db, reviewer, async () => assert.fail()),
+    /Reserved/,
+  );
+  assert.equal(
+    db.one("SELECT tries FROM deliveries WHERE message_id=?", messageId).tries,
+    0,
+  );
+  for (let i = 0; i < 2; i++)
+    assert.equal((await call({ op: "signal" })).step, "review");
+  assert.equal(received.length, 2);
+  const wake = received[1];
+  assert.equal(wake.sub, subscription.id);
+  assert.equal(wake.event.eventId, wake.id);
+  const access = {
+    queue: filter.queue,
+    proof,
+    reference: wake.event.data.reference,
+  };
+  const tool = (name, args, session = reviewer) =>
+    rpc("tools/call", {
+      name,
+      arguments: args,
+      _meta: { "openai/session": session },
+    });
+  await assert.rejects(tool("read_trial_reports", access, worker), denied);
+  await assert.rejects(tool("claim_task", {}), denied);
+  const read = await tool("read_trial_reports", access);
+  assert.equal(read.structuredContent.reports[0].id, messageId);
+  const decision = { ...access, messageId, decision: "accept" };
+  await tool("review_trial_report", decision);
+  await assert.rejects(tool("review_trial_report", decision), denied);
+  assert.equal(
+    db.one("SELECT decision FROM messages WHERE id=?", messageId).decision,
+    "accept",
+  );
+  assert.equal((await call({ op: "health" })).step, "submit");
+  await rpc("events/unsubscribe", { ...sub, delivery: { url: callback } });
+  assert.equal((await call({ op: "health" })).step, "subscribe");
+  child.kill("SIGTERM");
+  const logs = await exit();
+  for (const secret of [proof, callback, authInfo.token, delivery.secret])
+    assert(!logs.includes(secret));
+  assert(!existsSync(`${path}.review`));
+  // Restart needs fresh pairing. A lost project pin ends even that connection.
+  const replacement = launch();
+  const { challenge } = await replacement.call(start);
+  const next = await replacement.call({ operator, challenge });
+  assert(next.proof !== proof);
+  assert.equal((await replacement.call({ op: "signal" })).step, "subscribe");
+  const config = join(project, ".codex", "config.toml");
+  const saved = readFileSync(config, "utf8");
+  try {
+    writeFileSync(config, saved.replaceAll(build, "000000000000"));
+    await assert.rejects(replacement.call({ op: "health" }), denied);
+    await replacement.exit();
+  } finally {
+    writeFileSync(config, saved);
+  }
+  assert(!existsSync(`${path}.review`));
+  assert.equal(pinned(project), build);
+  db.revokeRequest(operator, id);
+  assert(!db.one("SELECT 1 FROM dot_requests WHERE revoked IS NULL"));
+  checkBoard(db);
+  checkRelease(dir, build);
+});
+
+test("installed catalogs and cloud-off Desktop team delivery", {
+  timeout: 30000,
+}, async (t) => {
+  const { project, dir, path, env, reviewer, worker, build } = fixture(t);
+  for (const mode of ["oauth", "private"])
+    assert.equal(verifyCloud(build, null, project, mode).count, 7);
+  const server = join(dir, "desktop.mjs");
+  const allowed = z
+    .array(z.string())
+    .parse(JSON.parse(readFileSync("scripts/tools.json", "utf8")));
+  assert.deepEqual(
+    JSON.parse(readFileSync(join(dir, "tools.json"), "utf8")),
+    allowed,
+  );
+  assert.equal(
+    await verifyDesktopWorker(process.execPath, server, allowed),
+    12,
+  );
+  const clients = [];
+  const root = join(project, "repo");
+  mkdirSync(root);
+  try {
+    const call = await connect(clients, path, reviewer, root, {
+      project,
+      build,
+      server,
+    });
+    await call("register_session");
+    const info = await call("get_server_info");
+    assert(!info.reloadRequired);
+    assert.deepEqual(
+      [info.loadedBuild, info.configuredBuild, info.diskBuild],
+      [build, build, build],
+    );
+    const { tools } = await clients[0].listTools();
+    assert.deepEqual(
+      tools.map((t) => t.name).sort(),
+      allowed.filter((name) => visibleTo("coordinator", name)),
+    );
+    for (const tool of tools.filter((t) => t.name.startsWith("show_"))) {
+      const { contents } = await clients[0].readResource({
+        uri: tool._meta.ui.resourceUri,
+      });
+      assert.match(contents[0].text, /<script type="module">/);
+      assert.deepEqual(contents[0]._meta.ui.csp, {
+        resourceDomains: [],
+        connectDomains: [],
+      });
+    }
+  } finally {
+    for (const client of clients) await client.close();
+  }
+  // PATH contains only this recorder. Never resolve a real Desktop queue.
+  writeFileSync(
+    join(project, "codex"),
+    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/queue"\n',
+    { mode: 0o700 },
+  );
+  const db = new Store(path, Date.now, root, "existing");
+  const { taskId } = db.create(reviewer, "Private task", "Private criteria");
+  const { attemptId } = db.assign(
+    reviewer,
+    taskId,
+    worker,
+    "Local",
+    undefined,
+    { kind: "isolated_directory", paths: ["file.js"] },
+  );
+  const { location } = db.one(
+    "SELECT location FROM workspaces WHERE attempt_id=?",
+    attemptId,
+  );
+  const cli = join(dir, "cli.mjs");
+  const options = {
+    env: { ...env, COORDINATOR_WORKSPACE_ROOT: root },
+    cwd: project,
+  };
+  const team = spawn(
+    process.execPath,
+    [cli, "dispatch-team", reviewer, worker, "--reply-to", worker],
+    options,
+  );
+  const closed = once(team, "close");
+  const queued = async (sql) => {
+    for (let i = 0; i < 300; i++) {
+      if (db.one(sql)) return;
+      await sleep(25);
+    }
+    assert.fail("Missing Desktop receipt");
+  };
+  try {
+    await queued(
+      "SELECT 1 FROM desktop_sends WHERE purpose='assignment' AND state='queued'",
+    );
+    db.claim(worker, attemptId);
+    const blocker = db.progress(worker, attemptId, "Private question", true);
+    await queued("SELECT 1 FROM deliveries WHERE state='awaiting_ack'");
+    const onceMore = spawnSync(
+      process.execPath,
+      [cli, "dispatch", reviewer, "--once"],
+      { ...options, timeout: 5000 },
+    );
+    assert.equal(onceMore.status, 0);
+    db.acknowledge(reviewer, blocker.messageId, "ack", "");
+    const reply = db.send(reviewer, worker, "Private answer");
+    await queued(
+      "SELECT 1 FROM desktop_sends WHERE purpose='reply' AND state='queued'",
+    );
+    await sleep(2100);
+    db.acknowledge(worker, reply.messageId, "ack", "");
+    assert.deepEqual(
+      readFileSync(join(project, "queue"), "utf8").trim().split("\n"),
+      [
+        `queue --thread ${worker} --message Check your Coordinator assignment. Attempt ${attemptId}.`,
+        `queue --thread ${reviewer} --message Check your Coordinator inbox.`,
+        `queue --thread ${worker} --message Check your Coordinator inbox for the reply on attempt ${attemptId}.`,
+      ],
+    );
+    assert.equal(
+      db.one(
+        "SELECT count(*) n FROM desktop_sends WHERE generation=1 AND state='received'",
+      ).n,
+      2,
+    );
+    assert(!db.one("SELECT 1 FROM sqlite_schema WHERE name='dot_requests'"));
+  } finally {
+    team.kill();
+    await closed;
+    try {
+      db.cancel(reviewer, taskId);
+      db.workspaces.cleanup(reviewer, { attemptId }, true);
+      assert(!existsSync(location));
+      checkBoard(db);
+    } finally {
+      db.db.close();
+    }
+  }
+});

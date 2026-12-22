@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Stage 13](reports/stage-13-mission-control.md#project-rollout) runs build `76da6fb52c7c`, schema 16. A fresh Desktop chat verified the pin. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
+**Installed** · [Stage 14](reports/stage-14-director-observation.md#project-rollout) runs build `bd3c7dd1c5fc`, schema 16. A fresh Desktop chat verified the pin. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
 
 ## Open stages
 
@@ -17,7 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [14 · Director observation](reports/stage-14-director-observation.md) | Verified read-only Mission Control for one selected board, including expiry and revocation. Development only. |
+| [14 · Director observation](reports/stage-14-director-observation.md) | Verified read-only Mission Control for one selected board, including expiry and revocation. Installed and confirmed in a fresh chat. |
 | [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |
 | [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |
 | [11 · Simplify Coordinator itself](reports/stage-11-simplification.md) | Corrected the research board example and removed a redundant trial command on a prechecked client. Runtime unchanged. |

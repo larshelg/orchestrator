@@ -9,7 +9,7 @@ current_phase: null
 
 # Stage 14 · Director observation
 
-**Completed in development · 22 December 2026.** The user approved Stage 14 only. Give the Director a way to see one selected board in Mission Control. Preserve all existing reviewer, Worker and development capabilities. The Director stays outside production roles.
+**Installed · 22 December 2026.** The user approved Stage 14, then separately authorized the [project rollout](#project-rollout). Give the Director a way to see one selected board in Mission Control. Preserve all existing reviewer, Worker and development capabilities. The Director stays outside production roles.
 
 ## Scope
 
@@ -41,4 +41,14 @@ A temporary Chrome host ran the bundled observer resource returned by the actual
 
 The first full check passed 317 of 320 tests. An early identity lookup in middleware rejected a changed Worker thread as a protocol failure instead of returning the expected tool error. Limiting the new middleware guard to observer connections restored all three Stage 9.4 compatibility cases. The original assertions were retained. The final `pnpm check` passed all 320 tests with no skips. The packaged browser check passed again.
 
-A separate temporary project selected candidate `bd3c7dd1c5fc` and exercised the operator commands through the packaged CLI. The copied dependency layout prompted an automatic reinstall, so the Director prepared fresh dependencies from the offline store. Grant, observation and revocation passed with no Director session. No live board, real grant, chat creation or deployment. This checkout still selects Stage 13 `76da6fb52c7c`, confirmed by `pnpm run verify`. Both use schema 16. Native Desktop discovery after binding and panel placement remain untested.
+A separate temporary project selected candidate `bd3c7dd1c5fc` and exercised the operator commands through the packaged CLI. The copied dependency layout prompted an automatic reinstall, so the Director prepared fresh dependencies from the offline store. Grant, observation and revocation passed with no Director session. The development trial left Stage 13 installed and used only synthetic data.
+
+## Project rollout
+
+22 December 2026 UTC. The user authorized publication and deployment, plus one fresh Desktop chat for native build verification only. GitHub main received implementation `ad29a24`. The clean commit reproduced `bd3c7dd1c5fc` and passed all 320 tests with no skips.
+
+**Board safety.** Both releases use schema 16. No migration ran. The Director saved a private SQLite online backup, the previous config and the pin beside the board. Before and after activation, all 22 tables matched the backup and all four reviewer views matched across both packaged CLIs on copies. The comparison covered full and summary views apart from the timestamp and runtime metadata. Integrity and foreign keys passed. For an authorized rollback, follow the [release procedure](../operator.md#release-management) and use `pnpm run activate 76da6fb52c7c` to restore Stage 13. Preserve subsequent board changes.
+
+**Installed checks.** The project retained its workspace root. Board compatibility, the 30 Coordinator tools, both offline resources and the 12 dedicated Worker tools passed verification. On a disposable database the installed CLI and server granted access, exposed only build information and Mission Control, denied the original board, generic reads, mail and writes, and rejected further observation after revocation. No Director session was created.
+
+**Desktop.** A fresh local chat called only native `get_server_info`. Loaded, disk and configured builds matched `bd3c7dd1c5fc` with `reloadRequired: false`. The existing Director chat still reported Stage 13 with reload required. Reconnect older chats before using [Director observation](../operator.md#director-observation). No live grant was issued. Native discovery after binding and panel placement remain unverified. Cloud stayed off.

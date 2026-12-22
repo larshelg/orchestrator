@@ -216,3 +216,32 @@ test("shutdown revokes the reviewer and blocks delivery and resubscription", asy
   await assert.rejects(subscribe(), /-32012/);
   assert.equal(received.length, 1);
 });
+
+test("a late callback cannot overwrite a newer signing key", async (t) => {
+  const started = Promise.withResolvers();
+  const resume = Promise.withResolvers();
+  let first = true;
+  const host = await fixture(t, async (challenge) => {
+    if (first) {
+      first = false;
+      started.resolve();
+      await resume.promise;
+    }
+    return challenge;
+  });
+  const older = host.subscribe();
+  try {
+    await Promise.race([
+      started.promise,
+      older.then(() => assert.fail("Missing verification")),
+    ]);
+    await host.refresh();
+  } finally {
+    resume.resolve();
+  }
+  await assert.rejects(older, /-32012/);
+  host.p.writeReports();
+  assert((await host.listener.publish()).sent);
+  assert.equal(host.received.length, 3);
+  assert.equal(new Set(host.received.map((r) => r.sub)).size, 1);
+});

@@ -49,6 +49,12 @@ type Binding = Omit<z.infer<typeof approval>, "brief"> & {
   attempt: number | null;
   generation: number;
 };
+type Report = {
+  id: number;
+  attempt: number;
+  summary: string;
+  evidence: string;
+};
 type Approved = Binding & { approved: z.infer<typeof brief> };
 
 function requireAccess(ok: unknown): asserts ok {
@@ -69,8 +75,20 @@ export class RequestBoard extends Store {
           owner TEXT NOT NULL REFERENCES sessions(id), reviewer TEXT UNIQUE NOT NULL,
           brief TEXT NOT NULL, task INTEGER UNIQUE REFERENCES tasks(id),
           attempt INTEGER UNIQUE REFERENCES attempts(id), generation INTEGER NOT NULL DEFAULT 0,
+          wake TEXT NOT NULL DEFAULT (lower(hex(randomblob(32)))),
           revoked INTEGER, CHECK((task IS NULL)=(attempt IS NULL))
-        )`);
+        );
+        -- The dispatcher commits a successful delivery with awaiting_ack.
+        -- Close an uncertain occurrence too if all its reports were decided.
+        CREATE TRIGGER next_wake AFTER UPDATE OF state ON deliveries
+        WHEN NEW.state IN ('awaiting_ack','acknowledged')
+        BEGIN
+          UPDATE dot_requests SET wake=lower(hex(randomblob(32)))
+          WHERE reviewer=(SELECT recipient FROM messages WHERE id=NEW.message_id)
+            AND (NEW.state='awaiting_ack' OR NOT EXISTS (
+              SELECT 1 FROM deliveries d JOIN messages m ON m.id=d.message_id
+              WHERE m.recipient=dot_requests.reviewer AND m.acknowledged_at IS NULL AND d.tries>0));
+        END`);
       else
         requireAccess(
           this.one(
@@ -233,23 +251,23 @@ export class RequestBoard extends Store {
     return sources;
   }
 
-  // Derive both links from current accepted attempts under the same lock
-  // as submission. Recheck the saved receipt on the requester channel.
-  private mixedEvidence(row: Approved, finding: unknown) {
-    const accepted = this.all<{
-      id: number;
-      attempt: number;
-      evidence: string;
-    }>(
-      `SELECT m.id,a.id AS attempt,a.evidence FROM tasks t
+  private accepted(row: Approved) {
+    return this.all<Report>(
+      `SELECT m.id,m.body AS summary,a.id AS attempt,a.evidence FROM tasks t
        JOIN attempts a ON a.id=t.attempt_id AND a.task_id=t.id
        JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
        WHERE t.objective_id=? AND t.owner=? AND t.reviewer=? AND t.state='done'
-         AND m.kind='completed' AND m.decision='accept' AND m.acknowledged_at IS NOT NULL`,
+         AND m.kind='completed' AND m.decision='accept' AND m.acknowledged_at IS NOT NULL ORDER BY t.id`,
       row.task,
       row.owner,
       row.reviewer,
     );
+  }
+
+  // Derive both links from current accepted attempts under the same lock
+  // as submission. Recheck the saved receipt on the requester channel.
+  private mixedEvidence(row: Approved, finding: unknown) {
+    const accepted = this.accepted(row);
     requireAccess(
       typeof finding === "string" && !/[a-f0-9]{48}/i.test(finding),
     );
@@ -314,6 +332,26 @@ export class RequestBoard extends Store {
               row.generation,
             ).changes === 1,
           );
+          // Replacement invalidates the old TEMP grants even if the old
+          // connection is gone. Preserve the remote route and its receipts.
+          if (row.generation)
+            for (const { task, attempt } of this.all<{
+              task: number;
+              attempt: number;
+            }>(
+              `SELECT t.id task,t.attempt_id attempt FROM tasks t
+               JOIN cloud_routes c ON c.attempt_id=t.attempt_id AND c.approved=1
+               WHERE t.objective_id=? AND t.reviewer=?`,
+              row.task,
+              reviewer,
+            ))
+              this.event(
+                row.owner,
+                task,
+                attempt,
+                "cloud_revoked",
+                "Reviewer replaced",
+              );
           if (this.reviewObjective(row) === "assigned")
             this.claim(reviewer, attempt);
         });
@@ -355,12 +393,7 @@ export class RequestBoard extends Store {
           totals.workers <= approved.workers &&
           totals.corrections <= approved.corrections,
       );
-      const pending = this.all<{
-        id: number;
-        summary: string;
-        attempt: number;
-        evidence: string;
-      }>(
+      const pending = this.all<Report>(
         `SELECT m.id,m.body AS summary,a.id AS attempt,a.evidence FROM tasks t
              JOIN attempts a ON a.task_id=t.id AND a.id=t.attempt_id
              JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
@@ -396,9 +429,23 @@ export class RequestBoard extends Store {
             authorize,
           )
         : undefined;
+    const describe = ({ attempt, ...report }: Report) =>
+      team
+        ? { ...report, worker: this.cloudAttempt(attempt) ? "cloud" : "local" }
+        : report;
     return {
       team,
+      reference,
       requestId: id,
+      expires,
+      occurrence: () => {
+        const event = this.one<{ wake: string }>(
+          "SELECT wake FROM dot_requests WHERE id=?",
+          id,
+        );
+        requireAccess(event && current());
+        return event.wake;
+      },
       completed: () =>
         !this.db.isTransaction &&
         this.transaction(() => this.status(row).state === "done", true),
@@ -419,15 +466,8 @@ export class RequestBoard extends Store {
           this.transaction(
             () => ({
               brief: structuredClone(approved),
-              reports: authorize(caller, input).pending.map(
-                ({ attempt, ...report }) =>
-                  team
-                    ? {
-                        ...report,
-                        worker: this.cloudAttempt(attempt) ? "cloud" : "local",
-                      }
-                    : report,
-              ),
+              reports: authorize(caller, input).pending.map(describe),
+              ...(team && { accepted: this.accepted(row).map(describe) }),
             }),
             true,
           ),
@@ -457,9 +497,15 @@ export class RequestBoard extends Store {
             if (team) {
               if (input.decision === "accept")
                 this.citations(row, report.evidence);
-              if (this.cloudAttempt(report.attempt))
-                team.revoke(report.attempt);
-              else requireAccess(input.decision === "accept");
+              if (this.cloudAttempt(report.attempt)) {
+                if (
+                  this.one(
+                    "SELECT 1 FROM cloud_routes WHERE attempt_id=? AND approved=1",
+                    report.attempt,
+                  )
+                )
+                  team.revoke(report.attempt);
+              } else requireAccess(input.decision === "accept");
             }
             return this.acknowledge(
               reviewer,

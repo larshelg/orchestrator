@@ -220,6 +220,12 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.4 · Offline recovery
+
+On a writer signal, reconnect or deadline, reconcile the original objective, attempts, unresolved inbox, run and receipts on the disposable board. Give the trusted host a precise hold even when authority expires before the final acknowledgment deadline. Silence never authorizes a launch. Keep the Desktop dispatcher unchanged.
+
+Use one verified watch and one timer. Rotate signing material in memory, fence superseded subscriptions and require fresh pairing after listener loss. Keep the delivery ID through uncertain sends, including across unrelated reminders. Reconcile duplicate and stale notifications against current authority and decisions. Keep destinations and secrets out of evidence and logs.
+
 ### Stage 16.3 · Offline mixed review
 
 Keep one verified subscription across successive disposable boards. Only the trusted host can switch the active review. Require a fresh pairing, proof and reference for each brief. Keep reviewer calls separate from the seven private Worker tools. Bind cloud approval to the intended task, session, challenge and approved revision on every attempt. A correction needs a reason, a new challenge and a new grant in that same task.

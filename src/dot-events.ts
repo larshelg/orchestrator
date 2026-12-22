@@ -37,6 +37,7 @@ function allowed(ok: unknown): asserts ok {
 type Review = {
   reviewer: string;
   completed?(): boolean;
+  inspect(watchMs: number): object;
   active(): boolean;
   read(session: unknown, input: z.infer<typeof access>): object;
   decide(session: unknown, input: z.infer<typeof decision>): object;
@@ -82,7 +83,8 @@ export function reviewListener(
           allowed(delivery.success && delivery.data.url === scope.callback);
           if (req.method === "events/subscribe") {
             allowed(review.active());
-            verifying.add(extra);
+            // Only the latest refresh may replace the current signing key.
+            verifying = new WeakSet([extra]);
           }
         }
         return next();
@@ -114,7 +116,8 @@ export function reviewListener(
         .registerTool(
           {
             name: "read_trial_reports",
-            description: "Read outstanding reports for this review reference.",
+            description:
+              "Read pending reports and accepted team evidence for this review reference.",
             inputSchema: access.shape,
             annotations: { readOnlyHint: true, openWorldHint: false },
           },
@@ -145,18 +148,33 @@ export function reviewListener(
           review.completed?.() &&
           next.active(),
       );
+      verifying = new WeakSet();
       review.stop();
       review = next;
     },
+    disconnect() {
+      verifying = new WeakSet();
+      watch = undefined;
+    },
+    async reconcile() {
+      await this.publish();
+      return review.inspect(
+        watch && connected()
+          ? Math.max(0, watch.expiresAt.getTime() - Date.now())
+          : 0,
+      );
+    },
     async publish() {
       if (!connected()) return { sent: false };
-      return review.publish(async ({ id, reference }) => {
-        if (!watch || !connected()) return false;
+      const route = review;
+      return route.publish(async ({ id, reference }) => {
+        if (route !== review || !watch || !connected()) return false;
         const data = payload.parse({ reference, reason: "review" });
         return (await deliverEvent(watch, { id, name, data })).ok;
       });
     },
     close() {
+      verifying = new WeakSet();
       watch = undefined;
       review.stop();
     },

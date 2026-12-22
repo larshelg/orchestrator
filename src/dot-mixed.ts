@@ -70,10 +70,14 @@ export function mixedAssignment(
       );
       check(
         db.one<{ n: number }>(
-          "SELECT count(*) n FROM tasks WHERE reviewer=? AND state='queued' AND id IN (?,?)",
+          `SELECT count(*) n FROM tasks WHERE reviewer=? AND
+           ((id=? AND state='queued') OR (id=? AND (state='queued' OR
+             attempt_id=(SELECT attempt FROM acp_runs WHERE id=? AND reviewer=?))))`,
           reviewer,
-          input.local,
           input.cloud,
+          input.local,
+          request,
+          reviewer,
         )?.n === 2,
       );
       trialGrants(db);
@@ -112,6 +116,8 @@ export function mixedAssignment(
           job.cloud,
         );
         if (prior.length) {
+          const run = runs.status(reviewer, request);
+          check(run.taskId === job.local && run.provider?.unconfirmed === 0);
           check(
             prior.length === 1 &&
               prior[0].worker === job.thread &&

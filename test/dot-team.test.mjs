@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -10,6 +12,8 @@ import { cloudCatalog } from "../dist/cloud-catalog.js";
 import { RequestBoard } from "../dist/dot-requests.js";
 import { fixtureApproval } from "../scripts/acp-fixture.mjs";
 import { connectTrialWorker } from "../scripts/dot-mixed.mjs";
+import { pollInbox } from "../dist/dispatcher.js";
+import { followReview } from "../scripts/dot-recovery.mjs";
 import { reviewHost } from "../scripts/dot-test-host.mjs";
 
 const revision = "6ad8de366c952a929327e5be0accb0b989d62018";
@@ -51,7 +55,7 @@ async function fixture(t, spec, reviewer = randomUUID()) {
     criteria: "Report both durations with a file and line for each.",
     workers: 2,
     corrections: 1,
-    expiresAt: now + 900000,
+    expiresAt: now + 3600000,
     stopWhen: "Stop on a checkout mismatch or an uncertain send.",
   };
   db.register(owner, undefined, "Owner");
@@ -111,7 +115,7 @@ async function fixture(t, spec, reviewer = randomUUID()) {
       challenge,
       ...changes,
     });
-  function localReport() {
+  function localTurn() {
     const job = runs.take(reviewer);
     db.claim(runs.identity(job, true), job.attemptId);
     runs.ready(job, "ses_mixed", job.model, "medium");
@@ -121,6 +125,10 @@ async function fixture(t, spec, reviewer = randomUUID()) {
       inputBytes: 20,
       outputTokens: 10,
     });
+    return { job, confirm };
+  }
+  function localReport() {
+    const { job, confirm } = localTurn();
     const { summary, evidence } = report(spec, "local");
     const { messageId } = db.finish(
       runs.identity(job),
@@ -156,6 +164,9 @@ async function fixture(t, spec, reviewer = randomUUID()) {
     register,
     approve,
     localReport,
+    localTurn,
+    operator,
+    pair,
     status,
     finding,
     advance(ms) {
@@ -489,4 +500,520 @@ test("a citation outside the approved inputs cannot be accepted", async (t) => {
     /Request unavailable/,
   );
   assert.equal(f.db.inbox(f.reviewer)[0].decision, null);
+});
+
+// Count all prepared statements while the host waits. Advance the board and
+// its single timeout together without sleeping or polling the listener.
+function monitor(t, f, host) {
+  let timer,
+    state,
+    reads = 0;
+  const sql = f.db.db;
+  const prepare = sql.prepare.bind(sql);
+  sql.prepare = (...args) => {
+    reads++;
+    return prepare(...args);
+  };
+  const clock = {
+    setTimeout(fn, ms) {
+      assert.equal(timer, undefined);
+      assert(ms > 0);
+      timer = { fn, ms };
+      return timer;
+    },
+    clearTimeout() {
+      timer = undefined;
+    },
+  };
+  const observer = followReview(
+    host.listener,
+    (s) => {
+      state = s;
+    },
+    clock,
+  );
+  t.after(observer.stop);
+  return {
+    async signal() {
+      await observer.signal();
+      return state;
+    },
+    async due(ms) {
+      assert.equal(timer.ms, ms);
+      const before = reads;
+      f.advance(ms - 1);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(reads, before);
+      f.advance(1);
+      await timer.fn();
+      assert(reads > before);
+      return state;
+    },
+    idle() {
+      assert.equal(timer, undefined);
+    },
+  };
+}
+
+test("a lost callback produces one bounded inspection and a late local result completes the same run", async (t) => {
+  const f = await fixture(t, delivery);
+  const { pilot, reviewer, db } = f;
+  const host = await reviewHost(t, pilot, reviewer, f.pair);
+  await host.subscribe();
+  const input = await start(f);
+  const watch = monitor(t, f, host);
+  assert.equal((await watch.signal()).step, "wait");
+  const silent = await watch.due(30000);
+  assert.equal(silent.step, "inspect missing report");
+  assert.equal(silent.delay, 870000);
+  assert.deepEqual(
+    silent.children.map((c) => c.state),
+    ["assigned", "running"],
+  );
+  assert.equal(host.received.length, 1);
+  const cloud = await f.call("complete_task", {
+    ...input,
+    ...report(delivery, "cloud"),
+  });
+  const first = await watch.signal();
+  assert.equal(first.step, "review");
+  assert.equal(first.inbox[0].id, cloud.messageId);
+  const auth = {
+    ...f.credentials,
+    reference: host.received[1].event.data.reference,
+  };
+  await host.tool("review_trial_report", {
+    ...auth,
+    messageId: cloud.messageId,
+    decision: "accept",
+  });
+  assert.equal((await watch.signal()).step, "wait");
+  const local = f.localReport();
+  local.confirm(true);
+  local.close();
+  // No callback for the committed report. The outstanding timeout notices it.
+  const late = await watch.due(30000);
+  assert.equal(late.step, "review");
+  assert.deepEqual(
+    late.inbox.map((m) => m.id),
+    [local.messageId],
+  );
+  assert.equal(host.received.length, 3);
+  await host.tool("review_trial_report", {
+    ...auth,
+    messageId: local.messageId,
+    decision: "accept",
+  });
+  assert.equal((await watch.signal()).step, "submit");
+  const receipt = pilot.dot.finish(reviewer, { ...auth, finding: f.finding });
+  const done = await watch.signal();
+  assert.equal(done.objective.receipt, receipt.messageId);
+  assert.equal(done.step, "owner");
+  watch.idle();
+  verifyResult(f, delivery, local.messageId, cloud.messageId);
+  assert.equal(db.one("SELECT count(*) n FROM attempts").n, 3);
+});
+
+test("an unconfirmed send and then a stalled ACP lease hold the original attempt", async (t) => {
+  const f = await fixture(t, delivery);
+  const host = await reviewHost(t, f.pilot, f.reviewer, f.pair);
+  await host.subscribe();
+  const cloud = await start(f);
+  const { job, confirm } = f.localTurn();
+  const watch = monitor(t, f, host);
+  assert.equal((await watch.signal()).step, "inspect provider send");
+  confirm(true);
+  assert.equal((await watch.signal()).step, "wait");
+  const stalled = await watch.due(15000);
+  assert.equal(stalled.step, "inspect local run");
+  assert.equal(stalled.children[0].attempt, job.attemptId);
+  assert.equal(stalled.children[0].receipt, null);
+  assert.equal(stalled.children[0].local, "busy");
+  assert.equal(stalled.children[1].attempt, cloud.attemptId);
+  assert.equal(stalled.pendingSend, false);
+  assert.equal(stalled.delay, 885000);
+  assert.equal(f.db.one("SELECT count(*) n FROM acp_sends").n, 1);
+  assert.equal(f.db.one("SELECT count(*) n FROM attempts").n, 3);
+  assert.equal(host.received.length, 1);
+});
+
+test("a rotated watch cannot extend a job or hide awaiting_ack at expiry", async (t) => {
+  const f = await fixture(t, delivery);
+  const host = await reviewHost(t, f.pilot, f.reviewer, f.pair);
+  const sub = await host.subscribe();
+  const grant = await start(f);
+  const cloud = await f.call("complete_task", {
+    ...grant,
+    ...report(delivery, "cloud"),
+  });
+  const watch = monitor(t, f, host);
+  assert.equal((await watch.signal()).step, "review");
+  const original = host.delivery.secret;
+  const refresh = await host.refresh(3600000);
+  assert.equal(refresh.id, sub.id);
+  assert.notEqual(host.delivery.secret, original);
+  assert.equal((await watch.signal()).delay, 120000);
+  await watch.due(120000);
+  await watch.due(300000);
+  const expired = await watch.due(480000);
+  assert.equal(expired.step, "pair");
+  assert.equal(expired.inbox[0].id, cloud.messageId);
+  assert.equal(expired.inbox[0].state, "awaiting_ack");
+  assert.equal(expired.inbox[0].tries, 3);
+  watch.idle();
+  assert.equal(host.received.length, 4);
+  assert(host.received.every((entry) => entry.sub === sub.id));
+  assert.equal(new Set(host.received.slice(1).map((n) => n.id)).size, 3);
+  await assert.rejects(host.refresh());
+  await assert.rejects(
+    host.tool("read_trial_reports", {
+      ...f.credentials,
+      reference: host.received[1].event.data.reference,
+    }),
+  );
+  assert.equal((await host.listener.publish()).sent, false);
+  const evidence = JSON.stringify([
+    expired,
+    ...["events", "messages", "attempts", "deliveries", "dot_requests"].map(
+      (table) => f.db.all(`SELECT * FROM ${table}`),
+    ),
+  ]);
+  for (const secret of [host.delivery.url, original, "whsec_", f.pair.proof])
+    assert(!evidence.includes(secret));
+});
+
+// Kill an entire listener, including its SQLite connection, verified watch
+// and in-memory pairing. Only the independent receiver lives through both.
+const childSource = `
+import {readFileSync} from "node:fs";
+import {RequestBoard} from "./dist/dot-requests.js";
+import {reviewListener} from "./dist/dot-events.js";
+import {reviewRoute} from "./scripts/dot-recovery.mjs";
+import {rpc} from "./scripts/dot-test-host.mjs";
+const {time,id,operator,reviewer,auth,filter,delivery,point}=JSON.parse(readFileSync(0,"utf8"));
+const db=new RequestBoard(process.env.COORDINATOR_DB,"existing",()=>time);
+const pair=db.pairReviewer(id,reviewer);
+const pilot=pair.confirm(operator,pair.challenge);
+const route=reviewRoute(pilot,()=>true);
+const publish=route.publish;
+route.publish=send=>publish(async notice=>{
+  if(point==="before")process.kill(process.pid,"SIGKILL");
+  if(await send(notice))process.kill(process.pid,"SIGKILL");
+  throw Error("No acceptance");
+});
+const listener=reviewListener({...filter,subject:auth.extra.subject,callback:delivery.url},route);
+await rpc(listener.app,"events/subscribe",{name:"coordinator.attention_required",arguments:filter,delivery},auth);
+await listener.publish();
+throw Error("Crash point missed");
+`;
+
+async function interrupt(f, host, point) {
+  const child = spawn(
+    process.execPath,
+    ["--input-type=module", "-e", childSource],
+    {
+      env: { COORDINATOR_DB: f.path, SKYBRIDGE_TELEMETRY_DISABLED: "1" },
+      timeout: 15000,
+    },
+  );
+  let logs = "";
+  for (const stream of [child.stdout, child.stderr])
+    stream.on("data", (chunk) => {
+      logs += chunk;
+    });
+  const closed = once(child, "close");
+  const { auth, filter, delivery } = host;
+  child.stdin.end(
+    JSON.stringify({
+      time: f.db.now(),
+      id: f.pilot.requestId,
+      operator: f.operator,
+      reviewer: f.reviewer,
+      auth,
+      filter,
+      delivery,
+      point,
+    }),
+  );
+  const [, signal] = await closed;
+  assert.equal(signal, "SIGKILL");
+  for (const sensitive of [delivery.secret, delivery.url, auth.token])
+    assert(!logs.includes(sensitive));
+}
+
+function reopen(t, f, host) {
+  const db = new RequestBoard(f.path, "existing", f.db.now);
+  t.after(() => db.db.close());
+  const pair = db.pairReviewer(f.pilot.requestId, f.reviewer);
+  const pilot = pair.confirm(f.operator, pair.challenge);
+  host.restart(pilot);
+  return { pilot, proof: pair.proof, queue: pilot.queue };
+}
+
+for (const point of ["before", "after"]) {
+  test(`full listener loss ${point} webhook acceptance preserves the occurrence and committed reports`, async (t) => {
+    const f = await fixture(t, delivery);
+    const { db, reviewer, owner } = f;
+    const host = await reviewHost(t, f.pilot, reviewer, f.pair);
+    const grant = await start(f);
+    const local = f.localReport();
+    local.confirm(true);
+    local.close();
+    const cloud = await f.call("complete_task", {
+      ...grant,
+      ...report(delivery, "cloud"),
+    });
+    const original = f.pilot.occurrence();
+    const stale = { ...f.credentials, ...f.pilot.reviewNotice() };
+    await interrupt(f, host, point);
+    assert.equal(host.received.length, point === "before" ? 1 : 2);
+    assert.equal(
+      db.one("SELECT count(*) n FROM deliveries WHERE state='leased'").n,
+      2,
+    );
+    assert.equal(
+      db.one("SELECT count(*) n FROM events WHERE kind='reminder_queued'").n,
+      0,
+    );
+    assert.equal(f.pilot.current(), false);
+    // Reminders addressed to the owner used to change the retry ID.
+    db.send(reviewer, owner, "Unrelated notice");
+    await pollInbox(db, owner, async () => true);
+    db.acknowledge(owner, db.inbox(owner)[0].id, "ack", "Seen");
+    f.advance(29999);
+    await assert.rejects(host.subscribe());
+    assert.equal((await host.listener.publish()).sent, false);
+    const { pilot, queue, proof } = reopen(t, f, host);
+    assert.equal((await host.listener.reconcile()).step, "subscribe");
+    await host.subscribe();
+    assert.equal((await host.listener.reconcile()).delay, 1);
+    f.advance(1);
+    const state = await host.listener.reconcile();
+    assert.equal(state.step, "review");
+    assert.equal(state.delay, 300000);
+    const first = host.received.at(-1);
+    assert.equal(first.id, original);
+    if (point === "after") {
+      assert.equal(host.received[1].id, original);
+      assert.notEqual(
+        host.received[1].event.data.reference,
+        first.event.data.reference,
+      );
+    }
+    const read = (event) =>
+      host.tool("read_trial_reports", {
+        queue,
+        proof,
+        reference: event.data.reference,
+      });
+    await assert.rejects(host.tool("read_trial_reports", stale));
+    if (point === "after") await assert.rejects(read(host.received[1].event));
+    const auth = { queue, proof, reference: first.event.data.reference };
+    const decision = {
+      ...auth,
+      messageId: cloud.messageId,
+      decision: "accept",
+    };
+    await host.tool("review_trial_report", decision);
+    f.advance(300000);
+    await host.listener.reconcile();
+    const later = host.received.at(-1);
+    assert.notEqual(later.id, original);
+    for (const notice of [later, later, first]) {
+      assert.deepEqual(
+        (await read(notice.event)).reports.map((r) => r.id),
+        [local.messageId],
+      );
+      await assert.rejects(host.tool("review_trial_report", decision));
+    }
+    await host.tool("review_trial_report", {
+      ...decision,
+      messageId: local.messageId,
+    });
+    pilot.dot.finish(reviewer, { ...auth, finding: f.finding });
+    verifyResult(f, delivery, local.messageId, cloud.messageId);
+    assert.equal(
+      db.one("SELECT count(*) n FROM events WHERE kind='accept'").n,
+      3,
+    );
+    assert.equal(db.one("SELECT count(*) n FROM attempts").n, 3);
+  });
+}
+
+test("watch expiry, disconnect, unsubscribe and revocation suspend real MCP calls and deliveries", async (t) => {
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const f = await fixture(t, delivery);
+  const { pilot, db, reviewer } = f;
+  const host = await reviewHost(t, pilot, reviewer, f.pair);
+  const sub = await host.subscribe({ ttlMs: 60000 });
+  const grant = await start(f);
+  const cloud = await f.call("complete_task", {
+    ...grant,
+    ...report(delivery, "cloud"),
+  });
+  const input = { ...f.credentials, ...pilot.reviewNotice() };
+  const read = () => host.tool("read_trial_reports", input);
+  const suspended = async (step) => {
+    await assert.rejects(read());
+    await assert.rejects(
+      host.tool("review_trial_report", {
+        ...input,
+        messageId: cloud.messageId,
+        decision: "accept",
+      }),
+    );
+    const state = await host.listener.reconcile();
+    assert.equal(state.step, step);
+    assert.equal(state.delay, undefined);
+    assert.equal(state.inbox[0].tries, 0);
+  };
+  assert.equal((await read()).reports.length, 1);
+  t.mock.timers.tick(60000);
+  f.advance(60000);
+  await suspended("subscribe");
+  for (const stop of [
+    () => host.listener.disconnect(),
+    () => host.unsubscribe(),
+  ]) {
+    assert.equal((await host.refresh()).id, sub.id);
+    assert.equal((await read()).reports.length, 1);
+    await stop();
+    await suspended("subscribe");
+  }
+  await host.refresh();
+  db.revokeRequest(f.operator, pilot.requestId);
+  await suspended("request revoked");
+  await assert.rejects(host.refresh());
+  assert.throws(() => db.pairReviewer(pilot.requestId, reviewer));
+  assert.equal(host.received.length, 1);
+});
+
+test("a replacement pairing holds an active cloud attempt instead of launching a replacement", async (t) => {
+  const f = await fixture(t, delivery);
+  const host = await reviewHost(t, f.pilot, f.reviewer, f.pair);
+  const grant = await start(f);
+  reopen(t, f, host);
+  await host.subscribe();
+  const state = await host.listener.reconcile();
+  assert.equal(state.step, "inspect cloud assignment");
+  assert.equal(state.children[1].attempt, grant.attemptId);
+  await assert.rejects(
+    f.call("complete_task", { ...grant, ...report(delivery, "cloud") }),
+  );
+  assert.equal(f.db.one("SELECT count(*) n FROM attempts").n, 3);
+  assert.equal(f.db.one("SELECT count(*) n FROM acp_runs").n, 1);
+});
+
+test("reopening a committed requeue preserves the reason and requires explicit correction approval", async (t) => {
+  const f = await fixture(t, delivery);
+  const { pilot, reviewer } = f;
+  const host = await reviewHost(t, pilot, reviewer, f.pair);
+  const grant = await start(f);
+  const { messageId } = await f.call("complete_task", {
+    ...grant,
+    summary: "Incomplete",
+    evidence: "[]",
+  });
+  const local = f.localReport();
+  local.confirm(true);
+  local.close();
+  const input = { ...f.credentials, ...pilot.reviewNotice() };
+  pilot.dot.decide(reviewer, {
+    ...input,
+    messageId: local.messageId,
+    decision: "accept",
+  });
+  const reason = "Supply the missing citation.";
+  pilot.dot.decide(reviewer, {
+    ...input,
+    messageId,
+    decision: "requeue",
+    reason,
+  });
+  const fresh = reopen(t, f, host);
+  await host.subscribe();
+  const state = await host.listener.reconcile();
+  assert.equal(state.step, "approve correction");
+  const [kept, queued] = state.children;
+  assert.equal(queued.attempt, grant.attemptId);
+  assert.equal(queued.receipt, messageId);
+  assert.equal(queued.decision, "requeue");
+  assert.equal(kept.decision, "accept");
+  const { team, db } = fresh.pilot;
+  assert.equal(db.one("SELECT count(*) n FROM attempts").n, 3);
+  team.bind({
+    local: kept.id,
+    cloud: queued.id,
+    thread: f.thread,
+    session: f.session,
+    model: models[1],
+    effort: "medium",
+  });
+  const { challenge, proof } = team.auth.register(f.session);
+  const approval = {
+    queue: fresh.queue,
+    proof: fresh.proof,
+    reference: team.launch,
+    thread: f.thread,
+    revision,
+    challenge,
+  };
+  assert.throws(() =>
+    team.approve(reviewer, { ...approval, thread: randomUUID() }),
+  );
+  const next = team.approve(reviewer, approval);
+  assert.equal(next.reason, reason);
+  const worker = team.auth.identity(f.session, proof);
+  db.claim(worker, next.attemptId);
+  const fixed = report(delivery, "cloud");
+  const result = db.finish(
+    worker,
+    next.attemptId,
+    "completed",
+    fixed.summary,
+    fixed.evidence,
+  );
+  await host.listener.reconcile();
+  const auth = {
+    queue: fresh.queue,
+    proof: fresh.proof,
+    reference: host.received.at(-1).event.data.reference,
+  };
+  await host.tool("review_trial_report", {
+    ...auth,
+    messageId: result.messageId,
+    decision: "accept",
+  });
+  fresh.pilot.dot.finish(reviewer, { ...auth, finding: f.finding });
+  verifyResult(f, delivery, local.messageId, result.messageId);
+});
+
+test("a fresh reviewer pairing can finish a fully decided team without a pending reminder", async (t) => {
+  const { f, cloud, local } = await acceptedPair(t);
+  local.confirm(true);
+  local.close();
+  const host = await reviewHost(t, f.pilot, f.reviewer, f.pair);
+  const { pilot, proof, queue } = reopen(t, f, host);
+  await host.subscribe();
+  const state = await host.listener.reconcile();
+  assert.equal(state.step, "submit");
+  assert.deepEqual(state.inbox, []);
+  assert.equal(host.received.length, 1);
+  const auth = { proof, queue, reference: state.reference };
+  const read = () => host.tool("read_trial_reports", auth);
+  await assert.rejects(host.tool("read_trial_reports", auth, f.session));
+  await assert.rejects(
+    host.tool("read_trial_reports", { ...auth, proof: f.credentials.proof }),
+  );
+  const { reports, accepted } = await read();
+  assert.deepEqual(reports, []);
+  assert.deepEqual(accepted, [
+    { id: local.messageId, worker: "local", ...report(delivery, "local") },
+    { id: cloud.messageId, worker: "cloud", ...report(delivery, "cloud") },
+  ]);
+  const finding = accepted.map((r) => r.summary).join(" ");
+  pilot.dot.finish(f.reviewer, { ...auth, finding });
+  await assert.rejects(read());
+  verifyResult(f, delivery, local.messageId, cloud.messageId);
 });

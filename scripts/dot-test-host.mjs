@@ -24,7 +24,7 @@ const post = z.union([
 
 // Simulate only the host. Run the real stateless MCP request handler, with
 // identity supplied by the transport, never by JSON-RPC arguments.
-async function rpc(app, method, params, authInfo) {
+export async function rpc(app, method, params, authInfo) {
   const server = await app.createServerInstance();
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
@@ -58,7 +58,7 @@ export async function reviewHost(
   echo = (value) => value,
 ) {
   const subject = randomUUID();
-  const key = randomBytes(32);
+  let key = randomBytes(32);
   const received = [];
   const receiver = createServer(async (req, res) => {
     let body = "";
@@ -89,10 +89,12 @@ export async function reviewHost(
   await once(receiver, "listening");
   t.after(() => new Promise((resolve) => receiver.close(resolve)));
   const callback = `http://127.0.0.1:${receiver.address().port}/hook`;
-  const listener = reviewListener(
-    { subject, queue, challenge, callback },
-    reviewRoute(p, () => true),
-  );
+  const create = (grant) =>
+    reviewListener(
+      { subject, queue, challenge, callback },
+      reviewRoute(grant, () => true),
+    );
+  let listener = create(p);
   t.after(() => listener.close());
   const auth = {
     token: randomUUID(),
@@ -130,7 +132,18 @@ export async function reviewHost(
     ).structuredContent;
   return {
     p,
-    listener,
+    get listener() {
+      return listener;
+    },
+    restart(grant) {
+      listener.close();
+      listener = create(grant);
+    },
+    refresh(ttlMs) {
+      key = randomBytes(32);
+      delivery.secret = `whsec_${key.toString("base64")}`;
+      return subscribe({ ttlMs });
+    },
     replace(next) {
       listener.replace(reviewRoute(next, () => true));
     },

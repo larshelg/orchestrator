@@ -4,12 +4,12 @@ title: Event-driven Coordinator
 status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.4"
+current_phase: "16.5"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. The supervising Director independently reviewed 16.3 and it is complete. [16.4](#164--recover-interrupted-work) awaits authorization. Rollout remains a separate decision.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review of [16.4 recovery](#164-offline-recovery) passed. The [16.5 packaging rehearsal](#165--rehearse-the-packaged-candidate) awaits authorization. Rollout remains a separate decision.
 
 ## Objective and scope
 
@@ -79,6 +79,8 @@ sequenceDiagram
 | 22 December 2026 | Implement 16.2 from `dd60765` | Reopen a disposable board after a lost reply. Use the existing owner for final acceptance and keep the Director outside the board. | User requested 16.2 only. |
 | 22 December 2026 | Implement 16.3 from `6ad8de3` | Verify two successive disposable jobs under one simulated watch. Stop for independent review before 16.4. | User authorized offline experiments only. |
 | 22 December 2026 | Complete 16.3 after independent review | Commit the reviewed changes on `codex/stage-16-3` and fast-forward local `main`. Leave 16.4 pending. | User confirmed the supervising Director’s review and authorized local integration only. |
+| 22 December 2026 | Implement 16.4 from `dc04280` | Reproduce interruption failures before changing recovery. Preserve Desktop dispatch. Stop for independent review before 16.5. | User authorized offline experiments and a separate worktree. |
+| 22 December 2026 | Complete 16.4 after independent review | Integrate the recovery work into local `main` while preserving the separate research and Stage 17 proposal. Leave 16.5 pending. | User authorized local commits and integration only. |
 
 ## Development checklist
 
@@ -103,9 +105,9 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.4 · Recover interrupted work
 
-- [ ] Drop a callback before a report, interrupt after a report and pause after the first decision. Reconcile the objective, attempts, inbox and receipts on reconnect or a bounded deadline. Cover a late local result and an [ACP stall](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b3-local-supervision). Recover known work or expose the exact unresolved step. Never relaunch on silence.
-- [ ] Restart the entire listener before and after webhook acceptance. Retry uncertain delivery with the same event ID. Give a later reminder a new ID. Check duplicate and out-of-order arrivals, watch refresh, expiry, disconnect, cancellation and revocation. A refresh cannot extend a job grant. Surface [undecided reports at expiry](../findings.md#mcp-events-replay) even when marked `awaiting_ack`.
-- [ ] Keep callback URLs and signing secrets out of board evidence and logs. Rotate signing material on refresh without creating a second watch. If authority cannot be re-established, suspend delivery until fresh pairing. Verify zero idle board scans by the event sender between known signals and deadlines for the controlled writers. Count any other processes or polling.
+- [x] Drop a callback before a report, interrupt after a report and pause after the first decision. Reconcile the objective, attempts, inbox and receipts on reconnect or a bounded deadline. Cover a late local result and an [ACP stall](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b3-local-supervision). Recover known work or expose the exact unresolved step. Never relaunch on silence. [Evidence](#164-offline-recovery)
+- [x] Restart the entire listener before and after webhook acceptance. Retry uncertain delivery with the same event ID. Give a later reminder a new ID. Check duplicate and out-of-order arrivals, watch refresh, expiry, disconnect, cancellation and revocation. A refresh cannot extend a job grant. Surface [undecided reports at expiry](../findings.md#mcp-events-replay) even when marked `awaiting_ack`. [Evidence](#164-offline-recovery)
+- [x] Keep callback URLs and signing secrets out of board evidence and logs. Rotate signing material on refresh without creating a second watch. If authority cannot be re-established, suspend delivery until fresh pairing. Verify zero idle board scans by the event sender between known signals and deadlines for the controlled writers. Count any other processes or polling. [Evidence](#164-offline-recovery)
 
 ### 16.5 · Rehearse the packaged candidate
 
@@ -186,6 +188,43 @@ The [request board](../../src/dot-requests.ts) derived the receipt from current 
 **Verification.** Node 26.7.0, pnpm 11.25.0, Skybridge 2.1.3. All 41 dot tests and all 362 project tests passed. Targeted lint passed. Biome suggested a template literal in an unrelated reminder test. The ordinary preview listed exactly the 30 tools visible to a Coordinator. Comparing that role with the entire Desktop allowlist initially included six Worker-only names. The source digest begins `fe9f7747c02e`. The packaged build remains `12f8e8f77329`, schema 16.
 
 **Limits.** Real SQLite transactions, MCP calls, signed webhooks and ACP accounting. The host simulated identities, supplied the observed revision and invoked scoped approval and final submission locally. Workers, provider responses and reviewer judgment were scripted. The host and owner still verify the meaning of the evidence. A Skybridge help invocation attempted telemetry and failed at DNS. Builds and preview used disabled telemetry. The preview, loopback receiver and temporary boards were closed. The offline trial used no live chat, external provider, tunnel, production board or installation. Local Git integration leaves the installed release unchanged. Work stops before 16.4.
+
+### 16.4 offline recovery
+
+**22 December 2026 · Complete after independent review.** Reviewed on `codex/stage-16-4` from `dc04280` with source digest prefix `6ed250b34224`. With Node 24+, the locked dependencies and loopback available, run from the project root. The focused command runs 29 tests, including the earlier [publisher controls](../../test/dot-recovery.test.mjs).
+
+```sh
+export SKYBRIDGE_TELEMETRY_DISABLED=1
+pnpm run build
+node --test test/dot-events.test.mjs test/dot-recovery.test.mjs test/dot-team.test.mjs
+node --test test/dot-*.test.mjs
+node --test test/desktop-delivery.test.mjs test/reminders.test.mjs test/reviewer-reminders.test.mjs
+pnpm check
+```
+
+**Failures and decisions.** First ran the 16.3 mixed fixture on a fresh disposable board. These observations determined the changes.
+
+| Observation | Change and repeat |
+| --- | --- |
+| With both assignments committed but no callback or report, the inbox had no deadline. | The [host](../../scripts/dot-recovery.mjs) checks once 30 seconds after observed task activity. It identified the missing reports and retained the two attempts. A later missed local signal after the cloud decision was recovered at the next bound. |
+| After a failed send, queuing a reminder to the owner changed the reviewer's retry ID. | A random occurrence ID now lives on the request. A SQLite trigger advances it with a successful delivery or closure of the last outstanding attempted message. The same owner reminder between crash and retry left the ID unchanged. |
+| A fresh connection read the saved cloud report but failed to decide it with `no such table: temp.cloud_grants`. | On confirmed replacement the [request board](../../src/dot-requests.ts) retires previous cloud authority through the existing revocation event. A committed report remains reviewable. An unfinished remote attempt requires inspection. |
+| At expiry one undecided message remained `awaiting_ack` with no next check. | The deadline now includes grant and watch expiry. In the three-delivery replay the host surfaced the pending report at minute 15, before the minute-22 delivery deadline. There was no fourth send. |
+| With both decisions saved, a fresh pairing had no pending report to supply a reference. The submission rehearsal failed at the scoped read. | Active reconciliation supplies the current reference. The paired review tool returns current accepted evidence separately. The reviewer submitted once from those citations. The listener denied a Worker and the old reviewer proof. |
+
+**Interrupted team.** The [mixed checks](../../test/dot-team.test.mjs) compared the original objective, child attempts, run, inbox, decisions and owner receipt. They kept a provider reservation on hold, confirmed its response, then let the busy ACP lease expire after 15 seconds without a report. The host identified the local attempt for inspection. The board retained one send and three attempts including the objective. No second launch. After a requeue the new reviewer recovered the prior attempt and reason. Only explicit approval with a new challenge in the same cloud task created a correction. The accepted local report remained intact.
+
+**Listener loss and watch changes.** Two Node child processes ran the [Skybridge listener](../../src/dot-events.ts) on separate test boards. Each was killed with its subscription, pairing and SQLite connection, once after leasing before HTTP delivery and once after HTTP 202 before recording success. A replacement needed fresh pairing and subscription. At 29,999 ms the lease still held. At 30,000 ms the retry reused the ID with a fresh reference. After the first decision a later reminder had a different ID. Repeated and reversed notifications returned only the remaining work under current authority. Each job ended with two child acceptances, one owner acceptance and one ACP run. Integrity and foreign keys passed.
+
+The [loopback receiver](../../scripts/dot-test-host.mjs) verified signatures after key rotation under the same subscription ID. A delayed verification could not overwrite the new key. Watch expiry, disconnection and unsubscribe suspended access and sends. Request revocation refused fresh pairing. Refresh did not move the job deadline. Captured child output and inspected board records contained neither the destination nor signing material.
+
+**Idle work.** One host process ran the sender, receiver and scripted participants. Each kill test added one short-lived listener process. No Desktop dispatcher, runner, recurring sender poll or other board polling process ran in these fixtures. The controlled clock counted zero SQLite statement preparations between signals and deadlines. A separate 2.1-second wall-clock observation counted 15 initial SQLite prepare/exec calls to arm the 30-second deadline, then zero additional calls and zero wakes. The host must signal after controlled writes, watch changes and reconnects. These trials used one reminder sender per reviewer. A silent job stays visible for inspection after the one-shot check.
+
+**Verification.** Node 26.7.0, pnpm 11.25.0, Skybridge 2.1.3. All 51 dot tests, 19 Desktop delivery and reminder tests and 372 tests in `pnpm check` passed. Targeted lint passed. The in-memory Skybridge preview matched all 30 ordinary reviewer tools and exposed no trial tool. The preview and receivers were stopped. Biome suggested a template literal in an unrelated reminder test. Working source digest prefix `6ed250b34224`, packaged build `12f8e8f77329`, schema 16.
+
+**Independent review.** The supervising Director rebuilt an isolated copy with the same source digest and reran all 51 dot tests and 19 Desktop delivery and reminder tests. All 70 passed. Four additional disposable checks passed. Cancelling after both Worker decisions prevented final submission. Overlapping signals produced one wake. A stale asynchronous response could not replace a newer hold or restart a stopped listener. An unconfirmed provider send held a pending cloud report until confirmation, then released one wake. The Desktop dispatcher and Worker delivery code were unchanged.
+
+**Limits.** Only new disposable request boards use the occurrence column and trigger. No upgrades of earlier trial files or ordinary boards. The host re-establishes identity and supplies fresh subscription material. No durable callback storage or automatic recovery of Worker credentials. Participants and provider responses were scripted. Live callback behavior and the cause of the original OpenCode stall remain unverified. No live chat, provider, tunnel, production board, installation or deployment. The next decision is whether to rehearse the packaged candidate in 16.5.
 
 ## Outcome and lessons
 

@@ -1,15 +1,15 @@
 ---
 id: "16"
 title: Event-driven Coordinator
-status: proposed
+status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.1"
+current_phase: "16.2"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**Proposal · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. This plan proposes an opt-in candidate and a real-project trial. Implementation, live trials and rollout await separate decisions.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1 passed offline](#161-offline-replay). Work pauses here for the decision on 16.2. Later phases and rollout await separate approval.
 
 ## Objective and scope
 
@@ -67,7 +67,7 @@ sequenceDiagram
 
 **Connection.** [OpenAI's event guide](https://developers.openai.com/plugins/build/mcp-events) describes authenticated subscription, verified callbacks, refresh and signed webhook delivery. [Dots can revisit tasks they create](https://learn.chatgpt.com/docs/dots/tasks-and-memory). The [private tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) carries incoming MCP calls. The Mac sends webhooks outward.
 
-**Open question for 16.1.** [15B.1](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b1-event-probe) used Skybridge 2.1.2. The [lockfile](../../pnpm-lock.yaml) resolves 2.1.3. Its event handler requires an authenticated subject or client ID before callback verification. Identify what the private connection can establish. A simulated subscriber belongs only in tests. If the connection cannot supply a verified identity, bring that decision back to the user before live work. Private pairing alone establishes no account identity.
+**Subscriber identity.** [15B.1](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b1-event-probe) used Skybridge 2.1.2. The [lockfile](../../pnpm-lock.yaml) resolves 2.1.3. Its event handler requires an authenticated subject or client ID before callback verification. The [16.1 listener](../../src/dot-events.ts) requires the expected subject. The [existing private gateway](../../src/cloud-http.ts) checks the local tunnel secret and passes no authenticated subject to MCP. Keep the simulated identity in tests. Choose how to authenticate the subscriber before live work.
 
 ## Decision history
 
@@ -75,6 +75,7 @@ sequenceDiagram
 | --- | --- | --- | --- |
 | 22 December 2026 | Target a hosted dot and retain local dispatch | Keep both routes supported. Count the work each removes or adds. | User decision after [15B](../reports/stage-15b-dot-coordinator.md#decision-history) |
 | 22 December 2026 | Propose a foreground candidate and read-only review of Coordinator itself | Test a useful result before considering edits or production access. | Director proposal in response to the planning request |
+| 22 December 2026 | Implement 16.1 only, from plan `40bb1f8` | Use a simulated subscriber and disposable board. Leave the installed release and private connection alone. | User approved the first checkpoint after committing the plan. |
 
 ## Development checklist
 
@@ -82,8 +83,8 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.1 · Restore one complete event flow
 
-- [ ] Add a Skybridge listener and one documented replay command to the repository. The proposed command after building is `node --test test/dot-events.test.mjs`. On a temporary board exercise discovery, a simulated authenticated subscription, callback verification, a committed report, one signed `coordinator.attention_required` event, a scoped read and one decision. Verify the signature and receipt independently. Close the listener and repeat from a clean checkout.
-- [ ] Reject an absent subscriber, wrong queue, invalid challenge and stale reference. A rolled-back report sends nothing. After unsubscribe, a matching commit stays silent. Keep event data to an opaque reference and a bounded reason. Keep secrets out of traces.
+- [x] Add a Skybridge listener and one documented replay command to the repository. After building, run `node --test test/dot-events.test.mjs`. On a temporary board exercise discovery, a simulated authenticated subscription, callback verification, a committed report, one signed `coordinator.attention_required` event, a scoped read and one decision. Verify the signature and receipt independently. Close the listener and repeat from a clean checkout. [Replay evidence](#161-offline-replay)
+- [x] Reject an absent subscriber, wrong queue, invalid challenge and stale reference. A rolled-back report sends nothing. After unsubscribe, a matching commit stays silent. Keep event data to an opaque reference and a bounded reason. Keep secrets out of traces. [Refusals and cancellation](#161-offline-replay)
 
 **Recommended first checkpoint.** Reproduce the missing transport without the original Mac session. Record how the subscriber was authenticated and what still needs a live check.
 
@@ -118,7 +119,25 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ## Evidence
 
-**Planning baseline · 22 December 2026.** Revision `3e79799` contains the [15B report](../reports/stage-15b-dot-coordinator.md) and 16 focused tests. Stage 14 remains installed at `12f8e8f77329`, schema 16. No Stage 16 checks have run. For each phase record revision, environment, real and simulated actors, observed result, interventions, cleanup and remaining uncertainty.
+**Planning baseline · 22 December 2026.** Revision `3e79799` contains the [15B report](../reports/stage-15b-dot-coordinator.md) and 16 focused tests. Stage 14 remains installed at `12f8e8f77329`, schema 16.
+
+### 16.1 offline replay
+
+**22 December 2026 · Passed.** On plan `40bb1f8` plus the working changes, run the [seven checks](../../test/dot-events.test.mjs) from the project root with Node 24+ and a local loopback socket available. The last command repeats the replay after a build.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run build
+node --test test/dot-events.test.mjs
+```
+
+**What ran.** Node 26.7.0, pnpm 11.25.0 and Skybridge 2.1.3. The test host supplied simulated authentication to the actual stateless MCP HTTP handler in memory. A real loopback receiver independently checked both signatures over the raw bodies. The [single-report fixture](../../scripts/dot-handoff.mjs) paired a simulated reviewer and committed a Worker report from a second process. The writer's completion triggered publication through the [existing inbox lease](../../scripts/dot-recovery.mjs). The signed event carried a reference and the reason `review`. The reviewer checked 4 + 6 + 8 and accepted 18. A separate read-only SQLite connection saw a pending decision after delivery and exactly one acceptance after review.
+
+**What failed and changed.** A delayed callback response originally restored a watch after unsubscribe. The listener now invalidates pending verifications on cancellation. The timed regression and ordinary unsubscribe both left later reports silent. A rollback sent nothing even when the writer tried to publish inside its transaction. A later committed report delivered once. Missing or wrong identity, a different callback, queue or pairing challenge, a failed callback echo, wrong session, wrong proof and stale reference all failed closed.
+
+**Independent repeat.** A fresh Git index checkout of the candidate started without dependencies, build output or local configuration. A frozen offline install and build reproduced all seven passes. Both checkouts matched the source digest beginning `c5a0988c4595`. All 23 dot tests and all 344 tests in `pnpm check` passed. Biome reported a pre-existing broken pnpm store link and a style suggestion in an unrelated test. The four changed code and test files passed targeted lint. The ordinary Skybridge preview listed 30 tools, including both views, with no event or trial tools. Both release packages verified as `12f8e8f77329`.
+
+**Limits and cleanup.** Local socket tests needed permission outside the filesystem sandbox. The preview, callback receivers and disposable boards were closed. No dot, tunnel, external account, live board or release activation was used. A host must still supply a verified subscriber and an approved callback. The replay uses a known writer signal and one in-memory subscription. Arbitrary writers, restart recovery and a live wake remain outside this result.
 
 ## Outcome and lessons
 

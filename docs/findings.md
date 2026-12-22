@@ -95,6 +95,8 @@ In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-result
 
 ## MCP Events discovery
 
+**22 December 2026 · [Review listener replay](plans/stage-16-event-driven-coordinator.md#161-offline-replay).** Skybridge 2.1.3 verifies a callback before it runs `onSubscribe`. Check the intended subscriber, filter and destination before that outbound request. Recheck authorization when verification returns. A delayed response restored a cancelled watch in the first [timing test](../test/dot-events.test.mjs). Invalidating pending verifications on unsubscribe kept the next report silent. Repeat this test when changing Skybridge or the request transport.
+
 **22 December 2026 · [Dot wake-up through a private plugin](reports/stage-15b-dot-coordinator.md#22-december-2026--15b1-event-probe).** Refresh the plugin catalog with the test listener running. Distinguish discovery, callback verification, webhook acceptance and action in the subscribed dot. Use a random event reference to fetch a separate marker. In 15B.1 the correct read arrived 82.507 seconds after webhook acceptance, followed by unsubscribe. A one-minute timeout would have missed it. One successful read establishes neither reviewer identity nor a delivery guarantee.
 
 **22 December 2026 · [Scoped dot review](reports/stage-15b-dot-coordinator.md#22-december-2026--15b2-private-handoff).** Separate the public pairing challenge, the private proof and the wake reference. The same host session and proof survived the event turn in one test. Require an exact match again on each decision. One callback can cover multiple committed reports. Waiting for a known writer to exit avoided idle SQL in this fixture. A missed signal or independent writer needs its own recovery check.

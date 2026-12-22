@@ -25,9 +25,9 @@ export function handoff(
   mode = "reports",
   reviewer = randomUUID(),
 ) {
-  requireScope(["reports", "local", "mixed"].includes(mode));
-  const local = mode !== "reports";
+  requireScope(["reports", "single", "local", "mixed"].includes(mode));
   const mixed = mode === "mixed";
+  const local = mode === "local" || mixed;
   const dir = mkdtempSync(join(tmpdir(), "coordinator-dot-"));
   const path = join(dir, "board.sqlite");
   const db = new Pilot(path, now, "");
@@ -41,11 +41,12 @@ export function handoff(
     ? "Check both addition reports independently. Keep verified work. Permit one correction from the same cloud task. Return one total."
     : local
       ? "Request the approved addition once. Check the subtotal independently. Stop on uncertainty."
-      : "Recompute both subtotals. Accept correct reports and requeue incorrect ones. No launches. Stop and ask the operator about anything else.";
+      : "Recompute each subtotal. Accept correct reports and requeue incorrect ones. No launches. Stop and ask the operator about anything else.";
   const reports = [
     ["A", "4+6+8", "18"],
     ["B", "3+5+7+9+11", "34"],
   ];
+  if (mode === "single") reports.pop();
   let pairing,
     approved = false,
     closed = false,
@@ -81,7 +82,7 @@ export function handoff(
         requestId,
         queue,
         deadline: pairing.expires,
-        limit: local && !mixed ? 1 : 2,
+        limit: mode === "local" ? 1 : reports.length,
         ...(mixed && { cloudAttempts: 2 }),
       });
       const { taskId, attemptId } = db.delegate(

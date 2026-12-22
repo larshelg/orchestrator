@@ -51,11 +51,14 @@ export async function publishReview(store, reviewer, current, send) {
 export function reviewRoute(pilot, connected) {
   const { db, reviewer, dot } = pilot;
   let stopped = false;
-  const active = () => !stopped && connected() && pilot.current();
+  // A writer can see its own uncommitted rows. Never publish from inside it.
+  const active = () =>
+    !stopped && !db.db.isTransaction && connected() && pilot.current();
   function requireAccess() {
     if (!active()) throw Error("Review suspended.");
   }
   return {
+    active,
     next() {
       if (active() && pilot.reviewNotice()) return nextReview(db, reviewer);
     },

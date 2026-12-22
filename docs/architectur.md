@@ -658,6 +658,8 @@ Design new coordination workflows for a hosted dot such as Buddy. The user can [
 
 [Stage 16 proposes](plans/stage-16-event-driven-coordinator.md#findings-and-proposed-design) giving the dot the existing Orchestrator role for one objective. The owner keeps final acceptance. A separate local request lets the Director submit a preapproved brief and retrieve the scoped result without becoming a reviewer. This path is outside the installed release.
 
+The [16.1 listener](../src/dot-events.ts) runs separately in an [offline replay](plans/stage-16-event-driven-coordinator.md#161-offline-replay). Skybridge verifies the callback and signs the wake. The existing inbox lease controls delivery. The reviewer still needs the paired session, proof and current reference to decide the report. The test host supplies a simulated subject. The private Worker gateway supplies no subscriber identity.
+
 | Reviewer | How work resumes | Status |
 | --- | --- | --- |
 | Hosted dot | MCP Events wake the dot for approved work and unresolved decisions. Native Codex Cloud callbacks handle routine follow-ups in the same task. | Target for development. Tested on disposable boards only. |

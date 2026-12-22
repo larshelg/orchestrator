@@ -4,19 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · Proposed**
+**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · 16.1 passed offline**
 
 **Direction.** The user chose a hosted dot with MCP Events for future coordination and retained [local Desktop dispatch](architectur.md#coordinator-delivery). Let the user stay in the Director chat. Keep the Director outside the board and the owner responsible for final acceptance.
 
-**Baseline.** Published `main` at `3e79799` includes the [15B comparison](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison), four pilot scripts and 16 focused tests. Buddy used zero Director relays across two fixed jobs. The local control used five. The temporary listener was removed. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off. The Stage 16 proposal is local to this checkout at planning time.
+**Baseline.** Local `main` contains plan `40bb1f8` above published `3e79799`. The [listener](../src/dot-events.ts) and [replay](../test/dot-events.test.mjs) initially live in the working changes on this checkout. Check for both files before resuming. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off.
 
-**Next decision.** Review [16.1](plans/stage-16-event-driven-coordinator.md#161--restore-one-complete-event-flow) first. The proposed checkpoint is one signed event, one authorized review and clean shutdown, reproducible from a fresh checkout with a simulated subscriber. Verify Skybridge 2.1.3 before depending on the old listener's behavior. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
+**Evidence.** [16.1](plans/stage-16-event-driven-coordinator.md#161-offline-replay) verified one signed wake and one decision. All seven replay checks passed from a clean checkout and all 344 project tests passed. A delayed verification could undo unsubscribe. The regression now passes.
 
-**In flight and authority.** None. The request covered planning only. No implementation, chat creation, watch, provider access, key use, tunnel, live board or installation is authorized by the plan.
+**Next decision.** [16.2](plans/stage-16-event-driven-coordinator.md#162--hand-off-a-real-brief) awaits approval. Start by replaying the same request after a lost reply and a board reopen. Require one objective and a scoped receipt. Before a live trial, decide how the private connection will establish the subscriber identity simulated in 16.1. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
+
+**In flight and authority.** None. Approval covered 16.1 offline only. No chat, watch, provider, key, tunnel, live board or installation was used.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the Stage 16 plan and 15B comparison. Explain the first offline checkpoint, what can be reused and what requires separate approval. No implementation or live actions.
+> Act as Director using $coordinator-director. Verify the 16.1 checkout and replay evidence. Explain the first 16.2 check, the proposed request boundary and the open identity decision. No implementation or live actions.
 
 ## Previous handoff at Stage 15B
 

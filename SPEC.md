@@ -220,6 +220,10 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.1 · Offline review listener
+
+On a disposable board, bind one authenticated subscriber to the approved queue, public challenge and test callback. Verify the callback before enabling delivery. Send one signed `coordinator.attention_required` notification for committed work. Its data carries only an opaque reference and the fixed reason `review`. The reviewer must still present the paired session and private proof to read or decide the report. Unsubscribe and shutdown stop delivery. Keep the listener separate from the installed catalogs. Only the test host may simulate authentication.
+
 ### Stage 15B.6 · Disposable operating comparison
 
 Use the [same mixed objective](docs/reports/stage-15b-dot-coordinator.md#15b6-is-it-easier-to-operate) with one local Desktop reviewer and two successive hosted jobs. Isolate all three boards. Address local reminders to the approved Desktop reviewer and stop that dispatcher before starting the hosted watch. Bind one private pairing to the two authorized hosted jobs only. Require a fresh objective reference, Worker task and grants on the second board. Preserve native task callbacks and allow a bounded event retry for an undecided report. Count Director relays, idle work, recovery and setup separately. Verify local operation again after removing the temporary connection. Leave the installed configuration unchanged.

@@ -2,7 +2,7 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Installed** · [Stage 10.5](reports/stage-10-5-reminders.md#project-rollout) runs build `ecfcc6074552`, schema 16. A fresh Desktop chat verified the pin. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
+**Installed** · [Stage 13](reports/stage-13-mission-control.md#project-rollout) runs build `76da6fb52c7c`, schema 16. A fresh Desktop chat verified the pin. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
 
 ## Open stages
 
@@ -17,10 +17,10 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified in development. Stage 10.5 remains installed. |
+| [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |
 | [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |
 | [11 · Simplify Coordinator itself](reports/stage-11-simplification.md) | Corrected the research board example and removed a redundant trial command on a prechecked client. Runtime unchanged. |
-| [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Installed. |
+| [10.5 · Reviewer-aware reminders](reports/stage-10-5-reminders.md) | One wake covered overlapping reports. An interrupted review resumed automatically after a two-minute retry. Shipped in 10.5. |
 | [10 · Simplification through self-use](reports/stage-10-simplification.md) | [Schema 16 candidate](reports/stage-10-simplification.md#candidate-acceptance) delivered all research assignments with zero manual relays. Read-only attempts cannot acquire workspaces. Two extra reviewer turns led to 10.5. Shipped with 10.5. |
 | [9 · Persistent Coordinator service](reports/stage-9-persistent-coordinator.md) | [Two local teams](reports/stage-9-persistent-coordinator.md#phase-99-evidence) applied verified changes with zero manual relays across one dispatcher restart. Single-Worker supervision passed separately on scripted inputs and remains experimental. |
 | [8.9 · Concurrency and service readiness](reports/stage-8-9-concurrency.md) | Reduced idle write attempts from 35 to two in the 25-Worker case. A disposable shared writer lowered burst latency. [8.9G corrections](reports/stage-8-9-concurrency.md#phase-g-evidence) integrated locally with 205 passing tests. [Publication still requires inspection after a crash](findings.md#interrupted-file-publication). No rollout. |

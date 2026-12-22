@@ -9,7 +9,7 @@ current_phase: null
 
 # Stage 13 · Mission Control
 
-**Completed in development.** Build `76da6fb52c7c` adds Mission Control alongside the existing board. The registered reviewer can inspect the current board without making decisions or triggering delivery. The installed Stage 10.5 release is unchanged.
+**Completed and installed.** Build `76da6fb52c7c` adds Mission Control alongside the existing board. The registered reviewer can inspect the current board without making decisions or triggering delivery. See the [project rollout](#project-rollout) for the native build check and remaining limits.
 
 ## Product brief
 
@@ -96,4 +96,12 @@ The clean trial missed two upgrade issues caught by the Director. A previous bui
 
 The Director's final `pnpm check` passed lint, formatting, TypeScript, the offline build and all 318 tests with no skips. Biome flagged a pre-existing broken pnpm store link and a template style suggestion in the reviewer reminder test. Both built resources matched the independently tested ones byte for byte. The new candidate `76da6fb52c7c` retains schema 16. The [release tests](../../test/installation.test.mjs) check one-view compatibility and missing or modified assets. `pnpm run verify` passed against the unchanged Stage 10.5 pin `ecfcc6074552` using an in-memory database.
 
-The three Desktop chats tested the development workflow using the installed MCP. The UI checks used Skybridge DevTools and a simulated host with the actual packaged resource. The dev server stopped. No live board, cloud, deployment, project commit or push. Native Desktop placement and screen reader behavior remain unverified. After a separately authorized release, verify the loaded build and both views in a registered reviewer chat before relying on the native presentation.
+The three Desktop chats tested the development workflow using the installed MCP. The UI checks used Skybridge DevTools and a simulated host with the actual packaged resource. The dev server stopped. The isolated development trial ended before publication and activation.
+
+### Project rollout
+
+22 December 2026 UTC. The user authorized commit, push and project deployment, plus one fresh local Desktop chat for a build check only. GitHub main received implementation `82bcacc` and the preceding Stage 11 and 12 report commit. The clean implementation commit reproduced build `76da6fb52c7c` with all 318 tests passing.
+
+**Data and recovery.** Both releases use schema 16. The Director saved a private SQLite online backup, previous config and previous pin beside the board. No migration ran. The packaged CLIs returned equivalent full and summary views for all four reviewers on private copies, accounting for timestamp, runtime metadata and the two new aggregate counts. Integrity and foreign keys passed. All 22 tables matched the backup on both copies and the live board before and after activation. Keep the backup private. For a compatible code rollback, follow the [operator checks](../operator.md#release-management) and select `pnpm run activate ecfcc6074552` if authorized. Preserve later writes.
+
+**Verification.** The project installer retained workspace access. `pnpm run board check` confirmed compatibility. `pnpm run verify` confirmed 30 Coordinator tools, both offline resources and 12 dedicated Worker tools. The fresh chat called only native `get_server_info`. Loaded, disk and configured builds matched `76da6fb52c7c` with `reloadRequired: false`. The pre-existing Director connection still reported Stage 10.5 with reload required. Reconnect older chats before expecting the new view. Native panel placement and screen reader behavior remain unverified. Cloud stayed off.

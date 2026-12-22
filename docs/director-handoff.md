@@ -4,17 +4,17 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · Stage 13 complete in development · Stage 10.5 installed**
+**22 December 2026 · Stage 13 installed · Schema 16**
 
 **Result.** [Mission Control](reports/stage-13-mission-control.md#product-brief) shares the board server and reviewer permissions. Ask “Show Mission Control” for the overview and “Show board” for detail on a supporting build. The isolated Coordinator accepted and applied two Worker submissions with one automatic reminder. All three trial worktrees retired. The Director audited and transferred the 14 files, corrected [two upgrade issues](reports/stage-13-mission-control.md#upgrade-findings) and ran the full suite. No outstanding trial work or chat permission.
 
-**Release.** Local main at `7591c8d` plus uncommitted Stage 13 changes. [Candidate](reports/stage-13-mission-control.md#adoption-and-release) `76da6fb52c7c` passed 318 tests and offline browser checks. Project pin `ecfcc6074552` still serves the existing board only. Both use schema 16. No live board, activation or push. Native placement remains untested.
+**Release.** [Project rollout](reports/stage-13-mission-control.md#project-rollout) of `82bcacc` on GitHub main. Build `76da6fb52c7c` passed 318 tests and offline browser checks. Four reviewer views matched across the prior and current releases. The project pin and a fresh native Desktop connection agree. A private backup exists beside the board. No migration ran.
 
-**Next action.** Review the local change with the user. Commit, publish and activate only within new instructions. If releasing, follow the [existing board procedure](operator.md#upgrade-an-existing-board) and verify both native views in a registered reviewer chat after reconnecting.
+**Next action.** Older connections can still report `ecfcc6074552`. Reconnect them and check native `get_server_info` before use. Native panel placement remains untested. Use the intended registered reviewer chat for a visual check when requested. Keep the Director off the live board.
 
 ### Prompt for the next Director
 
-> Act as Director. Review the Stage 13 report and confirm the current checkout and installed pin. Explain what remains before a native Mission Control check. Leave chats, boards and releases unchanged.
+> Act as Director. Read the Stage 13 rollout and roadmap. Check the loaded build and summarize what remains to verify in a reviewer chat. Leave boards and releases unchanged.
 
 ## Previous handoff at Stage 8.9G
 

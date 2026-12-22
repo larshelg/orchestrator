@@ -11,6 +11,7 @@
 | Order | Plan | Outcome |
 | --- | --- | --- |
 | In progress · 16.3 complete | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [Two mixed jobs passed offline](plans/stage-16-event-driven-coordinator.md#163-offline-mixed-review) on one watch with separate grants. Only one cloud report needed correction. Independent review passed. [16.4 recovery](plans/stage-16-event-driven-coordinator.md#164--recover-interrupted-work) awaits authorization. |
+| Proposed · after 16 | [17 · Overnight cloud operation](plans/stage-17-overnight-cloud-operation.md) | Hand off one approved job in the evening and inspect a verified result or blocker in the morning. [Test Buddy with two cloud tasks and the Mac off](plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) before deciding on hosting. |
 | Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | Desktop rejected third-party stdio subscriptions. [Keep the dispatcher](plans/stage-15-local-mcp-events.md#151-host-subscription-test) and revisit when host support changes. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |

@@ -1,10 +1,10 @@
 # A dot as Coordinator for local and cloud Workers
 
-**Mixed-team comparison complete in [15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) · Overnight hosting unscheduled** · 22 December 2026 · [Research index](README.md)
+**Mixed-team comparison complete in [15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) · [Overnight operation proposed in Stage 17](../plans/stage-17-overnight-cloud-operation.md)** · 22 December 2026 · [Research index](README.md)
 
 **User decision after 15B.** [A hosted dot with MCP Events](../architectur.md#coordinator-delivery) is the target for future coordination. Keep local Desktop dispatch supported and [autonomous ACP orchestration](acp-coordinator.md) frozen. The Mac stays online in this design. Overnight operation with the Mac off is a separate hosting decision.
 
-The [Stage 16 proposal](../plans/stage-16-event-driven-coordinator.md) covers the Mac-online workflow through a read-only trial on a real project. The hosting alternatives below remain unscheduled.
+[Stage 16](../plans/stage-16-event-driven-coordinator.md) covers the Mac-online workflow through a read-only trial on a real project. [Stage 17](../plans/stage-17-overnight-cloud-operation.md) owns the proposed overnight checks. This note retains the design alternatives and earlier evidence. Hosting and rollout remain undecided.
 
 ## One board and two conversations
 
@@ -76,6 +76,8 @@ The tunnel carries incoming MCP calls. Event webhooks go out to the host's verif
 
 The **Coordinator agent** delegates, reviews and decides. The **Coordinator service** enforces scope, stores the board and records evidence and receipts. A cloud conversation can keep running while the service it needs is unreachable.
 
+The [overnight plan](../plans/stage-17-overnight-cloud-operation.md#example-handoff) separates the evening handoff, execution cutoff and morning read. It starts by measuring what Buddy can handle without our service.
+
 | Mode | Agent | Service and Workers | Mac requirement |
 | --- | --- | --- | --- |
 | Local baseline | Desktop reviewer | Local board and authorized Desktop or ACP Workers | Online for local work |
@@ -98,29 +100,24 @@ Start with a dot if eligible. Check [account availability and usage](https://hel
 
 ## First experiment
 
-**Earlier proposal for Mac-off supervision.** The [hybrid study](../reports/stage-15b-dot-coordinator.md#development-checklist) paired a local Worker with a cloud Worker while the Mac was online. The alternative below isolates native supervision with two cloud tasks if overnight hosting becomes a goal. It is outside 15B.
+[17.1](../plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) isolates native supervision with two cloud tasks. The [hybrid study](../reports/stage-15b-dot-coordinator.md#development-checklist) paired a local Worker with a cloud Worker while the Mac was online. A successful cloud follow-up would establish native delegation. Board authorization, integration and overnight reliability need their own evidence.
 
-1. Verify the saved environment and actual repository revision. On 22 December the saved **Coordinator Development** configuration was runnable and targeted `main`. That inventory check did not start a task. [Published environments](https://learn.chatgpt.com/docs/environments/cloud-environments) can preserve an earlier checkout.
-2. Give the dot a bounded task count, end time and escalation rule. Ask it to start separate cloud tasks A and B in that environment. Have A inspect a synthetic example and B independently check it. Withhold one required result from B's initial response by design.
-3. Observe whether the dot notices the missing result, sends one follow-up to B in the original task, inspects the answer and reports both outcomes. Record thread references privately, actual revisions, approvals, manual interventions and usage. Count a manual relay as a failed autonomy check even if the answer is correct.
-4. Stop if it cannot create or revisit the intended tasks. A single response summarizing internal subagents would answer a different question. A pass establishes native delegation only. It leaves board authorization, integration and overnight reliability open.
-
-If both tests pass, the useful comparison is one local ACP Worker and one Codex Cloud Worker on a disposable board. Require a correction, interrupt a review and verify one decision per report. Count manual relays, extra turns, setup steps, background processes and recovery time against the local baseline. Stop if the reviewer needs broad access or the new path only relocates polling.
+On 22 December the saved **Coordinator Development** configuration was runnable and targeted `main`. That inventory check did not start a task. [Published environments](https://learn.chatgpt.com/docs/environments/cloud-environments) can preserve an earlier checkout. Verify the actual revision in each task and keep thread references private.
 
 ## Proposed hosted architecture
 
 ```mermaid
 flowchart TD
-    U[User approves bounded objective] --> D[Hosted Coordinator agent]
+    U[User approves brief in Director chat] -->|Evening handoff| S[Hosted Coordinator service]
+    S -.->|Wake for approved work| D[Buddy]
     D -->|Create and follow up| W[Separate Codex Cloud Workers]
     W -->|Native results| D
-    D <-->|Reviewer tools| S[Hosted Coordinator service]
+    D <-->|Reviewer tools| S
     W -->|Scoped reports and patches| S
     S <--> B[(Persistent SQLite board)]
     S --> V[Disposable verification checkout]
     V -->|Evidence| S
-    S -.->|Optional MCP Events| D
-    D --> R[Morning review]
+    S -->|Scoped status and evidence| R[Morning review in Director chat]
 ```
 
 A single always-on Node service with a persistent SQLite volume is one candidate. Railway offers [volumes](https://docs.railway.com/volumes), [scheduled backups](https://docs.railway.com/volumes/backups) and [optional sleeping](https://docs.railway.com/deployments/serverless). If selected, keep the service awake, rehearse restore and fence concurrent owners. Keep code execution separate from the board and its credentials. The [persistent service design](persistent-coordinator-service.md#proposed-service-boundary) covers ownership. We have not deployed or benchmarked this arrangement.
@@ -132,4 +129,4 @@ A single always-on Node service with a persistent SQLite volume is one candidate
 - **Continuity.** [Secure MCP Tunnel](https://developers.openai.com/api/docs/guides/secure-mcp-tunnels) requires an online client. Use [MCP Events](mcp-events.md) to investigate independent board updates such as ACP reports. Check whether native follow-up already covers the dot's own cloud tasks.
 - **Verification and stopping.** Bind submitted patches to the approved base, verify combined changes remotely and preserve reviewer receipts. Set a deadline, spend and retry limits, allowed paths and human-only decisions. Treat an approval pause as a recorded blocker. Test stopping delegated tasks and future schedules separately from pausing the dot.
 
-Revisit hosting after native supervision passes and an actual objective needs Mac-off operation. A final trial would need an independently observed offline interval, recovery after interruption, one decision per report and a morning summary reconciled against the board. Publishing changes or merging requires its own authorization.
+Revisit hosting at the [17.1 decision](../plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) if native supervision leaves a concrete need. The [morning access check](../plans/stage-17-overnight-cloud-operation.md#planning-evidence) shows why a stored result can still be unavailable to the Director. Publishing changes or merging requires its own authorization.

@@ -5,6 +5,8 @@ Start with the decision you need to make. These notes preserve alternatives and 
 | Question | Read | Revisit when |
 | --- | --- | --- |
 | How should a dot coordinate local and cloud Workers from one board? | [Cloud Coordinator](cloud-coordinator.md#one-board-and-two-conversations) | [Chosen direction](../architectur.md#coordinator-delivery) after [15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison). Revisit for a real project with repeated mixed-team handoffs. |
+| When should we delegate, and how many Workers would help? | [Task breakdown and team size](task-decomposition.md) | Revisit after the Stage 16 trial if the Director routinely supplies the split, Workers duplicate work or the fixed team leaves work waiting. |
+| Can Buddy learn the workflow once and choose approved specialists? | [Agent plugins and Worker profiles](agent-plugins.md) | Repeated setup prompts or role selection errors justify testing one skill on the existing connection. Revisit profiles during [Stage 7](../plans/stage-7-skill-governance.md). |
 | Can an idle reviewer wake without a separate dispatcher process? | [MCP Events](mcp-events.md) | [15B.5](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b5-recovery) reused delivery logic inside the listener. Recheck [15.1](../plans/stage-15-local-mcp-events.md#151-host-subscription-test) when Desktop accepts third-party stdio subscriptions. |
 | Could OpenCode run the local reviewer? | [ACP-driven Coordinator](acp-coordinator.md) | Research complete and frozen. [Revisit](acp-coordinator.md#when-to-revisit) for an unmet reviewer requirement. ACP Worker execution continues. |
 | Can a team keep working with the Mac off? | [Overnight operation](cloud-coordinator.md#what-has-to-stay-online) | An objective requires the board, verification and Workers to remain available independently of the Mac. |
@@ -32,6 +34,9 @@ flowchart LR
     F -->|Alternative reviewer| A[ACP reviewer research frozen]
     E[MCP Events] -->|Local wake-ups| P
     E -->|Cloud wake-ups| H[Dot as Coordinator]
+    H -->|Repeatable setup and delegation| W[Agent plugins and Worker profiles]
+    H -->|Decide what to delegate| T[Task breakdown and team size]
+    T -->|Choose eligible specialists| W
     H -->|If Mac-off work is needed| P
 ```
 

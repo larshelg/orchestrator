@@ -123,6 +123,8 @@ In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-result
 
 **22 December 2026 · [Reviewer expiry](reports/stage-15b-dot-coordinator.md#22-december-2026--15b5-recovery).** Check unresolved messages as well as `needs_attention` at the end of a grant. Three failed deliveries surfaced immediately on the third failure. Three accepted deliveries with no decision stayed `awaiting_ack` when the 15-minute grant expired before the minute-22 check. Preserve the work for authorized inspection and keep delivery suspended. Recheck against the actual retry intervals and grant duration.
 
+**22 December 2026 · [Reading a result after expiry](plans/stage-17-overnight-cloud-operation.md#planning-evidence).** The [request channel](../src/dot-requests.ts) checks the brief deadline for both submission and status. At `dc04280` the Director lost access to an accepted finding exactly at expiry. The decision and evidence survived reopening the disposable board two simulated hours later. When designing a later handoff, test read access independently of execution, including revocation and pending owner review. Extending the brief would also extend the window for work.
+
 **22 December 2026 · [Cursor experiment](future-work/mcp-events.md#sdk-experiment).** Process an event durably before advancing the saved cursor and deduplicate repeated IDs within a subscription. Saving while handling event 2 replayed 2 then 3. Saving after requesting the next item resumed at 3. Recheck iterator semantics on SDK upgrades and test process loss separately. The server stayed alive throughout.
 
 ## Long review turns and delivery leases

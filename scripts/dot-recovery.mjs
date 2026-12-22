@@ -30,24 +30,157 @@ export function nextReview(store, reviewer) {
   return Math.max(row.due, row.busy ?? 0, row.held ?? 0);
 }
 
-export async function publishReview(store, reviewer, current, send, requestId) {
+export async function publishReview(
+  store,
+  reviewer,
+  current,
+  send,
+  requestId,
+  occurrence,
+) {
   if (typeof send !== "function") throw Error("A private sender is required.");
   const due = current() ? nextReview(store, reviewer) : undefined;
   if (due === undefined || due > store.now()) return { sent: false, count: 0 };
   return pollInbox(store, reviewer, async () => {
     if (!current() || uncertain(store, reviewer))
       throw Error("Review suspended.");
-    // One isolated board and one sender. If the publisher died after HTTP
-    // acceptance, the previous committed receipt still names this occurrence.
-    // A later reminder after a recorded delivery gets its own ID.
-    const { last } = store.one(
-      "SELECT coalesce(max(id),0) AS last FROM events WHERE kind='reminder_queued'",
-    );
-    // A second disposable board on this watch starts at the same counter.
-    const scope = requestId ? `${reviewer}/${requestId}` : reviewer;
-    const id = createHash("sha256").update(`${scope}/${last}`).digest("hex");
+    // Historical 15B fixtures have no request binding and one sender.
+    const id = occurrence ? occurrence() : legacyId(store, reviewer, requestId);
     if ((await send(id)) !== true) throw Error("No delivery receipt.");
   });
+}
+
+function legacyId(store, reviewer, requestId) {
+  const { last } = store.one(
+    "SELECT coalesce(max(id),0) AS last FROM events WHERE kind='reminder_queued'",
+  );
+  const scope = requestId ? `${reviewer}/${requestId}` : reviewer;
+  return createHash("sha256").update(`${scope}/${last}`).digest("hex");
+}
+
+// Trusted local inspection only. No message text, proof, destination or
+// privilege to act. Keep the original attempt even after an owner requeue.
+function inspect(pilot, watchMs) {
+  const { db, reviewer, requestId, expires } = pilot;
+  return db.transaction(() => {
+    const objective = db.one(
+      `SELECT t.id,r.attempt,CASE WHEN t.attempt_id=r.attempt THEN t.state ELSE 'needs_attention' END state,
+       t.updated_at updated,m.id receipt,m.decision,r.revoked,json_extract(r.brief,'$.expiresAt') deadline
+       FROM dot_requests r JOIN tasks t ON t.id=r.task
+       LEFT JOIN messages m ON m.attempt_id=r.attempt AND m.kind IN ('completed','failed')
+       WHERE r.id=? AND r.reviewer=?`,
+      requestId,
+      reviewer,
+    );
+    if (objective.state === "needs_attention")
+      return { objective, step: "inspect original objective" };
+    const children = db.all(
+      `SELECT t.id,t.state,t.updated_at updated,a.id attempt,m.id receipt,m.decision,
+       c.approved cloud,r.state local,r.expires
+       FROM tasks t LEFT JOIN attempts a ON a.id=coalesce(t.attempt_id,
+         (SELECT max(id) FROM attempts WHERE task_id=t.id))
+       LEFT JOIN messages m ON m.attempt_id=a.id AND m.kind IN ('completed','failed')
+       LEFT JOIN cloud_routes c ON c.attempt_id=a.id
+       LEFT JOIN acp_runs r ON r.attempt=a.id
+       WHERE t.objective_id=? AND t.reviewer=? ORDER BY t.id`,
+      objective.id,
+      reviewer,
+    );
+    const inbox = db.all(
+      `SELECT m.id,m.attempt_id attempt,m.kind,d.state,d.tries
+       FROM messages m JOIN deliveries d ON d.message_id=m.id
+       WHERE m.recipient=? AND m.acknowledged_at IS NULL ORDER BY m.id`,
+      reviewer,
+    );
+    const now = db.now();
+    const active = pilot.current();
+    const pendingSend = !!uncertain(db, reviewer);
+    const local = children.find((c) => c.local);
+    const stalled = local && local.expires !== null && local.expires <= now;
+    const due =
+      active && watchMs > 0 && inbox.some((m) => m.kind === "completed")
+        ? nextReview(db, reviewer)
+        : undefined;
+    // A single missed-callback check per observed change. Re-reading a
+    // silent board cannot move this bound forward or cause a relaunch.
+    const checkAt =
+      Math.max(objective.updated, ...children.map((c) => c.updated)) + 30_000;
+    function nextStep() {
+      if (objective.state !== "running") return "owner";
+      if (objective.revoked !== null) return "request revoked";
+      if (now >= objective.deadline) return "request expired";
+      if (!active) return "pair";
+      if (!watchMs) return "subscribe";
+      if (pendingSend) return "inspect provider send";
+      if (stalled || (local && ["failed", "stopped"].includes(local.local)))
+        return "inspect local run";
+      if (
+        children.some(
+          (c) =>
+            c.cloud === 0 &&
+            ["assigned", "running", "blocked"].includes(c.state),
+        )
+      )
+        return "inspect cloud assignment";
+      if (
+        inbox.some(
+          (m) => m.state === "needs_attention" || m.kind !== "completed",
+        )
+      )
+        return "inspect inbox";
+      if (inbox.length) return "review";
+      if (children.some((c) => c.decision === "requeue"))
+        return "approve correction";
+      if (local && local.local !== "finished" && local.receipt)
+        return "confirm local exit";
+      if (children.length && children.every((c) => c.state === "done"))
+        return "submit";
+      return now >= checkAt ? "inspect missing report" : "wait";
+    }
+    const step = nextStep();
+    const delay =
+      active && watchMs > 0
+        ? Math.min(
+            watchMs,
+            expires - now,
+            due > now ? due - now : Infinity,
+            checkAt > now && ["wait", "confirm local exit"].includes(step)
+              ? checkAt - now
+              : Infinity,
+            local?.expires > now ? local.expires - now : Infinity,
+          )
+        : undefined;
+    // A fresh pairing can owe a final submission with no message left to wake it.
+    const reference = active && watchMs > 0 ? pilot.reference : undefined;
+    return { objective, children, inbox, pendingSend, step, delay, reference };
+  }, true);
+}
+
+// The host signals on reconnect and controlled writes. One timer covers
+// callback loss, retry and expiry. Superseded async checks cannot rearm it.
+export function followReview(listener, report, clock = globalThis) {
+  let timer,
+    version = 0;
+  function stop() {
+    version++;
+    clock.clearTimeout(timer);
+  }
+  async function signal() {
+    stop();
+    const ticket = version;
+    let state;
+    try {
+      state = await listener.reconcile();
+    } catch {
+      state = { step: "inspect listener" };
+    }
+
+    if (ticket !== version) return;
+    if (state.delay !== undefined)
+      timer = clock.setTimeout(signal, state.delay);
+    report(state);
+  }
+  return { signal, stop };
 }
 
 export function reviewRoute(pilot, connected) {
@@ -63,6 +196,7 @@ export function reviewRoute(pilot, connected) {
     active,
     reviewer,
     completed: pilot.completed,
+    inspect: (watchMs) => inspect(pilot, watchMs),
     next() {
       if (active() && pilot.reviewNotice()) return nextReview(db, reviewer);
     },
@@ -74,6 +208,7 @@ export function reviewRoute(pilot, connected) {
         () => !!notice && active(),
         (id) => send({ id, ...notice }),
         pilot.requestId,
+        pilot.occurrence,
       );
     },
     ...(dot.launch && {

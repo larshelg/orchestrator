@@ -4,12 +4,12 @@ title: Event-driven Coordinator
 status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.2"
+current_phase: "16.3"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1 passed offline](#161-offline-replay). Work pauses here for the decision on 16.2. Later phases and rollout await separate approval.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery) and retained Desktop dispatch. [16.1](#161-offline-replay) and [16.2](#162-offline-handoff) passed offline. The two-Worker simulation in 16.3 awaits approval. Rollout remains a separate decision.
 
 ## Objective and scope
 
@@ -76,6 +76,7 @@ sequenceDiagram
 | 22 December 2026 | Target a hosted dot and retain local dispatch | Keep both routes supported. Count the work each removes or adds. | User decision after [15B](../reports/stage-15b-dot-coordinator.md#decision-history) |
 | 22 December 2026 | Propose a foreground candidate and read-only review of Coordinator itself | Test a useful result before considering edits or production access. | Director proposal in response to the planning request |
 | 22 December 2026 | Implement 16.1 only, from plan `40bb1f8` | Use a simulated subscriber and disposable board. Leave the installed release and private connection alone. | User approved the first checkpoint after committing the plan. |
+| 22 December 2026 | Implement 16.2 from `dd60765` | Reopen a disposable board after a lost reply. Use the existing owner for final acceptance and keep the Director outside the board. | User requested 16.2 only. |
 
 ## Development checklist
 
@@ -90,8 +91,8 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.2 · Hand off a real brief
 
-- [ ] Bind the request to the operator, project revision, allowed inputs, acceptance criteria, Worker and correction limits, expiry and stopping conditions. Submit twice across a lost reply and reopen the same board. Return the original objective. Reject a changed brief under the same ID.
-- [ ] Pair the intended reviewer and scope every read and decision to the active objective. Deny a Worker, another session, a stale proof and a revoked grant. Verify the Director can retrieve only the request's status, authorized evidence and final decision, including after reconnect.
+- [x] Bind the request to the operator, project revision, allowed inputs, acceptance criteria, Worker and correction limits, expiry and stopping conditions. Submit twice across a lost reply and reopen the same board. Return the original objective. Reject a changed brief under the same ID. [Retry and rollback evidence](#162-offline-handoff)
+- [x] Pair the intended reviewer and scope every read and decision to the active objective. Deny a Worker, another session, a stale proof and a revoked grant. Verify the Director can retrieve only the request's status, authorized evidence and final decision, including after reconnect. [Pairing and result checks](#162-offline-handoff)
 
 ### 16.3 · Coordinate two Workers without fixed answers
 
@@ -138,6 +139,24 @@ node --test test/dot-events.test.mjs
 **Independent repeat.** A fresh Git index checkout of the candidate started without dependencies, build output or local configuration. A frozen offline install and build reproduced all seven passes. Both checkouts matched the source digest beginning `c5a0988c4595`. All 23 dot tests and all 344 tests in `pnpm check` passed. Biome reported a pre-existing broken pnpm store link and a style suggestion in an unrelated test. The four changed code and test files passed targeted lint. The ordinary Skybridge preview listed 30 tools, including both views, with no event or trial tools. Both release packages verified as `12f8e8f77329`.
 
 **Limits and cleanup.** Local socket tests needed permission outside the filesystem sandbox. The preview, callback receivers and disposable boards were closed. No dot, tunnel, external account, live board or release activation was used. A host must still supply a verified subscriber and an approved callback. The replay uses a known writer signal and one in-memory subscription. Arbitrary writers, restart recovery and a live wake remain outside this result.
+
+### 16.2 offline handoff
+
+**22 December 2026 · Passed.** On `dd60765` plus the working changes, repeat the [request tests](../../test/dot-requests.test.mjs) after the install and build above. The [shared test host](../../scripts/dot-test-host.mjs) needs a loopback socket.
+
+```sh
+node --test test/dot-requests.test.mjs
+```
+
+**Brief and retry.** The [request board](../../src/dot-requests.ts) adds one table only when creating a new, dedicated SQLite file. The trusted host approves a brief for a specific operator, requester, owner and reviewer. The request channel accepts only `submit` and `status`. After a lost reply a fresh Node process resubmitted the brief and recovered the original objective. A forced failure while binding the attempt rolled back the delegation and reviewer registration. Changing any brief field failed. Two requester channels under the same operator could neither access each other's work nor run overlapping objectives.
+
+**Concurrent submission.** In a separate check from the clean build, two Node processes opened the same approved board. Once both were ready, the host sent the same brief to both. Each returned objective 1. An independent read-only connection counted one binding, one delegation, one task and one attempt. Integrity and foreign keys passed.
+
+**Review and result.** The brief asked for the initial retry delay for a Desktop reviewer reminder. A scripted Worker reported 120,000 ms. A signed wake let the paired reviewer read and accept the report through MCP. The host submitted the reviewer's finding through the Store and the owner accepted it. The Director retrieved the same finding and citation after reconnecting without gaining a board role. Line 10 of the [retry schedule](../../src/dispatcher.ts) at `dd60765` confirms 120 seconds. Before acceptance the channel withheld the finding. It also withheld private notes, raw reports, extra fields and citations outside the approved inputs.
+
+**Boundaries.** The public challenge lasts five minutes. A confirmed proof lasts up to fifteen minutes and ends by the brief deadline. Replacing the pairing invalidated the old proof on a second connection. Wrong sessions, a Worker, stale references, revoked access, excess work and an unauthorized correction could not change a decision. An owner requeue initially hid the original decision because it cleared the current attempt. The [regression](../findings.md#mcp-events-replay) now preserves that decision and withholds a later attempt's accepted evidence.
+
+**Independent repeat and limits.** All 35 dot checks and all 356 tests in `pnpm check` passed. Targeted lint passed. The two unrelated Biome notices from 16.1 remain. A clean Git index checkout after a frozen offline install reproduced all 19 listener and request tests. Both source digests began `351bb5ab6a1a`. Both builds and the pinned release verified as `12f8e8f77329`. This was a local function channel with simulated identities and a scripted review. The operator and owner remain trusted to check the revision, stopping conditions and meaning of the finding. No live subscriber, Worker launch, board migration or release change. Linking a final receipt to two accepted Worker reports belongs to 16.3.
 
 ## Outcome and lessons
 

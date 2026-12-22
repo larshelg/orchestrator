@@ -113,6 +113,8 @@ In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-result
 
 ## MCP Events replay
 
+**22 December 2026 · [Request receipts after requeue](plans/stage-16-event-driven-coordinator.md#162-offline-handoff).** Requeue clears `tasks.attempt_id`. Looking up only the current attempt loses the decision and can follow a later reassignment. Save the original attempt ID with the request. Read the owner's decision for that attempt and withhold evidence when it is no longer current. The regression accepts a replacement result and verifies that the first requester still sees only the requeue.
+
 **22 December 2026 · [Hosted task callbacks and review deadlines](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison).** Count the handoffs the Director carries after setup. In the local control the Director relayed five messages for a cloud Worker. Buddy needed zero for each of two jobs on one watch. Native callbacks handled the ordinary follow-ups. When Buddy stopped after reading the final report, no Worker turn remained to wake it. A single deadline on the Mac brought it back. Keep one sender and check for undecided reports even after a successful read. A missed callback before any report exists needs a separate test.
 
 **22 December 2026 · [Interrupted review](reports/stage-15b-dot-coordinator.md#22-december-2026--15b5-recovery).** After an uncertain webhook receipt, retry the same occurrence with the same event ID. After a recorded delivery, give a later reminder a new ID. In either case, read the undecided reports again under current authority. Replaying the old reference after A was accepted returned only B. Keep a single sender per reviewer. The fixture's receipt counter assumes one isolated board.

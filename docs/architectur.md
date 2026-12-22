@@ -656,9 +656,11 @@ On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` fo
 
 Design new coordination workflows for a hosted dot such as Buddy. The user can [plan and review in the Director chat](future-work/cloud-coordinator.md#one-board-and-two-conversations). The dot manages the approved objective and follows up with Workers. The Mac stays online to run Coordinator MCP, enforce grants, execute local work and keep the SQLite board. Both routes use the same assignment, evidence and review rules.
 
-[Stage 16 proposes](plans/stage-16-event-driven-coordinator.md#findings-and-proposed-design) giving the dot the existing Orchestrator role for one objective. The owner keeps final acceptance. A separate local request lets the Director submit a preapproved brief and retrieve the scoped result without becoming a reviewer. This path is outside the installed release.
+[Stage 16](plans/stage-16-event-driven-coordinator.md#findings-and-proposed-design) uses the existing Orchestrator role for one delegated objective. The owner keeps final acceptance. This path is outside the installed release.
 
 The [16.1 listener](../src/dot-events.ts) runs separately in an [offline replay](plans/stage-16-event-driven-coordinator.md#161-offline-replay). Skybridge verifies the callback and signs the wake. The existing inbox lease controls delivery. The reviewer still needs the paired session, proof and current reference to decide the report. The test host supplies a simulated subject. The private Worker gateway supplies no subscriber identity.
+
+The [16.2 request board](../src/dot-requests.ts) stores the operator's approved brief and binds its request ID to the objective and first attempt in the same transaction as delegation. The Director can submit and check status through a local channel without joining the board. The [offline handoff](plans/stage-16-event-driven-coordinator.md#162-offline-handoff) returns only the original decision and, after acceptance, a finding with approved source references. Reviewer proofs stay in memory. Each new pairing invalidates the previous one across connections. The extra table exists only on disposable request boards.
 
 | Reviewer | How work resumes | Status |
 | --- | --- | --- |

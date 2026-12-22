@@ -10,7 +10,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| In progress · 16.2 pending approval | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [16.1 passed offline](plans/stage-16-event-driven-coordinator.md#161-offline-replay). Next, bind a real brief to one durable request. Preserve local dispatch and test for zero Director relays. |
+| In progress · 16.3 pending approval | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [16.2 passed offline](plans/stage-16-event-driven-coordinator.md#162-offline-handoff). A retry reopens the same objective and the Director can retrieve the accepted finding. Next, simulate two Workers and a selective correction. |
 | Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | Desktop rejected third-party stdio subscriptions. [Keep the dispatcher](plans/stage-15-local-mcp-events.md#151-host-subscription-test) and revisit when host support changes. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |

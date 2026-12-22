@@ -1,0 +1,373 @@
+import { randomBytes, randomUUID } from "node:crypto";
+import { closeSync, openSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { z } from "zod";
+import { Store } from "./store.js";
+import { validatePaths } from "./workspace-files.js";
+
+const text = z
+  .string()
+  .max(4000)
+  .refine((s) => s.trim().length > 0);
+const input = z.string().min(1).max(400);
+const brief = z.strictObject({
+  title: text,
+  project: text,
+  revision: z.string().regex(/^[0-9a-f]{40}$/),
+  inputs: z.array(input).min(1).max(64),
+  criteria: text,
+  workers: z.int().min(1).max(2),
+  corrections: z.int().min(0).max(1),
+  expiresAt: z.int().positive(),
+  stopWhen: text,
+});
+const approval = z.strictObject({
+  id: z.uuid(),
+  operator: z.uuid(),
+  owner: z.uuid(),
+  requester: z.uuid(),
+  reviewer: z.uuid(),
+  brief,
+});
+const request = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("submit"), id: z.uuid(), brief }),
+  z.strictObject({ op: z.literal("status"), id: z.uuid() }),
+]);
+const evidence = z.strictObject({
+  finding: text,
+  sources: z
+    .array(z.strictObject({ path: input, line: z.int().positive() }))
+    .min(1)
+    .max(32),
+});
+
+type Binding = Omit<z.infer<typeof approval>, "brief"> & {
+  brief: string;
+  task: number | null;
+  attempt: number | null;
+  generation: number;
+};
+type Approved = Binding & { approved: z.infer<typeof brief> };
+type ReviewAccess = { proof: string; queue: string; reference: string };
+
+function requireAccess(ok: unknown): asserts ok {
+  if (!ok) throw Error("Request unavailable.");
+}
+
+// Only explicit new trial files get the extra table. Reopen never installs
+// it or upgrades an existing board. No credentials or report copies here.
+export class RequestBoard extends Store {
+  constructor(path: string, mode: "create" | "existing", now = Date.now) {
+    requireAccess(isAbsolute(path));
+    if (mode === "create") closeSync(openSync(path, "wx", 0o600));
+    super(path, now, "", mode === "create" ? "open" : "existing");
+    try {
+      if (mode === "create")
+        this.db.exec(`CREATE TABLE dot_requests(
+          id TEXT PRIMARY KEY NOT NULL, operator TEXT NOT NULL, requester TEXT NOT NULL,
+          owner TEXT NOT NULL REFERENCES sessions(id), reviewer TEXT UNIQUE NOT NULL,
+          brief TEXT NOT NULL, task INTEGER UNIQUE REFERENCES tasks(id),
+          attempt INTEGER UNIQUE REFERENCES attempts(id), generation INTEGER NOT NULL DEFAULT 0,
+          revoked INTEGER, CHECK((task IS NULL)=(attempt IS NULL))
+        )`);
+      else
+        requireAccess(
+          this.one(
+            "SELECT 1 FROM sqlite_schema WHERE type='table' AND name='dot_requests'",
+          ),
+        );
+    } catch (error) {
+      this.db.close();
+      throw error;
+    }
+  }
+
+  // As in the 15B fixture, synchronous Store operations join the outer
+  // approval check. An exception rolls back the complete command.
+  override transaction<T>(fn: () => T, readOnly = false): T {
+    return this.db.isTransaction ? fn() : super.transaction(fn, readOnly);
+  }
+
+  // Only the trusted local host holds the board and can grant access.
+  approveRequest(value: unknown) {
+    const { id, operator, owner, reviewer, requester, brief } =
+      approval.parse(value);
+    validatePaths(brief.inputs);
+    this.transaction(() => {
+      this.coordinator(owner);
+      requireAccess(
+        brief.expiresAt > this.now() &&
+          requester !== reviewer &&
+          !this.session(requester) &&
+          !this.session(reviewer),
+      );
+      this.run(
+        `INSERT INTO dot_requests(id,operator,owner,requester,reviewer,brief)
+        VALUES (?,?,?,?,?,?)`,
+        id,
+        operator,
+        owner,
+        requester,
+        reviewer,
+        JSON.stringify(brief),
+      );
+    });
+  }
+
+  revokeRequest(operator: string, id: string) {
+    requireAccess(
+      this.run(
+        "UPDATE dot_requests SET revoked=? WHERE operator=? AND id=? AND revoked IS NULL",
+        this.now(),
+        operator,
+        id,
+      ).changes === 1,
+    );
+  }
+
+  private binding(id: string) {
+    const row = this.one<Binding>(
+      "SELECT * FROM dot_requests WHERE id=? AND revoked IS NULL",
+      id,
+    );
+    requireAccess(row);
+    const approved = brief.parse(JSON.parse(row.brief));
+    requireAccess(approved.expiresAt > this.now());
+    return { ...row, approved };
+  }
+
+  // Identities come from the local channel, never from a request body.
+  requester(operator: string, thread: string) {
+    return (value: unknown) => {
+      const parsed = request.safeParse(value);
+      requireAccess(parsed.success);
+      const msg = parsed.data;
+      // A caller must never receive a receipt for an uncommitted change.
+      return super.transaction(() => {
+        const row = this.binding(msg.id);
+        requireAccess(
+          row.operator === operator &&
+            row.requester === thread &&
+            !this.session(thread),
+        );
+        if (msg.op === "submit") {
+          requireAccess(JSON.stringify(msg.brief) === row.brief);
+          if (row.task !== null) return { objective: row.task };
+          requireAccess(
+            !this.one(`SELECT 1 FROM dot_requests r JOIN tasks t ON t.id=r.task
+            WHERE t.state NOT IN ('done','cancelled','failed')`),
+          );
+          const { taskId, attemptId } = this.delegate(
+            row.owner,
+            msg.brief.title,
+            row.brief,
+            msg.brief.criteria,
+            row.reviewer,
+            "Hosted reviewer",
+          );
+          this.run(
+            "UPDATE sessions SET pairing_hash=NULL WHERE id=?",
+            row.reviewer,
+          );
+          requireAccess(
+            this.run(
+              "UPDATE dot_requests SET task=?,attempt=? WHERE id=? AND task IS NULL",
+              taskId,
+              attemptId,
+              row.id,
+            ).changes === 1,
+          );
+          return { objective: taskId };
+        }
+        return this.status(row);
+      }, msg.op === "status");
+    };
+  }
+
+  private status(row: Approved) {
+    if (row.task === null) return { state: "approved" };
+    // Requeue clears the active attempt. Keep its owner's decision but
+    // never follow this task to a different attempt or its evidence.
+    const receipt = this.one<{
+      state: string;
+      decision: string | null;
+      evidence: string | null;
+    }>(
+      `SELECT CASE WHEN t.attempt_id=a.id THEN t.state ELSE 'needs_attention' END AS state,
+             m.decision,a.evidence FROM tasks t
+           JOIN attempts a ON a.task_id=t.id AND a.worker=t.orchestrator
+           LEFT JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker
+             AND m.recipient=t.owner AND m.kind IN ('completed','failed') AND m.acknowledged_at IS NOT NULL
+           WHERE t.id=? AND t.owner=? AND t.orchestrator=? AND a.id=?`,
+      row.task,
+      row.owner,
+      row.reviewer,
+      row.attempt,
+    );
+    if (!receipt) return { state: "needs_attention" };
+    const { state, decision } = receipt;
+    if (state !== "done" || decision !== "accept") return { state, decision };
+    try {
+      const accepted = evidence.parse(JSON.parse(receipt.evidence ?? ""));
+      if (accepted.sources.every((s) => row.approved.inputs.includes(s.path)))
+        return { state, decision, evidence: accepted };
+    } catch {
+      /* Withhold unstructured output. */
+    }
+    return { state: "needs_attention", decision };
+  }
+
+  private reviewObjective(row: Binding) {
+    const task = this.one<{ state: string }>(
+      `SELECT state FROM tasks WHERE id=? AND owner=? AND orchestrator=? AND attempt_id=?
+        AND state IN ('assigned','running')`,
+      row.task,
+      row.owner,
+      row.reviewer,
+      row.attempt,
+    );
+    requireAccess(task);
+    return task.state;
+  }
+
+  // The trusted host checks the public challenge with the intended session.
+  // A confirmed replacement invalidates old connections across processes.
+  pairReviewer(id: string, session: string) {
+    const row = this.binding(id);
+    const { reviewer, attempt, approved } = row;
+    requireAccess(session === reviewer && attempt);
+    this.reviewObjective(row);
+    const challenge = randomUUID();
+    const proof = randomBytes(24).toString("hex");
+    const deadline = this.now() + 300_000;
+    return {
+      challenge,
+      proof,
+      confirm: (operator: string, answer: string) => {
+        requireAccess(operator === row.operator && answer === challenge);
+        super.transaction(() => {
+          requireAccess(
+            this.now() < deadline && this.now() < approved.expiresAt,
+          );
+          requireAccess(
+            this.run(
+              `UPDATE dot_requests SET generation=generation+1
+            WHERE id=? AND generation=? AND revoked IS NULL`,
+              id,
+              row.generation,
+            ).changes === 1,
+          );
+          if (this.reviewObjective(row) === "assigned")
+            this.claim(reviewer, attempt);
+        });
+        return this.reviewGrant(row, proof);
+      },
+    };
+  }
+
+  private reviewGrant(row: Approved, proof: string) {
+    const { id, reviewer, task, approved } = row;
+    const expires = Math.min(this.now() + 900_000, approved.expiresAt);
+    const queue = randomUUID(),
+      reference = randomUUID();
+    let closed = false;
+    const current = () =>
+      !closed &&
+      this.now() < expires &&
+      Boolean(
+        this.one(
+          `SELECT 1 FROM dot_requests r JOIN tasks t ON t.id=r.task AND t.attempt_id=r.attempt
+           JOIN sessions s ON s.id=r.reviewer AND s.owner=r.owner AND s.role='orchestrator'
+           WHERE r.id=? AND r.generation=? AND r.revoked IS NULL
+             AND t.owner=r.owner AND t.orchestrator=r.reviewer AND t.state='running'`,
+          id,
+          row.generation + 1,
+        ),
+      );
+    const reports = () => {
+      requireAccess(current());
+      const totals = this.one<{ workers: number; corrections: number }>(
+        `SELECT count(DISTINCT t.id) AS workers, count(m.id) AS corrections
+             FROM tasks t LEFT JOIN attempts a ON a.task_id=t.id
+             LEFT JOIN messages m ON m.attempt_id=a.id AND m.decision='requeue'
+             WHERE t.objective_id=?`,
+        task,
+      );
+      requireAccess(
+        totals &&
+          totals.workers <= approved.workers &&
+          totals.corrections <= approved.corrections,
+      );
+      const pending = this.all<{
+        id: number;
+        summary: string;
+        evidence: string;
+      }>(
+        `SELECT m.id,m.body AS summary,a.evidence FROM tasks t
+             JOIN attempts a ON a.task_id=t.id AND a.id=t.attempt_id
+             JOIN messages m ON m.attempt_id=a.id AND m.sender=a.worker AND m.recipient=t.reviewer
+             WHERE t.objective_id=? AND t.owner=? AND t.reviewer=? AND t.state='review'
+               AND m.kind='completed' AND m.acknowledged_at IS NULL ORDER BY m.id`,
+        task,
+        row.owner,
+        reviewer,
+      );
+      return { pending, corrections: totals.corrections };
+    };
+    const authorize = (caller: unknown, input: ReviewAccess) => {
+      requireAccess(
+        caller === reviewer &&
+          input.proof === proof &&
+          input.queue === queue &&
+          input.reference === reference,
+      );
+      return reports();
+    };
+    return {
+      db: this,
+      reviewer,
+      queue,
+      current,
+      revoke() {
+        closed = true;
+      },
+      reviewNotice: () =>
+        this.transaction(
+          () => (reports().pending.length ? { reference } : undefined),
+          true,
+        ),
+      dot: {
+        read: (caller: unknown, input: ReviewAccess) =>
+          this.transaction(
+            () => ({
+              brief: structuredClone(approved),
+              reports: authorize(caller, input).pending,
+            }),
+            true,
+          ),
+        decide: (
+          caller: unknown,
+          input: ReviewAccess & {
+            messageId: number;
+            decision: "accept" | "requeue";
+          },
+        ) =>
+          this.transaction(() => {
+            const { pending, corrections } = authorize(caller, input);
+            requireAccess(pending.some((r) => r.id === input.messageId));
+            requireAccess(
+              input.decision === "accept" ||
+                (input.decision === "requeue" &&
+                  corrections < approved.corrections),
+            );
+            return this.acknowledge(
+              reviewer,
+              input.messageId,
+              input.decision,
+              "Scoped report review",
+            );
+          }),
+      },
+    };
+  }
+}

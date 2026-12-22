@@ -220,6 +220,12 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.2 · Offline request and review
+
+On a dedicated disposable board the local operator approves one brief for a specific requester and reviewer. Bind the project and revision, permitted inputs, acceptance criteria, Worker and correction limits, expiry and stopping conditions. Preserve the original objective and attempt across retries and reconnects. Refuse a different brief under the same request ID. The local requester can submit and check status without joining the board. Release only the owner's decision and authorized findings with citations after acceptance. Keep raw reports, private notes and credentials out of the result.
+
+Require local confirmation of the intended reviewer's public challenge. Bind each review to the active objective, current attempt, host session and temporary proof. Replacement, revocation and expiry fence earlier access. This phase uses scripted work and the existing review listener.
+
 ### Stage 16.1 · Offline review listener
 
 On a disposable board, bind one authenticated subscriber to the approved queue, public challenge and test callback. Verify the callback before enabling delivery. Send one signed `coordinator.attention_required` notification for committed work. Its data carries only an opaque reference and the fixed reason `review`. The reviewer must still present the paired session and private proof to read or decide the report. Unsubscribe and shutdown stop delivery. Keep the listener separate from the installed catalogs. Only the test host may simulate authentication.

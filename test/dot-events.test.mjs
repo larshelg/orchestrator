@@ -1,150 +1,21 @@
 import assert from "node:assert/strict";
-import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { once } from "node:events";
-import { createServer } from "node:http";
+import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/server";
-import { z } from "zod";
-import { reviewListener } from "../dist/dot-events.js";
 import { handoff } from "../scripts/dot-handoff.mjs";
-import { reviewRoute } from "../scripts/dot-recovery.mjs";
+import { reviewHost } from "../scripts/dot-test-host.mjs";
 
 const name = "coordinator.attention_required";
-const post = z.union([
-  z.strictObject({
-    type: z.literal("verification"),
-    challenge: z.string().min(1),
-  }),
-  z.strictObject({
-    eventId: z.string().min(1),
-    name: z.literal(name),
-    data: z.strictObject({ reference: z.uuid(), reason: z.literal("review") }),
-    timestamp: z.iso.datetime(),
-    cursor: z.null(),
-  }),
-]);
 
-// Simulate only the host. Run the real stateless MCP request handler, with
-// identity supplied by the transport, never by JSON-RPC arguments.
-async function rpc(app, method, params, authInfo) {
-  const server = await app.createServerInstance();
-  const transport = new WebStandardStreamableHTTPServerTransport({
-    sessionIdGenerator: undefined,
-    enableJsonResponse: true,
-  });
-  try {
-    await server.connect(transport);
-    const request = new Request("https://coordinator.invalid/mcp", {
-      method: "POST",
-      headers: {
-        accept: "application/json, text/event-stream",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-    });
-    const response = await transport.handleRequest(request, { authInfo });
-    const { result, error } = await response.json();
-    if (error) throw Error(`MCP rejected ${method} (${error.code})`);
-    if (result?.isError) throw Error("Tool rejected");
-    return result;
-  } finally {
-    await server.close();
-  }
-}
-
-async function fixture(t, echo = (challenge) => challenge) {
+async function fixture(t, echo) {
   const p = handoff(Date.now, "single");
   t.after(() => p.close());
-  const subject = randomUUID(),
-    session = randomUUID();
+  const session = randomUUID();
   const { queue } = p;
   const { challenge, proof } = p.dot.pair(session, queue);
   p.approve(challenge);
   p.submit(p.requestId);
-  const key = randomBytes(32);
-  const received = [];
-  const receiver = createServer(async (req, res) => {
-    let body = "";
-    for await (const chunk of req) body += chunk;
-    const id = req.headers["webhook-id"];
-    const timestamp = req.headers["webhook-timestamp"];
-    const signature = createHmac("sha256", key)
-      .update(`${id}.${timestamp}.${body}`)
-      .digest("base64");
-    if (
-      req.method !== "POST" ||
-      req.url !== "/hook" ||
-      !/^\d+$/.test(timestamp) ||
-      req.headers["webhook-signature"] !== `v1,${signature}`
-    ) {
-      received.push({ invalid: true });
-      return res.writeHead(400).end();
-    }
-    const event = post.parse(JSON.parse(body));
-    received.push({ id, sub: req.headers["x-mcp-subscription-id"], event });
-    if ("challenge" in event)
-      return res.end(
-        JSON.stringify({ challenge: await echo(event.challenge) }),
-      );
-    res.writeHead(202).end();
-  });
-  receiver.listen(0, "127.0.0.1");
-  await once(receiver, "listening");
-  t.after(() => new Promise((resolve) => receiver.close(resolve)));
-  const callback = `http://127.0.0.1:${receiver.address().port}/hook`;
-  const listener = reviewListener(
-    { subject, queue, challenge, callback },
-    reviewRoute(p, () => true),
-  );
-  t.after(() => listener.close());
-  const auth = {
-    token: randomUUID(),
-    clientId: "test",
-    scopes: [],
-    extra: { subject },
-  };
-  const call = (method, params, identity = auth) =>
-    rpc(listener.app, method, params, identity);
-  const filter = { queue, challenge };
-  const delivery = {
-    mode: "webhook",
-    url: callback,
-    secret: `whsec_${key.toString("base64")}`,
-  };
-  const subscribe = (changes, identity) =>
-    call(
-      "events/subscribe",
-      { name, arguments: filter, delivery, ...changes },
-      identity,
-    );
-  const unsubscribe = () =>
-    call("events/unsubscribe", {
-      name,
-      arguments: filter,
-      delivery: { url: callback },
-    });
-  const tool = async (tool, args, sid = session) =>
-    (
-      await call("tools/call", {
-        name: tool,
-        arguments: args,
-        _meta: { "openai/session": sid },
-      })
-    ).structuredContent;
-  return {
-    p,
-    listener,
-    received,
-    call,
-    subscribe,
-    unsubscribe,
-    tool,
-    filter,
-    delivery,
-    auth,
-    proof,
-  };
+  return reviewHost(t, p, session, { challenge, proof }, echo);
 }
 
 test("one verified callback and signed wake lead to one independently checked review", async (t) => {

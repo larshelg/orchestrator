@@ -4,21 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · 16.1 passed offline**
+**22 December 2026 · [Stage 16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) · 16.2 passed offline**
 
 **Direction.** The user chose a hosted dot with MCP Events for future coordination and retained [local Desktop dispatch](architectur.md#coordinator-delivery). Let the user stay in the Director chat. Keep the Director outside the board and the owner responsible for final acceptance.
 
-**Baseline.** Local `main` contains plan `40bb1f8` above published `3e79799`. The [listener](../src/dot-events.ts) and [replay](../test/dot-events.test.mjs) initially live in the working changes on this checkout. Check for both files before resuming. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off.
+**Baseline.** Local `main` contains plan `40bb1f8` and the [16.1 listener](../src/dot-events.ts) at `dd60765` above published `3e79799`. The [request board](../src/dot-requests.ts), [shared host](../scripts/dot-test-host.mjs) and [handoff tests](../test/dot-requests.test.mjs) initially live in this checkout's working changes. Verify their presence before resuming. The installed release remains Stage 14, build `12f8e8f77329`, schema 16, cloud off.
 
-**Evidence.** [16.1](plans/stage-16-event-driven-coordinator.md#161-offline-replay) verified one signed wake and one decision. All seven replay checks passed from a clean checkout and all 344 project tests passed. A delayed verification could undo unsubscribe. The regression now passes.
+**Evidence.** [16.2](plans/stage-16-event-driven-coordinator.md#162-offline-handoff) recovered a single objective after a lost reply and process restart. Only the intended reviewer could decide. The Director retrieved an owner-accepted finding after reconnecting. A requeue preserved the original decision without exposing a replacement attempt. All 356 project tests passed. A clean checkout reproduced the 19 listener and handoff tests.
 
-**Next decision.** [16.2](plans/stage-16-event-driven-coordinator.md#162--hand-off-a-real-brief) awaits approval. Start by replaying the same request after a lost reply and a board reopen. Require one objective and a scoped receipt. Before a live trial, decide how the private connection will establish the subscriber identity simulated in 16.1. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
+**Next decision.** [16.3](plans/stage-16-event-driven-coordinator.md#163--coordinate-two-workers-without-fixed-answers) awaits approval. Start with one offline brief, two simulated Workers and a final receipt linked to both accepted reports. Then reverse completion order on a second brief under the same watch and correct only the incomplete report. Before a live trial, decide how the private connection will establish the subscriber identity simulated in 16.1. [Local 15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) remains blocked independently.
 
-**In flight and authority.** None. Approval covered 16.1 offline only. No chat, watch, provider, key, tunnel, live board or installation was used.
+**In flight and authority.** None. Approval covered 16.2 offline only. No live chat, hosted watch, provider, key, tunnel, production board or release activation was used.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Verify the 16.1 checkout and replay evidence. Explain the first 16.2 check, the proposed request boundary and the open identity decision. No implementation or live actions.
+> Act as Director using $coordinator-director. Verify the 16.2 checkout and handoff evidence. Explain the first 16.3 experiment and how to keep one simulated watch separate from the two job grants. No implementation or live actions.
 
 ## Previous handoff at Stage 15B
 

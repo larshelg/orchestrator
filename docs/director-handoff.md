@@ -8,11 +8,9 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Result.** [Director observation](reports/stage-14-director-observation.md) allows temporary, read-only access to one board through Mission Control. The original board stays with registered reviewers. The [operator procedure](operator.md#director-observation) explains how to grant and revoke access without enrolling a Director.
 
-**Release.** [Stage 14 rollout](reports/stage-14-director-observation.md#project-rollout) of `ad29a24` on GitHub main. Build `bd3c7dd1c5fc` passed 320 tests and a fresh native Desktop build check. Installed observer access and revocation passed on a disposable board. A private backup exists beside the board. All four reviewer views matched across releases. No migration or live grant.
+**Release.** [Startup discovery rollout](reports/stage-14-director-observation.md#startup-discovery-rollout) of `f8c3e0a` on GitHub main. Build `12f8e8f77329` passed all 321 tests. A fresh Desktop chat confirmed Mission Control was listed before registration. The installed observer flow and revocation passed on a disposable board. The live board matched its private backup. No migration or new live grant.
 
-**Follow-up.** After restart, the Director bound to the authorized pilot but Desktop still showed the original two tools. The grant was revoked. The [startup discovery fix](reports/stage-14-director-observation.md#startup-discovery) passed 321 tests and a disposable installation as `12f8e8f77329`. The project remains on `bd3c7dd1c5fc`.
-
-**Next action.** After authorized rollout, verify the loaded build and initial tool list in a fresh connection. Test native Mission Control only with a specifically authorized target. Never use ordinary reviewer pairing for the Director.
+**Next action.** Reconnect any chat still reporting `bd3c7dd1c5fc`. Verify the loaded build and initial tool list. Native panel placement remains unverified. Test it only with a specifically authorized target and fresh observer grant. Never use ordinary reviewer pairing for the Director.
 
 ### Prompt for the next Director
 

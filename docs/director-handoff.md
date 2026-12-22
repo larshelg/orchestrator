@@ -4,25 +4,23 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 · [Stage 16.4](plans/stage-16-event-driven-coordinator.md#164-offline-recovery) · Complete after independent review**
+**22 December 2026 · [Stage 16.5](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) · Complete after independent offline review**
 
-**Goal and scope.** Recover interrupted reviews from the disposable board, expose uncertain work and preserve Desktop dispatch. All three [16.4 checks](plans/stage-16-event-driven-coordinator.md#164--recover-interrupted-work) passed offline.
+**Goal.** Package the foreground reviewer separately from the existing Desktop and cloud Worker catalogs. Preserve local delivery with cloud off. Both [16.5 checks](plans/stage-16-event-driven-coordinator.md#165--rehearse-the-packaged-candidate) passed.
 
-**Baseline.** Resume on local `main` following integration of `codex/stage-16-4`. The recovery changes build on `dc04280`. Check for `followReview` in the [recovery fixture](../scripts/dot-recovery.mjs) and source digest prefix `6ed250b34224`. The packaged build remains `12f8e8f77329`, schema 16. The installed release was untouched. Research and the Stage 17 proposal are independent of this phase.
+**Baseline.** Resume on local `main` after integrating `1829ec3` from `codex/stage-16-5` with the [16.7 plan](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) in `22c38b2`. Candidate `a072440d5699`, source digest prefix `38472dc0cb9f`, schema 16. The project still selects Stage 14 build `12f8e8f77329`. These changes are local.
 
-**Evidence.** The [reproduction commands and results](plans/stage-16-event-driven-coordinator.md#164-offline-recovery) cover 29 focused recovery tests and all 372 tests in `pnpm check`. Independent review reproduced 51 dot tests, 19 Desktop delivery and reminder tests and four additional cases on a disposable copy. Killing the listener before or after webhook acceptance preserved the retry ID. A later reminder used a new ID. Controlled writers produced no idle board scans or duplicate launches.
+**Evidence.** The [independent review](plans/stage-16-event-driven-coordinator.md#165-installed-rehearsal) reproduced all ten release files and passed 376 tests plus three additional checks covering failed pairing, disconnected reviewer delivery and revocation. The [runbook](../README.md#rehearse-the-foreground-reviewer-offline) uses a temporary installation, a simulated subscriber, loopback callbacks and a recording Desktop queue.
 
-**Decisions and limits.** See the [findings](findings.md#mcp-events-replay) and [recovery design](architectur.md#coordinator-delivery). Use one sender, one timeout and explicit host signals. Fresh pairing can recover committed reports. Hold uncertain provider sends and unfinished remote attempts for inspection. Only fresh disposable request boards have the new wake field. Scripted identities, Workers and provider responses leave live behavior and the original OpenCode stall unresolved.
+**Limits.** The [foreground host](architectur.md#foreground-reviewer-rehearsal) accepts one disposable request board. It requires a verified subject and test mode for [loopback callbacks](findings.md#mcp-events-replay). A live subscriber identity still needs verification. Keep older dispatchers off trial boards. Inspect abandoned reservations and uncertain sends before recovery. Desktop dispatch stays in service until its replacement passes 16.7.
 
-**In flight.** No running trials, outstanding external requests or cleanup.
+**In flight and authority.** No active trial, live subscription or outstanding cleanup. The user authorized local commit and integration through 16.5. No push, installation, deployment, chat, watch, provider call or tunnel access is authorized by this handoff.
 
-**Authority.** The user authorized local commits and integration through 16.4. No push, live trial, provider, tunnel, production board, release activation or work on 16.5 is authorized by this handoff.
-
-**Next action.** [16.5 · Rehearse the packaged candidate](plans/stage-16-event-driven-coordinator.md#165--rehearse-the-packaged-candidate) is the first open phase. If authorized, verify a temporary standalone installation can start without the source checkout, preserve separate reviewer and Worker catalogs and leave local Desktop operation and the installed release unchanged.
+**Next action.** [16.6 · Run the first real project](plans/stage-16-event-driven-coordinator.md#166--run-the-first-real-project) is the first open phase. Establish how the host will verify the subscriber. Confirm an available public revision and the trial scope with the user before starting live work. The dispatcher retirement plan follows a successful 16.6 review.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director. Read the current handoff and Stage 16 plan. Verify the integrated 16.4 baseline on local main and brief me on the smallest isolated 16.5 packaging rehearsal. Pause before implementation or live actions.
+> Act as Director using $coordinator-director. Read the current handoff and Stage 16 plan on local main. Confirm the integrated 16.5 baseline and identify the smallest safe route to an authenticated 16.6 trial. Brief me on any missing prerequisites and approvals before live work.
 
 ## Previous handoff at Stage 15B
 

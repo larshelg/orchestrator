@@ -41,13 +41,20 @@ export async function publishReview(
   if (typeof send !== "function") throw Error("A private sender is required.");
   const due = current() ? nextReview(store, reviewer) : undefined;
   if (due === undefined || due > store.now()) return { sent: false, count: 0 };
-  return pollInbox(store, reviewer, async () => {
-    if (!current() || uncertain(store, reviewer))
-      throw Error("Review suspended.");
-    // Historical 15B fixtures have no request binding and one sender.
-    const id = occurrence ? occurrence() : legacyId(store, reviewer, requestId);
-    if ((await send(id)) !== true) throw Error("No delivery receipt.");
-  });
+  return pollInbox(
+    store,
+    reviewer,
+    async () => {
+      if (!current() || uncertain(store, reviewer))
+        throw Error("Review suspended.");
+      // Historical 15B fixtures have no request binding and one sender.
+      const id = occurrence
+        ? occurrence()
+        : legacyId(store, reviewer, requestId);
+      if ((await send(id)) !== true) throw Error("No delivery receipt.");
+    },
+    "events",
+  );
 }
 
 function legacyId(store, reviewer, requestId) {

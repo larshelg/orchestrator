@@ -57,6 +57,7 @@ await build({
     cli: "dist/cli.js",
     acp: "dist/acp.js",
     cloud: "dist/cloud-gateway.js",
+    review: "scripts/dot-foreground.mjs",
   },
   outdir: "dist",
   outExtension: { ".js": ".mjs" },
@@ -66,7 +67,7 @@ await build({
   target: "node24",
   external: ["vite"],
   banner: {
-    js: `// Coordinator schema ${schemaVersion}\n// Coordinator cloud v2\n// Coordinator views v2\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
+    js: `// Coordinator schema ${schemaVersion}\n// Coordinator cloud v2\n// Coordinator views v2\n// Coordinator review v1\nimport {createRequire as _require} from "node:module"; const require=_require(import.meta.url);`,
   },
 });
 await copyFile("scripts/tools.json", "dist/tools.json");

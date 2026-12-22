@@ -220,6 +220,10 @@ The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a
 
 Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
 
+### Stage 16.5 · Installed foreground rehearsal
+
+Include the optional reviewer listener in the verified release without changing Desktop or cloud discovery. Require an existing disposable request board, matching project pin, one foreground sender and a trusted host that verifies the subscriber. Reject private Worker credentials alone. Keep the two reviewer tools and one event on a separate connection. Reserve that reviewer for Events even while disconnected. Preserve Desktop dispatch on ordinary boards with cloud disabled.
+
 ### Stage 16.4 · Offline recovery
 
 On a writer signal, reconnect or deadline, reconcile the original objective, attempts, unresolved inbox, run and receipts on the disposable board. Give the trusted host a precise hold even when authority expires before the final acknowledgment deadline. Silence never authorizes a launch. Keep the Desktop dispatcher unchanged.

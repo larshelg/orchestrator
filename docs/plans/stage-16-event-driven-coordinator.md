@@ -4,12 +4,12 @@ title: Event-driven Coordinator
 status: in_progress
 owner: director
 depends_on: ["15B"]
-current_phase: "16.5"
+current_phase: "16.6"
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery). [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review of [16.4 recovery](#164-offline-recovery) passed. The current phase is the [16.5 packaging rehearsal](#165--rehearse-the-packaged-candidate). After a successful [16.6 project](#166--run-the-first-real-project), [16.7](#167--retire-the-standalone-dispatcher) aims to retire the standalone dispatcher while preserving local Desktop delivery. Rollout remains a separate decision.
+**In progress · 22 December 2026.** The user chose [a hosted dot with MCP Events](../architectur.md#coordinator-delivery). [16.1](#161-offline-replay), [16.2](#162-offline-handoff) and [16.3](#163-offline-mixed-review) passed offline. Independent review passed for [16.4 recovery](#164-offline-recovery) and the [16.5 packaged rehearsal](#165-installed-rehearsal). The [16.6 real project](#166--run-the-first-real-project) awaits separate approval. After it succeeds, [16.7](#167--retire-the-standalone-dispatcher) aims to retire the standalone dispatcher while preserving local Desktop delivery. Rollout remains a separate decision.
 
 ## Objective and scope
 
@@ -82,7 +82,9 @@ sequenceDiagram
 | 22 December 2026 | Complete 16.3 after independent review | Commit the reviewed changes on `codex/stage-16-3` and fast-forward local `main`. Leave 16.4 pending. | User confirmed the supervising Director’s review and authorized local integration only. |
 | 22 December 2026 | Implement 16.4 from `dc04280` | Reproduce interruption failures before changing recovery. Preserve Desktop dispatch. Stop for independent review before 16.5. | User authorized offline experiments and a separate worktree. |
 | 22 December 2026 | Complete 16.4 after independent review | Integrate the recovery work into local `main` while preserving the separate research and Stage 17 proposal. Leave 16.5 pending. | User authorized local commits and integration only. |
+| 22 December 2026 | Rehearse 16.5 from `b2aee33` | Use the existing release and temporary pin. Keep the host and callbacks local. Stop before 16.6 for independent review. | User authorized this phase only, without commits, integration, push or deployment. |
 | 22 December 2026 | Plan [16.7](#167--retire-the-standalone-dispatcher) after 16.6 | Preserve local delivery and retire the standalone dispatcher once both routes pass. Keep the existing release working during the transition. | User requested a simplification phase. Implementation and rollout remain separate decisions. |
+| 22 December 2026 | Complete 16.5 after independent review | Integrate `1829ec3` into local `main` alongside the [16.7 plan](#167--retire-the-standalone-dispatcher) in `22c38b2`. Keep the installed release unchanged. | User authorized local commits and integration. The 16.6 trial remains pending. |
 
 ## Development checklist
 
@@ -113,8 +115,8 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.5 · Rehearse the packaged candidate
 
-- [ ] Package the opt-in foreground entry point and document startup, health, stop and recovery. From a separate temporary installation, run it without the source checkout. Verify catalog and build identity. Refuse a stale build, unsupported authentication or overlapping reviewer sender. Expose reviewer operations separately from the seven Worker tools. Keep the installed catalogs unchanged.
-- [ ] Run `pnpm check`, candidate verification and a cloud-off replay. The [team dispatcher](../../src/desktop-delivery.ts) also polls the reviewer. Verify ordinary Desktop assignments, blocker replies and reminders still arrive once. Confirm clean teardown, SQLite integrity, foreign keys, no active grants and an unchanged project pin. Rehearse any schema change on a copy first.
+- [x] Package the opt-in foreground entry point and document startup, health, stop and recovery. From a separate temporary installation, run it without the source checkout. Verify catalog and build identity. Refuse a stale build, unsupported authentication or overlapping reviewer sender. Expose reviewer operations separately from the seven Worker tools. Keep the installed catalogs unchanged. [Installed package and refusals](#165-installed-rehearsal)
+- [x] Run `pnpm check`, candidate verification and a cloud-off replay. The [team dispatcher](../../src/desktop-delivery.ts) also polls the reviewer. Verify ordinary Desktop assignments, blocker replies and reminders still arrive once. Confirm clean teardown, SQLite integrity, foreign keys, no active grants and an unchanged project pin. Rehearse any schema change on a copy first. [Cloud-off replay and cleanup](#165-installed-rehearsal)
 
 ### 16.6 · Run the first real project
 
@@ -238,7 +240,40 @@ The [loopback receiver](../../scripts/dot-test-host.mjs) verified signatures aft
 
 **Independent review.** The supervising Director rebuilt an isolated copy with the same source digest and reran all 51 dot tests and 19 Desktop delivery and reminder tests. All 70 passed. Four additional disposable checks passed. Cancelling after both Worker decisions prevented final submission. Overlapping signals produced one wake. A stale asynchronous response could not replace a newer hold or restart a stopped listener. An unconfirmed provider send held a pending cloud report until confirmation, then released one wake. The Desktop dispatcher and Worker delivery code were unchanged.
 
+**Merged verification · 22 December 2026.** The clean merge on local `main` at `b2aee33` passed `pnpm check` with all 372 tests, zero failures and zero skips. The checked record matched source digest prefix `6ed250b34224`, build `12f8e8f77329` and schema 16. Biome reported a pre-existing broken pnpm store link and an unrelated style suggestion. The documentation check resolved 2,056 local links and parsed 52 diagrams. These checks covered the 16.4 baseline. The separate 16.5 installation rehearsal remains open.
+
 **Limits.** Only new disposable request boards use the occurrence column and trigger. No upgrades of earlier trial files or ordinary boards. The host re-establishes identity and supplies fresh subscription material. No durable callback storage or automatic recovery of Worker credentials. Participants and provider responses were scripted. Live callback behavior and the cause of the original OpenCode stall remain unverified. No live chat, provider, tunnel, production board, installation or deployment. The next decision is whether to rehearse the packaged candidate in 16.5.
+
+### 16.5 installed rehearsal
+
+**22 December 2026 · Both checks and independent review passed offline.** Candidate `1829ec3` on `codex/stage-16-5` builds on `b2aee33`. Use Node 24+, pnpm from the lockfile and loopback. The [runbook](../../README.md#rehearse-the-foreground-reviewer-offline) covers startup, health, stop and recovery. From the prepared checkout with frozen dependencies, run
+
+```sh
+export SKYBRIDGE_TELEMETRY_DISABLED=1
+pnpm check
+node --test test/dot-installed.test.mjs
+node --test test/dot-*.test.mjs test/desktop-delivery.test.mjs test/reminders.test.mjs test/reviewer-reminders.test.mjs test/installation.test.mjs test/cloud-release.test.mjs
+```
+
+**Verification.** Node 26.7.0, pnpm 11.25.0, Skybridge 2.1.3. The final `pnpm check` passed 376 tests with zero failures or skips. The separate focused run passed 85, including the four installation checks. Targeted lint passed. Biome suggested a template literal in the pre-existing reviewer reminder test. Checked source digest prefix `38472dc0cb9f`, build `a072440d5699`, schema 16. Against the baseline, source and scripts including the shared receiver changed by +256/−52 lines, plus 559 lines of installed tests. No new dependency or service.
+
+**Package.** The unmodified [installer](../../scripts/installation.mjs) produced a valid baseline release `12f8e8f77329` with no listener. The [bundle](../../scripts/bundle-views.mjs) now includes [review.mjs](../../scripts/dot-foreground.mjs) and the [CLI header](../../src/release.ts) selects it for the digest. The same installer copies and verifies it. A separate calculation hashed each of ten installed files in order and hashed the concatenated hex digests. The first twelve characters matched `a072440d5699` only with the listener included. Listener size 4,721,760 bytes, SHA-256 `60b751cdce21f8ffad9ccac741a9f636dc7480141451685cf494ace35c00257f`. Older CLI formats retain their previous lists. No schema change.
+
+**Isolation.** The [four installed tests](../../test/dot-installed.test.mjs) ran the actual release from temporary projects. The driver stayed in the checkout. The listener had its own working directory, home and environment, no source dependencies and Node filesystem permissions confined to the temporary project. A changed or missing listener failed release verification. A wrong build, ordinary board and production-mode start failed. Changing the temporary pin under a paired process refused health and closed it. Desktop reported matching loaded, configured and disk IDs with no reload required.
+
+**Host boundary.** Skybridge 2.1.3 initially refused the loopback callback in production. Retained that restriction and required test mode and a fixed loopback destination in this offline child. The [host](../architectur.md#foreground-reviewer-rehearsal) must verify the subscriber. The test supplied simulated identity over private IPC. Private mode, missing identity, client ID alone and a different subject caused no callback. Only `read_trial_reports`, `review_trial_report` and `coordinator.attention_required` appeared on the reviewer connection. A Worker session with the proof could not read. A Worker tool call failed. Independent signature verification saw one challenge and one wake across two signals. The reviewer read and accepted the report once. A repeated decision failed.
+
+**One sender.** Both installed Desktop commands refused the reserved reviewer before any lease attempt. A direct reminder reservation also failed. A second listener using a symlink failed. After SIGKILL, another process could not take over until the fixture confirmed exit and explicitly retired the stale reservation. Fresh pairing changed the proof. With callback verification held open, disconnecting the parent kept contenders out through drain. The first ad hoc driver stayed open waiting for a child close notification after exit. Stopped the driver, revoked its request and checked and removed the board. The repeat waited for process exit with a deadline and verified the reservation disappeared. Ordinary SIGTERM also released it.
+
+**Catalogs and Desktop.** SHA-256 hashes of the Desktop allowlist and both Worker manifests matched the baseline byte for byte. The existing [cloud verifier](../../scripts/cloud-catalog.mjs) compared full generated contracts in OAuth and private modes, seven tools each, without starting a gateway. Installed Desktop stdio exposed 30 Coordinator tools and 12 dedicated Worker tools. Both offline resources passed content and CSP checks. The in-memory loopback Skybridge preview listed 30 Coordinator tools and no trial tool. No view changed.
+
+On a separate fresh board with cloud off, the packaged team dispatcher ran against a prepared isolated directory. Only a recording `codex` executable was on its PATH. One assignment, one blocker reminder and one reply arrived. A separate one-shot reminder poll and an extra team polling interval produced no duplicates. Claim and reply acknowledgment settled both generation-one Worker sends. The driver stopped the dispatcher, cancelled the synthetic task and retired the workspace.
+
+**Cleanup and limits.** Revoked trial requests and checked for approved cloud routes, active provider and turn grants, runs and outstanding leases. None remained. SQLite integrity returned `ok` and foreign key checks returned no rows. The first expanded cleanup check named a historical grants table. Repeating against schema 16's `acp_turn_grants` passed. The temporary processes, receivers, workspaces and installations were retired. The development worktree remained unpinned with no installed releases. The original project was outside the authorized worktree and was neither accessed nor changed. Its Stage 14 pin is from the handoff. No live connection was probed.
+
+The candidate runs one request per foreground child. Earlier dispatcher binaries do not know about the reservation. Keep them away from these boards. No real subscriber, Desktop chat delivery, provider, tunnel, production board, migration or deployment was exercised. Recovery after an uncertain send still requires inspection. Live subscriber authentication and the original OpenCode stall remain unresolved.
+
+**Independent review.** A disposable Git checkout of the same base with the candidate changes and locked dependencies passed all 376 tests. Local socket access was required. A source-only copy lacked the Git history required by the cloud upload fixture. All ten release files reproduced byte for byte, including the listener. The Desktop tool list and both generated cloud catalogs matched the 16.4 baseline. Three additional disposable checks passed. An incorrect challenge left the request unclaimed and released the reservation. During a disconnect the local owner could receive a reminder while the reserved reviewer's report waited for fresh pairing and one event. Revoking the request prevented delivery of the next report.
 
 ## Outcome and lessons
 

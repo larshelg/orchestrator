@@ -3,7 +3,11 @@ import { realpathSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { defaultPath } from "./database.js";
-import { pollInbox, queueDesktop } from "./dispatcher.js";
+import {
+  requireDesktopReviewer,
+  pollInbox,
+  queueDesktop,
+} from "./dispatcher.js";
 import { Store } from "./store.js";
 import { type Base, type Location, checkLocation } from "./workspace-files.js";
 
@@ -244,6 +248,7 @@ export async function desktopCommand(command: string, args: string[]) {
       );
       return;
     }
+    requireDesktopReviewer(db, reviewer);
     const workers = args.slice(1);
     const reply =
       workers.at(-2) === "--reply-to"

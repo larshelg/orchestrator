@@ -17,6 +17,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [14 · Director observation](reports/stage-14-director-observation.md) | Verified read-only Mission Control for one selected board, including expiry and revocation. Development only. |
 | [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |
 | [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |
 | [11 · Simplify Coordinator itself](reports/stage-11-simplification.md) | Corrected the research board example and removed a redundant trial command on a prechecked client. Runtime unchanged. |

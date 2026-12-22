@@ -4,6 +4,20 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**22 December 2026 · Stage 14 complete in development · Stage 13 installed**
+
+**Result.** [Director observation](reports/stage-14-director-observation.md) allows temporary, read-only access to one board through Mission Control. The original board stays with registered reviewers. The [operator procedure](operator.md#director-observation) explains how to grant and revoke access without enrolling a Director.
+
+**Release.** Local main at `c6e1e09` plus uncommitted Stage 14 changes. Candidate `bd3c7dd1c5fc` passed all 320 tests, packaged browser checks and a disposable project rehearsal. The installed Stage 13 pin `76da6fb52c7c` passed verification. Both use schema 16. No live observation, new chat or release was authorized.
+
+**Next action.** Review the [verification limits](reports/stage-14-director-observation.md#verification-and-release). Native Desktop discovery and placement still require a supporting release and an approved target. Never use ordinary pairing to give the Director reviewer access.
+
+### Prompt for the next Director
+
+> Act as Director. Read the Stage 14 report and compare the current build and pin. Summarize the remaining native checks. Leave chats, grants, boards and releases unchanged.
+
+## Previous handoff at Stage 13
+
 **22 December 2026 · Stage 13 installed · Schema 16**
 
 **Result.** [Mission Control](reports/stage-13-mission-control.md#product-brief) shares the board server and reviewer permissions. Ask “Show Mission Control” for the overview and “Show board” for detail on a supporting build. The isolated Coordinator accepted and applied two Worker submissions with one automatic reminder. All three trial worktrees retired. The Director audited and transferred the 14 files, corrected [two upgrade issues](reports/stage-13-mission-control.md#upgrade-findings) and ran the full suite. No outstanding trial work or chat permission.

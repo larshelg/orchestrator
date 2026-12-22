@@ -6,6 +6,8 @@ Use Trusted mode only with trusted participants and code. Worktrees separate edi
 
 In a registered reviewer chat, ask **“Show Mission Control”** for progress, decisions, assignments and recent activity. Ask **“Show board”** to inspect the evidence and delivery history. [Mission Control](docs/operator.md#mission-control) requires a build with both views.
 
+On Stage 14 builds, ask a Director **“Show Mission Control for this Coordinator”** and identify the intended Coordinator chat. [Director observation](docs/operator.md#director-observation) grants a temporary overview without joining the board.
+
 ## Install and reload
 
 Use Node.js 24+, the Codex CLI and the pnpm version pinned in [package.json](package.json). From the project root, build and test a development checkout with the first two commands. The last command lists verified builds without opening a board.

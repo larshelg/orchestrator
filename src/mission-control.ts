@@ -1,7 +1,9 @@
 import type { BoardPage, BoardQuery } from "./board-page.js";
 
-export type TaskRow = BoardPage["tasks"][number];
-type Counts = BoardPage["counts"];
+import type { ObserverPage } from "./observer.js";
+export type MissionPage = BoardPage | ObserverPage;
+export type TaskRow = MissionPage["tasks"][number];
+type Counts = MissionPage["counts"];
 
 export function breakdown(c: Counts) {
   // ready only covers tasks I review. Derive the full queued total by subtraction.
@@ -25,7 +27,13 @@ export function breakdown(c: Counts) {
   ].filter(({ count }) => count > 0);
 }
 
-export function reviewerScope(board: BoardPage) {
+export function reviewerScope(board: MissionPage) {
+  if ("observer" in board)
+    return board.observer === true &&
+      board.coordinator?.id &&
+      !("self" in board)
+      ? JSON.stringify([board.coordinator.id, "observer"])
+      : null;
   const { self, viewer, coordinator } = board;
   if (
     !viewer ||
@@ -47,7 +55,7 @@ export function reviewerScope(board: BoardPage) {
   return JSON.stringify([coordinator.id, viewer, self.role]);
 }
 
-export function matchesPage(board: BoardPage, query: BoardQuery) {
+export function matchesPage(board: MissionPage, query: BoardQuery) {
   const { page } = board;
   return (
     Number.isFinite(board.asOf) &&
@@ -60,13 +68,16 @@ export function matchesPage(board: BoardPage, query: BoardQuery) {
   );
 }
 
-type FetchPage = (query: BoardQuery) => Promise<BoardPage>;
-export type ReadPage = (query: BoardQuery, since: number) => Promise<BoardPage>;
+type FetchPage = (query: BoardQuery) => Promise<MissionPage>;
+export type ReadPage = (
+  query: BoardQuery,
+  since: number,
+) => Promise<MissionPage>;
 
 // One reader per mounted dashboard. Check identity even on late responses to
 // collapsed details, superseded pages, and earlier refreshes.
 export function createReader(
-  initial: BoardPage,
+  initial: MissionPage,
   fetchPage: FetchPage,
   invalidate: () => void,
 ) {
@@ -111,11 +122,14 @@ export async function assignmentDetail(
   task: TaskRow,
   since: number,
 ) {
+  if (!("attempt_id" in task))
+    return "Progress details stay with the reviewer.";
   if (!task.attempt_id) return task.criteria;
   const page = await read(
     { section: "attempts", taskId: task.id, limit: 1 },
     since,
   );
+  if ("observer" in page) throw Error("Reviewer required");
   const attempt = page.attempts[0];
   if (
     attempt?.id !== task.attempt_id ||

@@ -208,7 +208,19 @@ function boundary(binding: string, cursor: string | undefined, text: boolean) {
   throw Error("Invalid board cursor. Restart this section.");
 }
 
-export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
+export function readBoard(
+  db: Store,
+  viewer: string,
+  input: BoardQuery = {},
+  observing = false,
+) {
+  const filters = observing
+    ? {
+        ...taskFilters,
+        attention:
+          "state IN ('blocked','review') OR recoverySignal IS NOT NULL",
+      }
+    : taskFilters;
   const query = boardInput.parse(input);
   const { section = "summary", filter = "all", cursor, taskId } = query;
   const summary = section === "summary";
@@ -228,7 +240,7 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
   if (section === "prerequisites" && !taskId) throw Error("Select a task.");
   const condition = where(
     taskList
-      ? taskFilters
+      ? filters
       : section === "people"
         ? personFilters
         : section === "deliveries"
@@ -236,7 +248,12 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
           : { all: "1" },
     filter,
   );
-  const binding = JSON.stringify([viewer, section, filter, taskId ?? null]);
+  const binding = JSON.stringify([
+    observing ? `observe:${viewer}` : viewer,
+    section,
+    filter,
+    taskId ?? null,
+  ]);
   const after = boundary(binding, cursor, section === "people");
   return db.transaction(() => {
     const self = db.reviewer(viewer);
@@ -261,7 +278,7 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
     const counts = {
       ...one<Counts>(
         `${tasks} SELECT count(*) AS tasks,count(*) FILTER (WHERE state='done') AS done,
-        count(*) FILTER (WHERE state='running') AS running,${aggregate(taskFilters)} FROM scoped`,
+        count(*) FILTER (WHERE state='running') AS running,${aggregate(filters)} FROM scoped`,
       ),
       ...one<Counts>(`${people} SELECT count(*) AS people,count(*) FILTER (WHERE role='worker') AS workers,
       count(*) FILTER (WHERE role='orchestrator') AS orchestrators,${aggregate(personFilters)} FROM roster`),
@@ -311,7 +328,7 @@ export function readBoard(db: Store, viewer: string, input: BoardQuery = {}) {
       SELECT t.id,t.owner,t.reviewer,t.objective_id,t.orchestrator,t.state,t.attempt_id,t.updated_at,t.effort_min,t.effort_max,
       t.title,${clip("t.criteria")} AS criteria,${clip("t.scope")} AS scope,p.ready,p.recoverySignal,
       a.worker,w.label AS workerLabel,r.label AS reviewerLabel,o.title AS objectiveTitle,
-      ${section === "tasks" && filter === "attention" ? attentionDetail : ""}
+      ${!observing && section === "tasks" && filter === "attention" ? attentionDetail : ""}
       (SELECT count(*) FROM task_dependencies WHERE task_id=t.id) AS prerequisiteCount,
       (SELECT count(*) FROM attempts WHERE task_id=t.id) AS attemptCount,
       max(0,${recoveryLimit}-(SELECT count(*) FROM attempts WHERE task_id=t.id AND outcome='abandoned')) AS recoveriesRemaining

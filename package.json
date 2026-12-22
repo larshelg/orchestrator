@@ -16,6 +16,7 @@
     "check": "node scripts/build.mjs --check",
     "releases": "node scripts/releases.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.fixtures.json",
+    "observe": "node scripts/local.mjs observe",
     "pair": "node scripts/local.mjs pair",
     "dispatch": "node scripts/local.mjs dispatch",
     "cloud": "node scripts/cloud.mjs",

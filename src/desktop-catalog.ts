@@ -10,7 +10,15 @@ const execution = [
   "fail_task",
 ];
 
-export function visibleTo(role: Session["role"] | undefined, name: string) {
+export function visibleTo(
+  role: Session["role"] | "observer" | "revoked" | undefined,
+  name: string,
+) {
+  if (role === "observer" || role === "revoked")
+    return (
+      name === "get_server_info" ||
+      (role === "observer" && name === "show_mission_control")
+    );
   if (bootstrap.includes(name)) return true;
   if (!role) return false;
   if (mail.includes(name)) return true;

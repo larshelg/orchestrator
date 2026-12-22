@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useDisplayMode, useUser, useViewport } from "skybridge/web";
-import type { BoardPage } from "../board-page.js";
+
 import { useCallTool, useToolInfo } from "../helpers.js";
 import {
   assignmentDetail,
@@ -9,6 +9,7 @@ import {
   matchesPage,
   panels,
   type ReadPage,
+  type MissionPage,
   reviewerScope,
   type TaskRow,
 } from "../mission-control.js";
@@ -62,7 +63,7 @@ function quantity(n: number, noun: string) {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
-function Progress({ counts: c }: { counts: BoardPage["counts"] }) {
+function Progress({ counts: c }: { counts: MissionPage["counts"] }) {
   const states = breakdown(c);
   // Draw individual tasks only while each segment remains legible.
   const segmented = c.tasks <= 24;
@@ -116,7 +117,7 @@ const recovery = {
   stale: "Stale",
 };
 function assignee(task: TaskRow) {
-  return task.workerLabel || task.worker || "Unassigned";
+  return task.workerLabel || ("worker" in task && task.worker) || "Unassigned";
 }
 
 function Decision({ task }: { task: TaskRow }) {
@@ -142,10 +143,12 @@ function Decision({ task }: { task: TaskRow }) {
         </span>
       </summary>
       <p>
-        {task.attentionDetail ||
-          (task.recoverySignal === "recovery_hold"
-            ? "The Coordinator must reconcile the previous attempt."
-            : "No further details reported.")}
+        {!("attempt_id" in task)
+          ? `Reviewer · ${task.reviewerLabel}`
+          : task.attentionDetail ||
+            (task.recoverySignal === "recovery_hold"
+              ? "The Coordinator must reconcile the previous attempt."
+              : "No further details reported.")}
       </p>
     </details>
   );
@@ -195,7 +198,7 @@ function Assignment({ read, since, task }: PageProps & { task: TaskRow }) {
       <p>
         Reviewer · {task.reviewerLabel}
         {task.recoverySignal && ` · ${recovery[task.recoverySignal]}`}
-        {task.objective_id && (
+        {"objective_id" in task && task.objective_id && (
           <>
             <br />
             Objective #{task.objective_id} · {task.objectiveTitle}
@@ -235,8 +238,14 @@ function EventDetail({ detail }: { detail: string }) {
   );
 }
 
-function Activity({ event }: { event: BoardPage["events"][number] }) {
+function Activity({ event }: { event: MissionPage["events"][number] }) {
   const kind = event.kind;
+  const detail = "detail" in event ? event.detail : "";
+  const reference = event.task_id
+    ? `#${event.task_id}`
+    : "attempt_id" in event && event.attempt_id
+      ? `Attempt ${event.attempt_id}`
+      : "";
   const warning = [
     "failed",
     "blocked",
@@ -266,14 +275,11 @@ function Activity({ event }: { event: BoardPage["events"][number] }) {
       <div className="label">
         <b>{activityLabels.get(kind) ?? kind.replaceAll("_", " ")}</b>
         <small>
-          {event.task_id
-            ? `#${event.task_id} · `
-            : event.attempt_id
-              ? `Attempt ${event.attempt_id} · `
-              : ""}
-          {event.detail.length <= 120 && event.detail}
+          {reference}
+          {reference && detail && " · "}
+          {detail.length <= 120 && detail}
         </small>
-        {event.detail.length > 120 && <EventDetail detail={event.detail} />}
+        {detail.length > 120 && <EventDetail detail={detail} />}
       </div>
       <LocalTime ms={event.created_at} />
     </div>
@@ -288,7 +294,7 @@ function Rows({
 }: {
   panel: Panel;
   read: ReadPage;
-  page: BoardPage;
+  page: MissionPage;
 }) {
   switch (panel) {
     case "activity":
@@ -308,6 +314,7 @@ function Rows({
     case "decisions":
       return page.tasks.map((task) => <Decision key={task.id} task={task} />);
     case "reminders":
+      if ("observer" in page) return null;
       return page.deliveries.map((d) => (
         <details key={d.message_id}>
           <summary>
@@ -339,7 +346,7 @@ function Pages({
   total,
 }: PageProps & { panel: Panel; total?: number }) {
   const [trail, setTrail] = useState<string[]>([]);
-  const [page, setPage] = useState<BoardPage>();
+  const [page, setPage] = useState<MissionPage>();
   const [error, setError] = useState(false);
   const cursor = trail.at(-1);
   const query = panels[panel];
@@ -356,7 +363,7 @@ function Pages({
             ? counts.attention
             : panel === "assignments"
               ? counts.open
-              : panel === "reminders"
+              : panel === "reminders" && "exhausted" in counts
                 ? counts.exhausted
                 : undefined;
         if (count !== total) setError(true);
@@ -413,13 +420,17 @@ function Pages({
   );
 }
 
-function Panels({ board, read }: { board: BoardPage; read: ReadPage }) {
+function Panels({ board, read }: { board: MissionPage; read: ReadPage }) {
   const { counts: c, asOf: since } = board;
   return (
     <>
       <section className="attention">
         <div className="line">
-          <h2>Needs your attention</h2>
+          <h2>
+            {"observer" in board
+              ? "Needs review or help"
+              : "Needs your attention"}
+          </h2>
           <span className="pill">{quantity(c.attention, "task")}</span>
         </div>
         {c.attention > 0 ? (
@@ -430,9 +441,9 @@ function Panels({ board, read }: { board: BoardPage; read: ReadPage }) {
             total={c.attention}
           />
         ) : (
-          <p className="notice">No tasks need your attention.</p>
+          <p className="notice">No tasks need attention.</p>
         )}
-        {c.exhausted > 0 && (
+        {"exhausted" in c && c.exhausted > 0 && (
           <>
             <h3>{quantity(c.exhausted, "exhausted reminder")}</h3>
             <Pages
@@ -474,15 +485,19 @@ function Message({ children }: { children: ReactNode }) {
   );
 }
 
-function Dashboard({ initial }: { initial: BoardPage }) {
+function Dashboard({ initial }: { initial: MissionPage }) {
   const [mode, setMode] = useDisplayMode();
   const { callToolAsync } = useCallTool("get_board");
+  const { callToolAsync: observe } = useCallTool("show_mission_control");
   const [invalid, setInvalid] = useState(false);
   const [reader] = useState(() =>
     createReader(
       initial,
       async (query) => {
-        const result = await callToolAsync(query);
+        const result =
+          "observer" in initial
+            ? await observe({ page: query })
+            : await callToolAsync(query);
         if (
           result.isError ||
           !result.structuredContent ||
@@ -501,7 +516,7 @@ function Dashboard({ initial }: { initial: BoardPage }) {
   const [error, setError] = useState("");
   const [fallback, setFallback] = useState(false);
   const { board, revision } = snapshot;
-  const { counts: c, self, coordinator } = board;
+  const { counts: c, coordinator } = board;
   const full = mode === "fullscreen" || fallback;
   async function expand() {
     try {
@@ -527,8 +542,8 @@ function Dashboard({ initial }: { initial: BoardPage }) {
   if (invalid)
     return (
       <Message>
-        Board or reviewer unavailable. Reopen Mission Control in the reviewer
-        chat.
+        Mission Control access unavailable. Check your access and reopen the
+        view.
       </Message>
     );
 
@@ -548,7 +563,11 @@ function Dashboard({ initial }: { initial: BoardPage }) {
               </span>
               <span className="sep">/</span>
               <span>
-                {self.role === "coordinator" ? "Coordinator" : "Orchestrator"}
+                {"observer" in board
+                  ? "Director · Observer"
+                  : board.self.role === "coordinator"
+                    ? "Coordinator"
+                    : "Orchestrator"}
               </span>
             </div>
           </div>
@@ -585,10 +604,15 @@ function Dashboard({ initial }: { initial: BoardPage }) {
           <Panels key={revision} board={board} read={reader.read} />
         ) : (
           <section>
-            <h2>Needs your attention</h2>
+            <h2>
+              {"observer" in board
+                ? "Needs review or help"
+                : "Needs your attention"}
+            </h2>
             <p className="notice">
-              {quantity(c.attention, "task")} ·{" "}
-              {quantity(c.exhausted, "exhausted reminder")}
+              {quantity(c.attention, "task")}
+              {"exhausted" in c &&
+                ` · ${quantity(c.exhausted, "exhausted reminder")}`}
             </p>
           </section>
         )}
@@ -596,7 +620,9 @@ function Dashboard({ initial }: { initial: BoardPage }) {
       <footer>
         <span className="hint">
           <Icon name="eye" />
-          Read-only · Make decisions in the reviewer chat
+          {"observer" in board
+            ? "Read-only · Private reports stay with reviewers"
+            : "Read-only · Make decisions in the reviewer chat"}
         </span>
         <span role="status">
           {busy ? (
@@ -608,10 +634,10 @@ function Dashboard({ initial }: { initial: BoardPage }) {
           )}
         </span>
         <span className="scope">
-          Board {coordinator.id} · Reviewing as {self.label} ·{" "}
-          {self.role === "coordinator"
-            ? "Entire board"
-            : "Your objective and team"}
+          Board {coordinator.id} ·{" "}
+          {"observer" in board
+            ? "Observing all teams"
+            : `Reviewing as ${board.self.label} · ${board.self.role === "coordinator" ? "Entire board" : "Your objective and team"}`}
         </span>
       </footer>
     </main>
@@ -655,8 +681,7 @@ export default function ShowMissionControl() {
         <Dashboard initial={output} />
       ) : (
         <Message>
-          Mission Control requires a current reviewer snapshot. Reopen it in the
-          reviewer chat.
+          Mission Control requires a current reviewer or observer snapshot.
         </Message>
       )}
     </div>

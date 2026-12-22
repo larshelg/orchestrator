@@ -13,12 +13,28 @@ import { defaultPath } from "./database.js";
 import { desktopCommand } from "./desktop-delivery.js";
 import { pollInbox } from "./dispatcher.js";
 import { readBoard } from "./board-page.js";
+import { grantObserver, revokeObserver } from "./observer.js";
 import { Store } from "./store.js";
 
 const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (command === "observe") {
+    if (process.argv.length !== 4 || !threadId)
+      throw Error("Use observe OWNER_UUID or observe off.");
+    const director = uuid.parse(process.env.CODEX_THREAD_ID);
+    if (threadId === "off") return revokeObserver(director);
+    const db = new Store(defaultPath, Date.now, "", "readonly");
+    try {
+      console.log(
+        JSON.stringify(grantObserver(db, director, uuid.parse(threadId))),
+      );
+    } finally {
+      db.db.close();
+    }
+    return;
+  }
   if (command === "board-upgrade" || command === "board-rehearse") {
     const apply = command === "board-upgrade";
     const build = z

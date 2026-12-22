@@ -4,7 +4,8 @@ import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
 import { visibleTo } from "./desktop-catalog.js";
-import { boardQuery, readBoard } from "./board-page.js";
+import { bindObserver, observerPage } from "./observer.js";
+import { boardInput, boardQuery, readBoard } from "./board-page.js";
 import { Store } from "./store.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
@@ -55,6 +56,13 @@ function setup() {
   const store = stdio ? new Store() : new Store(":memory:", Date.now, "");
   const workerOnly = stdio && process.argv.includes("--worker");
   let paired: string | undefined;
+  let observer: ReturnType<typeof bindObserver> | undefined;
+  function observation(extra: Parameters<typeof identity>[0]) {
+    if (!observer) return;
+    if (!observer.valid(identity(extra)))
+      throw Error("Observer access expired or revoked.");
+    return observer.owner;
+  }
   if (!stdio) {
     paired = "00000000-0000-4000-8000-000000000001";
     store.register(paired, undefined, "DevTools preview");
@@ -72,6 +80,7 @@ function setup() {
     return host ?? paired;
   }
   function actor(extra: Parameters<typeof identity>[0]) {
+    if (observer) throw Error("Observer access only.");
     const who = identity(extra);
     if (!who || !store.session(who))
       throw new Error("Call register_session first.");
@@ -85,6 +94,13 @@ function setup() {
     code: string | undefined,
     name: string,
   ) {
+    if (observer) throw Error("Observer access only.");
+    if (code?.startsWith("mc.")) {
+      if (!stdio || workerOnly || paired)
+        throw Error("Use a fresh local Director connection.");
+      observer = bindObserver(store, code, identity(extra));
+      return { observer: true, board: observer.owner };
+    }
     const session = store.register(identity(extra), code, name, workerOnly);
     paired = session.id;
     return { session, inbox: store.inbox(session.id) };
@@ -101,11 +117,24 @@ function setup() {
     return new AcpRuns(store, { project: realpathSync(project), build });
   }
   function role(extra: Parameters<typeof identity>[0]) {
+    if (observer)
+      return observer.valid(identity(extra))
+        ? ("observer" as const)
+        : ("revoked" as const);
     if (workerOnly) return "worker" as const;
     const id = identity(extra);
     return id ? store.session(id)?.role : undefined;
   }
-  return { store, actor, register, localRuns, role, workerOnly };
+  return {
+    store,
+    actor,
+    register,
+    localRuns,
+    role,
+    workerOnly,
+    observation,
+    isObserver: () => Boolean(observer),
+  };
 }
 
 export const app = new Skybridge({
@@ -114,27 +143,38 @@ export const app = new Skybridge({
   setup: async () => setup(),
   handler: (
     server,
-    { store, actor, register, localRuns, role, workerOnly },
+    {
+      store,
+      actor,
+      register,
+      localRuns,
+      role,
+      workerOnly,
+      observation,
+      isObserver,
+    },
   ) => {
     server.mcpMiddleware("resources/list", async (_request, extra, next) => {
       const current = role(extra);
       const result = await next();
       return {
         ...result,
-        resources: result.resources.filter(
-          (item) =>
-            item.name !== "show_mission_control" ||
-            visibleTo(current, item.name),
+        resources: result.resources.filter((item) =>
+          current === "observer" || current === "revoked"
+            ? visibleTo(current, item.name)
+            : item.name !== "show_mission_control" ||
+              visibleTo(current, item.name),
         ),
       };
     });
     server.mcpMiddleware("resources/read", async (request, extra, next) => {
-      if (
+      const mission =
         /^ui:\/\/views\/ext-apps\/show-mission-control\.html(?:\?|$)/.test(
           request.params.uri,
-        )
-      )
-        store.reviewer(actor(extra));
+        );
+      if (observation(extra)) {
+        if (!mission) throw Error("Observer access only.");
+      } else if (mission) store.reviewer(actor(extra));
       return inlineView(request, extra, next);
     });
     server.mcpMiddleware("tools/list", async (_request, extra, next) => {
@@ -146,6 +186,13 @@ export const app = new Skybridge({
       };
     });
     server.mcpMiddleware("tools/call", async (request, _extra, next) => {
+      // Ordinary connections validate identity inside handlers so the caller
+      // receives a tool error. Observation is locked even after revocation.
+      if (isObserver() && !visibleTo("observer", request.params.name))
+        return {
+          isError: true,
+          content: [{ type: "text", text: "Observer access only." }],
+        };
       if (workerOnly && !visibleTo("worker", request.params.name))
         return {
           isError: true,
@@ -399,7 +446,7 @@ export const app = new Skybridge({
         {
           name: "register_session",
           description:
-            "Join the current local thread and read pending mail. Workers wait for assignment before registration. Use a one-time pairingCode only if needed. Refresh discovery after registration. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
+            "Join the current local thread and read pending mail. A private mc. code binds read-only observation without enrollment. Workers wait for assignment before registration. Use a one-time pairingCode only if needed. Refresh discovery after registration. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
           inputSchema: {
             label: label.optional(),
             pairingCode: z.string().min(24).max(64).optional(),
@@ -808,8 +855,13 @@ export const app = new Skybridge({
           name: "show_mission_control",
           title: "Mission Control",
           description:
-            "Open Mission Control for a read-only overview of task progress, items needing your attention, team assignments and recent activity. Requires a registered Coordinator or Orchestrator.",
-          inputSchema: {},
+            "Open Mission Control for a read-only overview of task progress, blocked tasks, team assignments and recent activity. Requires a reviewer or local observer grant. Open with no arguments.",
+          inputSchema: {
+            page: boardInput
+              .optional()
+              .describe("Observer view pagination only."),
+          },
+          _meta: widget,
           annotations: read,
           openai: {
             entrypoints: [{ type: "global" }, { type: "thread" }],
@@ -824,7 +876,16 @@ export const app = new Skybridge({
             prefersBorder: true,
           },
         },
-        async (_query, extra) => {
+        async ({ page }, extra) => {
+          const owner = observation(extra);
+          if (owner) {
+            const board = observerPage(store, owner, page ?? {});
+            return {
+              structuredContent: board,
+              content: `Observing · ${board.counts.done} of ${board.counts.tasks} tasks complete. ${board.counts.blocked} blocked, ${board.counts.review} in review.`,
+            };
+          }
+          if (page) throw Error("Use get_board for reviewer pages.");
           const board = readBoard(store, actor(extra));
           return {
             structuredContent: board,

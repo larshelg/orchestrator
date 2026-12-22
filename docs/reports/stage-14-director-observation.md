@@ -1,0 +1,44 @@
+---
+id: "14"
+title: Read-only Mission Control for the Director
+status: completed
+owner: director
+depends_on: ["13"]
+current_phase: null
+---
+
+# Stage 14 · Director observation
+
+**Completed in development · 22 December 2026.** The user approved Stage 14 only. Give the Director a way to see one selected board in Mission Control. Preserve all existing reviewer, Worker and development capabilities. The Director stays outside production roles.
+
+## Scope
+
+Reuse the existing Mission Control resource. A local operator grants temporary read access for an unregistered Director thread and an existing board. Allow revocation. No board list, implicit pairing, reviewer impersonation, new database role, schema change, cloud access or deployment. Reminders stay with the reviewers. Keep the original board and its tools restricted.
+
+## Checks
+
+- [x] 14.1 · [Provide](#access-boundary) a local grant, bind it without enrolling a session, and enforce the boundary on each call.
+- [x] 14.2 · [Render](#view-checks) a read-only overview, assignments, blockers and activity without exposing private board records.
+- [x] 14.3 · [Check](#verification-and-release) authorized and unauthorized reads, expiry, revocation, identity changes, unchanged records, both views and a clean build. Use only disposable boards.
+
+## Access boundary
+
+The Director implemented the [local observer flow](../operator.md#director-observation) directly. The operator selects one existing Coordinator by UUID from an unregistered Director shell. A private, replaceable 30-minute grant per Director thread avoids new SQLite roles or migrations. The duration is an implementation default. Explicit revocation is available sooner.
+
+The [binding](../../src/observer.ts) uses a distinct code prefix at the existing registration entry point. It returns only an observation confirmation and the selected board ID. It skips session creation, pairing and mail. The local code is reusable during its lifetime. The server compares the host identity when provided. Without one, possession suffices. This assumes the project's trusted local account. A connection stays restricted after expiry or revocation. Close or refresh an open view to clear the prior snapshot.
+
+[Stdio checks](../../test/observer.test.mjs) covered the observer tool and resource lists, correct and incorrect threads, registered participants, another board, private field exclusions, bounded activity, pagination, mismatched cursors, changed identities, revocation, expiry and replacement. Calls to the board, inbox, generic reads, writes and reviewer actions failed. SQLite's data version stayed unchanged and the Director had no session. The Coordinator's view retained its original decision scope.
+
+## View checks
+
+The existing [Mission Control UI](../../src/views/show-mission-control.tsx) identifies the Director as an observer. The overview counts work across teams. Blocked tasks, reviews and recovery signals appear under **Needs review or help**. The reviewer label identifies who can act. Activity shows event type, task number where available and local time. Raw event text can repeat sensitive messages, so the [server](../../src/server.ts) omits it along with task criteria, progress, report bodies, evidence, inboxes, delivery and integration records.
+
+Skybridge DevTools on localhost served a disposable copy with the standard in-memory reviewer. Registration, Mission Control and Board returned successfully. Both views rendered, expanded and refreshed in Chrome. The same development-only OAuth discovery and React refresh paths returned 404 as in Stage 13. The server was stopped.
+
+A temporary Chrome host ran the bundled observer resource returned by the actual stdio server with a synthetic 12-task project. The view worked at 320, 390 and 1,060 pixels in inline and fullscreen modes across light and dark themes. Keyboard disclosure showed the reviewer, activity advanced to page two and manual refresh reflected a third item needing attention. After revocation the next refresh cleared the display. All 15 view calls used only `show_mission_control`. No browser errors or external requests occurred.
+
+## Verification and release
+
+The first full check passed 317 of 320 tests. An early identity lookup in middleware rejected a changed Worker thread as a protocol failure instead of returning the expected tool error. Limiting the new middleware guard to observer connections restored all three Stage 9.4 compatibility cases. The original assertions were retained. The final `pnpm check` passed all 320 tests with no skips. The packaged browser check passed again.
+
+A separate temporary project selected candidate `bd3c7dd1c5fc` and exercised the operator commands through the packaged CLI. The copied dependency layout prompted an automatic reinstall, so the Director prepared fresh dependencies from the offline store. Grant, observation and revocation passed with no Director session. No live board, real grant, chat creation or deployment. This checkout still selects Stage 13 `76da6fb52c7c`, confirmed by `pnpm run verify`. Both use schema 16. Native Desktop discovery after binding and panel placement remain untested.

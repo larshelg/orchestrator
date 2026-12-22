@@ -112,11 +112,17 @@ When deciding a completed or failed report awaiting acknowledgment, allow 30 sec
 
 ### Stage 13 · Mission Control
 
-“Show Mission Control” opens `show_mission_control` alongside the unchanged `show_board` option on the same local server. Give a registered Coordinator or Orchestrator a read-only overview of the current board within their review scope. Do not register, pair, acknowledge, retry, assign, send or decide from this view. Keep it off Worker, ACP and cloud catalogs. Enforce reviewer access on calls and refreshes.
+“Show Mission Control” opens `show_mission_control` alongside the unchanged `show_board` option on the same local server. Give a registered Coordinator or Orchestrator a read-only overview of the current board within their review scope. Do not register, pair, acknowledge, retry, assign, send or decide from this view. Keep it off Worker, ACP and cloud catalogs. Enforce reviewer access on calls and refreshes. Stage 14 adds a separate observer projection.
 
 Show the current board and reviewer context, last successful snapshot time, visible task progress, pending decisions and blockers, team assignments and recent activity. Use the [reviewed brief](docs/reports/stage-13-mission-control.md). Keep scoped totals accurate across pages. Distinguish completed, failed and cancelled tasks, assignment state from presence, and another reviewer’s work from my pending decisions. Preserve visibility of recovery holds and failed reminders. Do not expose another recipient’s inbox. Indicate partial lists and provide read-only access to remaining items. Avoid unbounded history and keep the initial snapshot within the existing board budget.
 
 Use a responsive four-panel layout with labeled states, keyboard-accessible disclosure of item and assignment details, light and dark themes, readable empty and failure states and a manual refresh. Handle delayed responses and identity changes without showing another viewer's data. Keep assets offline and verify both views in the build and release integrity checks while preserving older release formats.
+
+### Stage 14 · Director observation
+
+A local operator may grant an unregistered Director thread temporary, revocable access to one existing Coordinator’s Mission Control. Bind only that connection without creating a session, consuming reviewer pairing codes, changing delivery or acquiring the Coordinator identity. Permit only build information and Mission Control. Reject the original board, arbitrary board reads, mail and writes even with a stale tool catalog. Recheck scope on refresh, pagination and resource access.
+
+Identify the view as an observer. Show task totals, assignments, blockers, reviews and recent activity across the selected board. Exclude inboxes, delivery details, raw event text, evidence, progress and report bodies, workspaces and integrations. Preserve reviewer behavior and the trusted local development tools. A host without a thread ID must present the operator-issued private code. This does not isolate processes sharing the local account.
 
 ### Bounded board reads
 

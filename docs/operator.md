@@ -76,6 +76,18 @@ Task progress includes objective records and every visible page. **Needs your at
 
 Use **Refresh** for a new snapshot. Reading leaves the inbox and reminders unchanged. Continue decisions in the reviewer chat. Use the board for full evidence, ordinary messages and delivery retries.
 
+### Director observation
+
+Stage 14 adds a local observer mode for Mission Control. In a Director chat, identify the target Coordinator by its existing thread UUID. A request to view one specific board authorizes observation of that board only. If the destination is ambiguous, ask first. Never guess the board from a checkout, session label or most recent activity.
+
+1. Verify the target project's pin and board with `pnpm run board check` and the Director connection with native `get_server_info`. Use a fresh, unregistered local connection running a build that supports observation. Stage 13 lacks this capability.
+2. From the Director thread's own shell, use `pnpm run observe COORDINATOR_UUID` with the selected owner's UUID. The command requires the shell's `CODEX_THREAD_ID`, checks both identities and opens the existing database read-only. It issues a private 30-minute code. Keep the result out of chat replies, shared logs and files.
+3. Pass only that `mc.` code as `pairingCode` to native `register_session`. Expect `observer: true` and the intended board ID. Stop on mismatch. Never call ordinary registration or use a Coordinator pairing code here. Refresh discovery and call native `show_mission_control` with no arguments. If the host caches the previous tools, reconnect and bind again with a valid grant.
+4. Use **Refresh** to read updated task states. The observer sees task titles, Worker and reviewer labels, states, recovery signals and activity types with local times. A report appears as a task in review. Use the designated reviewer chat for the contents and any decisions.
+5. Run `pnpm run observe off` from the same Director shell to revoke access early. Reissuing a grant replaces the previous one. Reconnect before binding a new grant. Closing the view alone does not revoke it. Expiry and revocation stop future reads. Previously delivered information can remain on screen until the next read or close.
+
+The private code is reusable until expiry or revocation. The server checks the host thread when supplied. On hosts without thread identity, possession of the code grants the same limited read access. No ordinary pairing, reviewer role, board selection tool or change to reminder routing is involved. The existing [local trust assumptions](architectur.md#trust-boundaries) still apply.
+
 ### Read a paged board
 
 Development builds from Stage 8.6 onward return a summary from `show_board`, `get_board` and CLI `status`. Check the loaded build first. Earlier releases return the full visible history. The schema 15 CLI opens status read-only. Use [board check](operator.md#upgrade-an-existing-board) first with an older pin.

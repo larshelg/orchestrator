@@ -19,6 +19,7 @@ type Target = {
   replyMessage?: number;
   attempt?: number;
   research?: boolean;
+  expiresAt?: number;
 };
 type Retry = { purpose: Purpose; generation: number };
 type Receipt = {
@@ -36,6 +37,21 @@ type Current = Base &
     retired: number | null;
   };
 const uuid = z.uuid();
+export const desktopWindowMs = 15 * 60_000;
+export const desktopTeam = z
+  .strictObject({
+    reviewer: uuid,
+    workers: z.array(uuid).min(1).max(16),
+    mode: z.enum(["managed", "research"]),
+    replyTo: uuid.optional(),
+  })
+  .refine(
+    ({ reviewer, workers, mode, replyTo }) =>
+      new Set(workers).size === workers.length &&
+      !workers.includes(reviewer) &&
+      (!replyTo || (mode === "managed" && workers.includes(replyTo))),
+    "Use distinct authorized Workers and select at most one of them for a reply.",
+  );
 
 // Targets live only for the foreground run. Never follow a replacement attempt.
 function eligible(store: Store, target: Target, retry?: Retry) {
@@ -133,6 +149,8 @@ function reserve(store: Store, target: Target, retry?: Retry) {
       throw Error("Delivery workspace root mismatch.");
     checkLocation(row, row);
   }
+  // A listener can wait for another writer before it acquires this lock.
+  if (target.expiresAt !== undefined && store.now() >= target.expiresAt) return;
   const generation = (previous?.generation ?? 0) + 1;
   store.run(
     `INSERT INTO desktop_sends(attempt_id,purpose,message_id,state,generation,updated_at) VALUES(?,?,?,'sending',?,?)
@@ -258,22 +276,19 @@ export async function desktopCommand(command: string, args: string[]) {
       workers.at(-2) === "--reply-to"
         ? uuid.parse(workers.splice(-2)[1])
         : undefined;
-    z.array(uuid).min(1).max(16).parse(workers);
-    if (
-      new Set(workers).size !== workers.length ||
-      workers.includes(reviewer) ||
-      (reply && (research || !workers.includes(reply)))
-    )
-      throw Error(
-        "Use distinct authorized Workers and select at most one of them for a reply.",
-      );
+    desktopTeam.parse({
+      reviewer,
+      workers,
+      mode: research ? "research" : "managed",
+      replyTo: reply,
+    });
     const targets: Target[] = workers.map((worker) => ({
       worker,
       reviewer,
       research,
       reply: worker === reply,
     }));
-    const deadline = Date.now() + 15 * 60_000;
+    const deadline = Date.now() + desktopWindowMs;
     while (Date.now() < deadline) {
       for (const target of targets) {
         const result = await pollDesktop(db, target);

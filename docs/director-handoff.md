@@ -4,23 +4,23 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 UTC · [Stage 16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) · Interrupted mixed review passed**
+**22 December 2026 UTC · [Stage 16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) · Local Desktop rehearsal passed**
 
-**Goal.** Retire the standalone dispatcher while preserving [local and hosted delivery](architectur.md#coordinator-delivery). The next open check is local Desktop delivery with cloud off.
+**Goal.** Retire the standalone dispatcher while preserving [local and hosted delivery](architectur.md#coordinator-delivery). Next, prove that a silent writer cannot strand work indefinitely.
 
-**Baseline.** Continue from local `main` in `/Users/larshelg/comfyui/another/coordinator`. The verified implementation is `9e90a40` on top of `fdcb5b8`, build `abc49abade5e`, source prefix `08b76014a036`, schema 16. The next commit records the live trial. Check that the checkout includes both the implementation and the [trial record](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review). The project still selects Stage 14 build `12f8e8f77329`.
+**Baseline.** Local `main` in `/Users/larshelg/comfyui/another/coordinator` contains `9e90a40` and the [interrupted mixed review](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review) recorded at `fd8b145`. This checkpoint adds the [local delivery rehearsal](plans/stage-16-event-driven-coordinator.md#167-local-desktop-delivery), [its source](../src/desktop-trial.ts) and [its tests](../test/desktop-commit.test.mjs). The candidate is `e0633507245f`, source prefix `162dfd097181`, schema 16. Stage 14 build `12f8e8f77329` stays selected.
 
-**Evidence.** The [offline checkpoint](plans/stage-16-event-driven-coordinator.md#167-independent-checkpoint) passed 402 tests and matched 42 additional cases. In the [live trial](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review), Buddy paused before deciding. One retry after 120.719 seconds brought back both reports. The owner accepted comparison 3 with all 21 citations. No manual relays or Desktop sends. The 57 follow-up tests passed, including the existing packaged local route.
+**Evidence.** The [live Buddy trial](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review) recovered after 120.719 seconds and accepted both reports. Separately, nine local checks covered a recording queue, rollback, competing writers, delayed decisions, missing responses and authority limits. One packaged Desktop Worker received an assignment and a reply. A simulated hosted receiver alone got the blocker and report events.
 
-**Limits.** The listener stayed up. No live Desktop Worker ran under Buddy. A [silent late commit](plans/stage-16-event-driven-coordinator.md#167-shared-timer-and-late-writers) can still go unseen. Keep both dispatchers and the launchd controller available. Use a single reminder sender per reviewer.
+**Limits.** Delivery from stdio is enabled only for the test fixture. The separate hosted check explicitly signaled the report. No real Desktop Worker ran under Buddy. A [silent late commit](plans/stage-16-event-driven-coordinator.md#167-shared-timer-and-late-writers) can still go unseen. Keep both dispatcher commands and the launchd controller available. Use one reminder route per reviewer.
 
-**In flight and authority.** The watch, trial grants, runner and dedicated tunnel are closed. The marker was restored. All new provider sends are confirmed. Leave the [earlier uncertain send](plans/stage-16-event-driven-coordinator.md#166-live-project) on hold. The one-run approvals are spent. The user approved integration into local `main` only. No further live activity, push or rollout was authorized.
+**In flight and authority.** No active trial. The existing marker was restored after the hosted run. Leave the [earlier uncertain provider send](plans/stage-16-event-driven-coordinator.md#166-live-project) on hold. The user approved committing the offline rehearsal to local `main`. All one-run approvals are spent. This handoff grants no authority for new chats, real queue sends, providers, live boards, further commits, pushes or rollout.
 
-**Next action.** After approval, start with a recording sender on a disposable board. Exercise one local assignment after commit, outside the transaction, with both loops off. Check rollback, duplicate signals and operator limits before extending coverage to research, blocker replies and reviewer reminders. Follow the [remaining checks](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher).
+**Next action.** After approval, set a recovery deadline before killing a disposable writer immediately after commit and before any signal. Leave the board quiet until the deadline. Require one authorized delivery or a visible hold. Check the [remaining recovery cases](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) before drawing conclusions about removal.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on local `main`. Verify the checkpoint and the interrupted mixed review in the current handoff. Read the next cloud-off delivery check and propose the smallest local test. Preserve the installed release and both dispatcher commands. This handoff grants no live access.
+> Act as Director using $coordinator-director on local `main`. Verify the Stage 16.7 local delivery rehearsal and the earlier late-writer evidence. Propose the smallest independent writer crash check with a fixed deadline and a recording queue. Preserve both dispatchers and the installed release. This handoff grants no live access.
 
 ## Previous handoff at Stage 15B
 

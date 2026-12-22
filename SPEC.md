@@ -226,6 +226,8 @@ Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog.
 
 ### Stage 16.7 · First delivery changes
 
+In the local rehearsal, let an explicitly authorized stdio process deliver fixed Desktop prompts after committed writes on a disposable board. Keep the ordinary server and HTTP preview passive. Bind the operator's choice of board, reviewer, named Workers, assignment type, one attempt per Worker, optional single reply and absolute expiry across connections. Preserve the 15-minute limit. Use the existing receipts and reviewer leases. A rollback, read or tool argument alone grants no delivery authority. Never send a Desktop reminder to an Events reviewer.
+
 Use the existing single reviewer timer for the earliest attempt, lease, retry or permission deadline. Check each assigned, running or blocked child independently of the current reviewer step. Show overdue attempts without repeatedly scanning them. Reconcile after controlled operations and on reconnect. Keep the dispatcher available for independent writers.
 
 On a disposable request board, let the paired reviewer read and answer current managed Desktop blockers under the same objective and proof checks as reports. Scope reminder leases to actionable messages. Derive the recipient from the blocker. Store the reply and acknowledge the question atomically. A repeated answer cannot add mail. Keep permission to queue one fixed Worker prompt separate, bounded to the approved Worker, attempt and foreground grant. Preserve local and cloud Worker catalogs.

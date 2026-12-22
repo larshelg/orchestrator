@@ -22,6 +22,7 @@ import { z } from "zod";
 import { RequestBoard } from "../dist/dot-requests.js";
 import { Store } from "../dist/store.js";
 import { pollDesktop } from "../dist/desktop-delivery.js";
+import { desktopTrial } from "../dist/desktop-trial.js";
 import { pollInbox } from "../dist/dispatcher.js";
 import { visibleTo } from "../dist/desktop-catalog.js";
 import {
@@ -194,11 +195,13 @@ async function request(t, echo) {
   };
 }
 
-test("packaged review queues only the approved reply once across repeated tool calls", async (t) => {
+test("packaged Desktop Worker gets one reply and only the hosted reviewer receives events", async (t) => {
   const {
     db,
     path,
     project,
+    dir,
+    build,
     reviewer,
     worker,
     launch,
@@ -217,6 +220,18 @@ test("packaged review queues only the approved reply once across repeated tool c
   mkdirSync(root);
   const store = new Store(path, Date.now, root, "existing");
   boards.push(store);
+  const authority = {
+    board: path,
+    reviewer,
+    workers: [worker],
+    mode: "managed",
+    afterAttempt: 0,
+    expiresAt: Date.now() + 600000,
+  };
+  assert.throws(
+    () => desktopTrial(store, authority, async () => assert.fail()),
+    /Reserved/,
+  );
   const { taskId } = store.create(reviewer, "Check file", "Ask first");
   const previous = process.env.TMPDIR;
   let attempt;
@@ -231,18 +246,37 @@ test("packaged review queues only the approved reply once across repeated tool c
     else process.env.TMPDIR = previous;
   }
   const replyTo = { worker, attempt };
+  const assignments = [];
   assert.equal(
     (
       await pollDesktop(
         store,
         { ...replyTo, reviewer, reply: false },
-        async () => {},
+        async (to, prompt) => {
+          assignments.push([to, prompt]);
+        },
       )
     ).state,
     "queued",
   );
-  store.claim(worker, attempt);
-  const { messageId } = store.progress(worker, attempt, "What next?", true);
+  assert.deepEqual(assignments, [
+    [worker, `Check your Coordinator assignment. Attempt ${attempt}.`],
+  ]);
+  const clients = [];
+  t.after(async () => {
+    for (const client of clients) await client.close();
+  });
+  const run = await connect(clients, path, worker, root, {
+    project,
+    build,
+    server: join(dir, "desktop.mjs"),
+  });
+  await run("register_session");
+  const claim = await run("claim_task", { attemptId: attempt });
+  const { messageId } = await run("report_blocker", {
+    attemptId: attempt,
+    detail: "What next?",
+  });
   // Only this recorder is on the child process PATH.
   writeFileSync(
     join(project, "codex"),
@@ -268,6 +302,8 @@ test("packaged review queues only the approved reply once across repeated tool c
       },
     },
   });
+  assert.equal(received.length, 2);
+  assert.equal(received[0].event.type, "verification");
   const reference = received.at(-1).event.data.reference;
   const requestAnswer = {
     method: "tools/call",
@@ -287,8 +323,49 @@ test("packaged review queues only the approved reply once across repeated tool c
   const reply = await call(requestAnswer);
   assert.deepEqual(await call(requestAnswer), reply);
   const answer = reply.structuredContent.messageId;
-  assert.equal(store.inbox(worker).length, 1);
-  store.acknowledge(worker, answer, "ack", "");
+  assert.deepEqual(
+    (await run("get_inbox")).messages.map((m) => m.id),
+    [answer],
+  );
+  await run("ack_message", { messageId: answer });
+  await run("update_progress", { attemptId: attempt, detail: "Resumed" });
+  writeFileSync(join(claim.workspace.directory, "a.js"), "export default 1;\n");
+  await run("collect_changes", { attemptId: attempt, final: true });
+  const report = await run("complete_task", {
+    attemptId: attempt,
+    summary: "Checked",
+    evidence: "Sealed a.js",
+  });
+  await assert.rejects(
+    pollInbox(store, reviewer, async () => assert.fail()),
+    /Reserved/,
+  );
+  // Simulate the trusted host signaling the committed report twice.
+  await call({ op: "signal" });
+  await call({ op: "signal" });
+  assert.equal(received.length, 3);
+  assert.equal(received[1].sub, received[2].sub);
+  assert.notEqual(received[1].id, received[2].id);
+  await call({
+    method: "tools/call",
+    authInfo,
+    params: {
+      ...requestAnswer.params,
+      name: "review_trial_report",
+      arguments: {
+        queue: filter.queue,
+        proof,
+        reference: received[2].event.data.reference,
+        ...report,
+        decision: "accept",
+      },
+    },
+  });
+  assert.equal(
+    store.one("SELECT decision FROM messages WHERE id=?", report.messageId)
+      .decision,
+    "accept",
+  );
   assert.equal(
     store.one(
       "SELECT count(*) n FROM messages WHERE recipient=? AND kind='message'",

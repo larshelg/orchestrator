@@ -2,7 +2,7 @@
 // The listener owns the subscription and pairing. The publisher owns neither.
 import { createHash } from "node:crypto";
 import { pollDesktop } from "../dist/desktop-delivery.js";
-import { pollInbox } from "../dist/dispatcher.js";
+import { inboxDeadline, pollInbox } from "../dist/dispatcher.js";
 
 function uncertain(store, reviewer) {
   // Include earlier attempts, even when requeue cleared the current one.
@@ -18,21 +18,8 @@ function uncertain(store, reviewer) {
 // Absence of a deadline leaves no polling loop. pollInbox still arbitrates
 // the actual lease and retry limit under its write lock.
 export function nextReview(store, reviewer, ids) {
-  const scope = JSON.stringify(ids) ?? null;
-  const row = store.one(
-    `SELECT min(d.next_at) AS due, s.busy_until AS busy,
-       max(d.next_at) FILTER (WHERE d.state IN ('leased','awaiting_ack')) AS held
-     FROM sessions s JOIN messages m ON m.recipient=s.id
-     JOIN deliveries d ON d.message_id=m.id
-     WHERE s.id=? AND m.acknowledged_at IS NULL
-       AND d.state IN ('pending','leased','awaiting_ack')
-       AND (? IS NULL OR m.id IN (SELECT value FROM json_each(?)))`,
-    reviewer,
-    scope,
-    scope,
-  );
-  if (row.due == null || uncertain(store, reviewer)) return;
-  return Math.max(row.due, row.busy ?? 0, row.held ?? 0);
+  const due = inboxDeadline(store, reviewer, ids);
+  if (due !== undefined && !uncertain(store, reviewer)) return due;
 }
 
 export async function publishReview(

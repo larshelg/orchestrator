@@ -1,5 +1,6 @@
 import { OperatorError } from "./failures.js";
 import { realpathSync } from "node:fs";
+import { dirname, isAbsolute } from "node:path";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
@@ -7,6 +8,7 @@ import { visibleTo } from "./desktop-catalog.js";
 import { bindObserver, observerPage } from "./observer.js";
 import { boardInput, boardQuery, readBoard } from "./board-page.js";
 import { Store } from "./store.js";
+import { desktopTrial } from "./desktop-trial.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
 import { efforts } from "./reasoning.js";
@@ -52,8 +54,29 @@ const reply = <T extends object>(data: T) => ({
 
 function setup() {
   const stdio = process.argv.includes("--stdio");
+  const trial = process.argv.indexOf("--desktop-trial");
+  const board = process.env.COORDINATOR_DB;
+  // In this rehearsal only the fixture's recorder may resolve as "codex".
+  if (
+    trial >= 0 &&
+    (!stdio ||
+      process.env.NODE_ENV !== "test" ||
+      !board ||
+      !isAbsolute(board) ||
+      process.env.PATH !== dirname(board))
+  )
+    throw Error(
+      "Desktop trial requires a disposable stdio board and isolated recorder.",
+    );
   // DevTools is served over HTTP. Never give it a connection to the desktop database.
-  const store = stdio ? new Store() : new Store(":memory:", Date.now, "");
+  const store = stdio
+    ? new Store(board, Date.now, undefined, trial < 0 ? "open" : "existing")
+    : new Store(":memory:", Date.now, "");
+  const delivery =
+    trial < 0
+      ? undefined
+      : desktopTrial(store, JSON.parse(process.argv[trial + 1]));
+  if (delivery) process.stdin.once("end", delivery.stop);
   const workerOnly = stdio && process.argv.includes("--worker");
   let paired: string | undefined;
   let observer: ReturnType<typeof bindObserver> | undefined;
@@ -127,6 +150,8 @@ function setup() {
   }
   return {
     store,
+    delivery,
+    identity,
     actor,
     register,
     localRuns,
@@ -145,6 +170,8 @@ export const app = new Skybridge({
     server,
     {
       store,
+      delivery,
+      identity,
       actor,
       register,
       localRuns,
@@ -185,7 +212,7 @@ export const app = new Skybridge({
         tools: result.tools.filter((tool) => visibleTo(current, tool.name)),
       };
     });
-    server.mcpMiddleware("tools/call", async (request, _extra, next) => {
+    server.mcpMiddleware("tools/call", async (request, extra, next) => {
       // Ordinary connections validate identity inside handlers so the caller
       // receives a tool error. Observation is locked even after revocation.
       if (isObserver() && !visibleTo("observer", request.params.name))
@@ -203,6 +230,16 @@ export const app = new Skybridge({
       const registration = request.params.name === "register_session";
 
       const result = await next();
+      if (
+        !result.isError &&
+        !isObserver() &&
+        delivery?.handles(request.params.name)
+      )
+        await delivery.committed(
+          identity(extra),
+          request.params.name,
+          result.structuredContent,
+        );
       if (
         registration &&
         !result.isError &&

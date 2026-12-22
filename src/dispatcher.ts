@@ -34,6 +34,30 @@ export function requireDesktopReviewer(store: Store, reviewer: string) {
     throw new OperatorError("PERMISSION_REQUIRED", "Reserved for Events.");
 }
 
+// Arm a one-shot timer only for outstanding mail. The sender still has to
+// acquire the lease and check its authority under the write lock.
+export function inboxDeadline(store: Store, reviewer: string, ids?: number[]) {
+  const scope = JSON.stringify(ids) ?? null;
+  const row = store.one<{
+    due: number | null;
+    busy: number | null;
+    held: number | null;
+  }>(
+    `SELECT min(d.next_at) AS due, s.busy_until AS busy,
+       max(d.next_at) FILTER (WHERE d.state IN ('leased','awaiting_ack')) AS held
+     FROM sessions s JOIN messages m ON m.recipient=s.id
+     JOIN deliveries d ON d.message_id=m.id
+     WHERE s.id=? AND m.acknowledged_at IS NULL
+       AND d.state IN ('pending','leased','awaiting_ack')
+       AND (? IS NULL OR m.id IN (SELECT value FROM json_each(?)))`,
+    reviewer,
+    scope,
+    scope,
+  );
+  if (row?.due == null) return;
+  return Math.max(row.due, row.busy ?? 0, row.held ?? 0);
+}
+
 // Skip empty polls. dispatch still arbitrates busy hints, leases and retry
 // limits under the write lock, including deliveries that need attention.
 export async function pollInbox(

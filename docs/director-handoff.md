@@ -4,6 +4,26 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**22 December 2026 · [Stage 15B](reports/stage-15b-dot-coordinator.md) · Research complete · Development only**
+
+**User decision.** Use [a hosted dot with MCP Events](architectur.md#coordinator-delivery) as the target for future coordination. Keep the Desktop dispatcher supported for local teams. In the target workflow, the user plans and reviews with the Director while Buddy manages delegated work. The installed project remains local.
+
+**Baseline.** The comparison used local `main` at `ff3c2f4` and public `7133eb2` for all cloud tasks. The 15B report, four pilot scripts and 16 tests accompany this handoff. Repeating the live comparison requires recreating the temporary event listener. Stage 14 remains installed at `12f8e8f77329`, schema 16. Local [15.1](plans/stage-15-local-mcp-events.md#151-host-subscription-test) is still blocked by host policy.
+
+**Evidence.** In the [operating comparison](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison), the local reviewer needed five Director relays after the cloud task launched. Buddy completed two jobs on one watch with zero relays. Both routes recovered a deliberate pause. All three produced 53 and linked only accepted evidence in the final receipt. OpenCode used scripted responses. `pnpm check` passed 337 tests. After building, `node --test test/dot-*.test.mjs` runs 16 checks. The simulated webhook receiver needs loopback access.
+
+**Limits.** Use one reminder sender per reviewer. Preserve Desktop Worker delivery. Native task callbacks carried the correction and a Mac timer handled a missed decision. The Mac must stay online. The trial covered fixed assignments only. Inspect [undecided reports at expiry](findings.md#mcp-events-replay). [Autonomous ACP review](future-work/acp-coordinator.md) stays frozen. The [15B.3 stall](reports/stage-15b-dot-coordinator.md#22-december-2026--15b3-local-supervision) remains unexplained.
+
+**In flight.** None. The 15B.6 watch, listener, tunnel client, dispatcher, grants and boards are gone. The original private marker catalog was restored and tested. The installed local path passed again with cloud off. The local reviewer, three cloud tasks and Buddy's trial messages remain in history. No permission to reuse the key, send messages, start Workers or deploy carries forward.
+
+**Next decision.** Choose a small real project to test the [hosted workflow](reports/stage-15b-dot-coordinator.md#outcome-and-lessons) in isolation. Check that the Director can inspect the result without carrying messages and that local delivery still works with cloud off. No new trial or rollout is authorized.
+
+### Prompt for the next Director
+
+> Act as Director using $coordinator-director. Read the handoff, Coordinator delivery decision and Stage 15B report. Propose the smallest real-project test of a hosted dot with MCP Events while preserving local Desktop dispatch. No live actions.
+
+## Previous handoff at Stage 15.1
+
 **22 December 2026 · Stage 15.1 · Blocked by Desktop subscription policy**
 
 **Goal and scope.** Determine whether native MCP Events from a third-party local stdio server can wake one idle Desktop reviewer. The user requested [15.1 only](plans/stage-15-local-mcp-events.md#151-can-desktop-wake-one-idle-chat) and a handoff. Stop here.
@@ -12,7 +32,9 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Evidence.** The [SDK control and two bundled app-server tests](plans/stage-15-local-mcp-events.md#151-host-subscription-test) used the same synthetic server. The SDK passed filtered push and the scoped read. Desktop 26.1215.40051 (44273), runtime `0.179.0-alpha.5.1`, discovered Events at `2026-07-28` but explicitly restricted subscriptions to hosted apps in both configurations. The versioned source confirms the restriction. No sidebar chat, model turn or idle wake observation. See [discovery and eligibility](findings.md#mcp-events-discovery).
 
-**Decisions and open questions.** The Director recommends keeping the dispatcher. The user ruled out workarounds. The planned OpenCode Worker in 15.2 depends on a successful idle-chat test. The [ACP-driven reviewer](future-work/acp-coordinator.md) remains deferred.
+**Decisions and open questions.** The Director recommends keeping the dispatcher. The user ruled out workarounds. The planned OpenCode Worker in 15.2 depends on a successful idle-chat test.
+
+**Separate research decision · 22 December 2026.** The user froze [autonomous ACP reviewer research](future-work/acp-coordinator.md) and prefers investigating [a dot with Coordinator MCP and Events](future-work/cloud-coordinator.md#one-board-and-two-conversations). Keep ACP Workers. This decision leaves 15.1 blocked and authorizes no implementation or trial.
 
 **In flight.** None. Two ephemeral threads ended with their isolated app-servers. The SDK subscription was cancelled, fixture processes stopped and temporary files removed. No board or release changes.
 
@@ -20,7 +42,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Next action.** Check for evidence that Desktop now accepts third-party stdio subscriptions. Without such evidence, leave 15.1 blocked. If support changes, recommend repeating the isolated subscription check first. A pass would allow an authorized idle-chat test, with separate observations of the filter, new turn and scoped inbox read.
 
-### Prompt for the next Director
+### Earlier prompt for Stage 15.1
 
 > Act as Director using $coordinator-director in the existing main checkout. Read docs/director-handoff.md and the Stage 15.1 evidence. Brief me on whether Desktop support has changed enough to justify a repeat. No test chats, workarounds, changes or later phases.
 

@@ -4,6 +4,8 @@ The user gives one objective to a **Coordinator**. For a small job the Coordinat
 
 **Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). An optional [dispatcher](#returning-a-result-to-an-idle-reviewer) can run under macOS supervision. Configurable concurrency limits remain a design option.
 
+**Target architecture · 22 December 2026.** The user chose [a hosted dot as Coordinator](#coordinator-delivery) with MCP Events for future development. Keep the Desktop dispatcher as a supported local option. The installed release continues to use Desktop.
+
 [Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
 **Development only.** The [Director skill](../.agents/skills/coordinator-director/SKILL.md) guides the chat developing and testing Coordinator. It can simulate every participant on a disposable board. In a live trial it gives the Coordinator a scenario and observes the independent chats. Normal operation needs no Director session, database role or separate dashboard.
@@ -649,6 +651,19 @@ A successful CLI call moves the batch to `awaiting_ack`. An acknowledgment can a
 The decision transaction moves `deliveries.next_at` forward by 30 seconds for due, pending, zero-try completion and failure reports in the same inbox when the decided report was awaiting acknowledgment. The reviewer rechecks the inbox immediately. This avoids a second wake during overlapping reviews without marking the entire session busy. An undelivered or slow first turn still has the usual retry budget.
 
 On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` for completion and failure, `resolve_recovery` for a hold and `ack_message` for ordinary notices and blockers. A review decision and acknowledgment commit together. Replaying the same decision and note is safe. Conflicting decisions are rejected.
+
+### Coordinator delivery
+
+Design new coordination workflows for a hosted dot such as Buddy. The user can [plan and review in the Director chat](future-work/cloud-coordinator.md#one-board-and-two-conversations). The dot manages the approved objective and follows up with Workers. The Mac stays online to run Coordinator MCP, enforce grants, execute local work and keep the SQLite board. Both routes use the same assignment, evidence and review rules.
+
+| Reviewer | How work resumes | Status |
+| --- | --- | --- |
+| Hosted dot | MCP Events wake the dot for approved work and unresolved decisions. Native Codex Cloud callbacks handle routine follow-ups in the same task. | Target for development. Tested on disposable boards only. |
+| Local Desktop reviewer | The dispatcher queues inbox reminders. The [team dispatcher](../src/desktop-delivery.ts) also delivers authorized Desktop assignments and blocker replies. | Installed and supported with cloud access off. |
+
+**One reminder sender per reviewer.** Keep Worker delivery independent of reviewer selection. The current team dispatcher also polls the reviewer's inbox, so it cannot run unchanged alongside an event sender for that reviewer. A webhook receipt leaves the decision outstanding. The [recovery fixture](../scripts/dot-recovery.mjs) reuses the dispatcher's SQLite leases and retries.
+
+The [15B.6 comparison](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) stopped Desktop dispatch before starting the hosted watch. One subscription served two approved jobs. Each had a fresh board, event reference, cloud task and expiring reviewer grant. The Mac scheduled one recovery wake when a review stopped. Returning to local operation was tested separately with cloud off. Automatic transfer of an active review between hosts remains unverified.
 
 ## The live side panel
 

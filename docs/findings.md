@@ -11,6 +11,8 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | Adding or renaming a Skybridge view | [Test a previously built checkout](#skybridge-view-upgrades) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
+| A reminder sender waits for an entire review turn | [Test a competing send at lease expiry](#long-review-turns-and-delivery-leases) |
+| A reviewer stops with an empty inbox | [Reconcile the objective and child attempts](#interrupted-reviewer-recovery) |
 | A Worker appears available after a long absence | [Check reachability separately](#worker-availability-and-reachability) |
 | A replacement claims an interrupted task | [Check which context the claim actually returns](#replacement-worker-context) |
 | A replacement needs a specific next step | [Send a scoped reviewer note](#reviewer-notes-for-replacements) |
@@ -42,6 +44,8 @@ Measure idle and active traffic separately before sizing a writer queue. Disting
 **Burst traffic.** [Matched and clean trials](reports/stage-8-9-concurrency.md#clean-repeat-and-audit) showed overlapping direct pass and fail results at 25 simultaneous completions. Judge repeated latency distributions including IPC and queue time, and retain synchronized and staggered inputs. The shared writer benefit in the synchronized case needs rechecking on different hosts, transports and longer workloads.
 
 **21 December 2026 · [Independent review corrections](reports/stage-8-9-concurrency.md#phase-g-evidence).** Model dispatcher groups per reviewer before assigning client processes. The original 100-Worker idle simulation exceeded 16 targets per dispatcher. An 800 ms publication delay also exposed a missing report dependency. Bind dependencies before scheduling, retain original arrival times and count missed deadlines separately from missing replies. Check aggregate percentiles against operation counts and maxima before trusting any pass flag. Repeat [the negative tests](../test/concurrency.test.mjs) when changing the schedule or evidence format.
+
+**22 December 2026 · [Reviewer and team polling](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline).** Count reads and processes separately. Over 450 simulated idle ticks, omitting the reviewer check removed 900 of 2,700 queries for two unassigned Desktop targets. The team loop still had Worker delivery to handle. Count a retired process only when its last responsibility disappears, including retry after an interrupted review. Include any replacement publisher's idle work.
 
 ## Foreground ownership during drain
 
@@ -91,13 +95,45 @@ In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-result
 
 ## MCP Events discovery
 
+**22 December 2026 · [Dot wake-up through a private plugin](reports/stage-15b-dot-coordinator.md#22-december-2026--15b1-event-probe).** Refresh the plugin catalog with the test listener running. Distinguish discovery, callback verification, webhook acceptance and action in the subscribed dot. Use a random event reference to fetch a separate marker. In 15B.1 the correct read arrived 82.507 seconds after webhook acceptance, followed by unsubscribe. A one-minute timeout would have missed it. One successful read establishes neither reviewer identity nor a delivery guarantee.
+
+**22 December 2026 · [Scoped dot review](reports/stage-15b-dot-coordinator.md#22-december-2026--15b2-private-handoff).** Separate the public pairing challenge, the private proof and the wake reference. The same host session and proof survived the event turn in one test. Require an exact match again on each decision. One callback can cover multiple committed reports. Waiting for a known writer to exit avoided idle SQL in this fixture. A missed signal or independent writer needs its own recovery check.
+
+**22 December 2026 · [Two event turns on one watch](reports/stage-15b-dot-coordinator.md#22-december-2026--15b3-local-supervision).** Give launch and review distinct references. Build the queue filter from one value. Buddy caught a stale queue in the second setup and needed an extra message. For a real ACP process, keep the board and Worker clocks aligned. A 35-second wait against a frozen board clock exceeded the 15-second lease seen by the Worker. A separate live run stalled after a scripted reply, so keep the exit check and a bounded stop even without an external provider.
+
+**22 December 2026 · [Native cloud handoff](reports/stage-15b-dot-coordinator.md#22-december-2026--15b4-mixed-team).** Include the verified checkout directory as well as the revision in the delegated brief. A fresh cloud task started in `/workspace` while the prepared repository was in `/workspace/orchestrator`. A plain `git rev-parse HEAD` in the parent failed. Use `git -C <verified-directory> rev-parse HEAD` and check again when changing environments. Keep the native task ID separate from the MCP session and the current assignment. Only the matching grant authorizes a claim.
+
+**22 December 2026 · [One event, four native callbacks](reports/stage-15b-dot-coordinator.md#22-december-2026--15b4-mixed-team).** Where the host already returns a task completion to the reviewer, check that path before adding another notification. Buddy used it to review both reports and repeat only the failed calculation. A new challenge and assignment kept the old proof from carrying over. The local Worker had exited before the first review. Recheck the timing if a local Worker can finish later or the reviewer can stop before recording a decision.
+
 **22 December 2026 · [SDK experiment](future-work/mcp-events.md#sdk-experiment).** Check negotiated protocol and advertised capabilities before diagnosing a missing event. With TypeScript SDK 2.6.0, automatic negotiation exposed the synthetic server's extension where the default client did not. The installed Coordinator still advertised no Events capability. Repeat after client or server upgrades and verify native host behavior separately.
 
 **22 December 2026 · [Desktop subscription test](plans/stage-15-local-mcp-events.md#151-host-subscription-test).** Before creating a reviewer chat, check whether the bundled app-server accepts `mcpServer/event/stream/start` for the intended server. Runtime `0.179.0-alpha.5.1` discovered Events over local stdio even with default features, then rejected subscription with `-32600` because only hosted apps were eligible. Check the error message and server trace. Repeat on a change to host eligibility. A successful subscription would still need an idle-chat trial.
 
 ## MCP Events replay
 
+**22 December 2026 · [Hosted task callbacks and review deadlines](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison).** Count the handoffs the Director carries after setup. In the local control the Director relayed five messages for a cloud Worker. Buddy needed zero for each of two jobs on one watch. Native callbacks handled the ordinary follow-ups. When Buddy stopped after reading the final report, no Worker turn remained to wake it. A single deadline on the Mac brought it back. Keep one sender and check for undecided reports even after a successful read. A missed callback before any report exists needs a separate test.
+
+**22 December 2026 · [Interrupted review](reports/stage-15b-dot-coordinator.md#22-december-2026--15b5-recovery).** After an uncertain webhook receipt, retry the same occurrence with the same event ID. After a recorded delivery, give a later reminder a new ID. In either case, read the undecided reports again under current authority. Replaying the old reference after A was accepted returned only B. Keep a single sender per reviewer. The fixture's receipt counter assumes one isolated board.
+
+**22 December 2026 · [Reviewer expiry](reports/stage-15b-dot-coordinator.md#22-december-2026--15b5-recovery).** Check unresolved messages as well as `needs_attention` at the end of a grant. Three failed deliveries surfaced immediately on the third failure. Three accepted deliveries with no decision stayed `awaiting_ack` when the 15-minute grant expired before the minute-22 check. Preserve the work for authorized inspection and keep delivery suspended. Recheck against the actual retry intervals and grant duration.
+
 **22 December 2026 · [Cursor experiment](future-work/mcp-events.md#sdk-experiment).** Process an event durably before advancing the saved cursor and deduplicate repeated IDs within a subscription. Saving while handling event 2 replayed 2 then 3. Saving after requesting the next item resumed at 3. Recheck iterator semantics on SDK upgrades and test process loss separately. The server stayed alive throughout.
+
+## Long review turns and delivery leases
+
+**22 December 2026 · [ACP timing test](future-work/acp-coordinator.md#a-long-turn-can-outlast-the-send-lease).** A send lease covers delivery. If a new transport waits for the whole review, check a competing poll and recovery after process loss. Two scripted senders could overlap after 30 seconds on the simulated clock. A busy hint suppressed that repeat but expires. Check the durable decision independently of turn completion. No duplicate Desktop or model turn was observed.
+
+**22 December 2026 · [Live delegated review](future-work/acp-coordinator.md#live-result-and-limits).** One OpenCode review timed out at 180 seconds. Another reached its first inbox read after about 153 seconds and finished correctly. Treat a provider stream ending, an inbox tool running and a decision committing as separate observations. Before shortening timeouts or retrying, check existing receipts and whether the original reviewer can still act.
+
+## Interrupted reviewer recovery
+
+**22 December 2026 · [Six interruption points](future-work/acp-coordinator.md#recovery-after-interruption).** After confirming the previous reviewer has stopped, inspect the current objective, child tasks, attempts and pending reports together. A committed requeue can still need reassignment. A completed team can still owe the owner an integrated report. For an ordinary requeue, read the task's event for that attempt. `inspect_attempt.retryReason` depends on a requested effort change. Check provider reservations and delivery separately. Preserving one decision does not guarantee one billed turn.
+
+**[Resource observation](future-work/acp-coordinator.md#live-resource-observation).** One isolated OpenCode 1.18.18 process stayed busy after the relay finished, reaching a 9.8 GB physical footprint. In further experiments, bound the child process and record its resource use alongside relay completion, MCP calls and committed effects. The cause remains unresolved.
+
+**[Offline safeguard rehearsal](future-work/acp-coordinator.md#safeguard-rehearsal).** A cutoff preserved a valid report while a later provider request remained unconfirmed. Check all attempts for the task. Requeue can clear the current attempt, and even owner acceptance cannot establish what the provider processed. Hold automatic retries until the uncertainty is resolved.
+
+**[Combined reviewer restart](future-work/acp-coordinator.md#combined-reviewer-restart).** Check unresolved provider requests before calling `pollInbox`. Refusing the send inside its callback consumed both remaining tries and moved a pending review to `needs_attention`. Checking first preserved the reminder until a matching synthetic receipt arrived. Recheck authority at send time.
 
 ## Assignment delivery and review reminders
 

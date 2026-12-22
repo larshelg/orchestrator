@@ -214,6 +214,28 @@ For subscription-only trials the operator must verify automatic Credit usage is 
 
 ## Connect cloud Workers
 
+### Stage 15B.6 · Disposable operating comparison
+
+Use the [same mixed objective](docs/reports/stage-15b-dot-coordinator.md#15b6-is-it-easier-to-operate) with one local Desktop reviewer and two successive hosted jobs. Isolate all three boards. Address local reminders to the approved Desktop reviewer and stop that dispatcher before starting the hosted watch. Bind one private pairing to the two authorized hosted jobs only. Require a fresh objective reference, Worker task and grants on the second board. Preserve native task callbacks and allow a bounded event retry for an undecided report. Count Director relays, idle work, recovery and setup separately. Verify local operation again after removing the temporary connection. Leave the installed configuration unchanged.
+
+### Stage 15B.5 · Disposable review recovery
+
+In the [recovery experiment](docs/reports/stage-15b-dot-coordinator.md#15b5-can-the-team-recover-without-repeating-work), reuse the board's inbox deliveries with a single event sender. Wake only for eligible, unresolved work. Recheck the private subscription, reviewer scope and provider reservations before retrying. A successful webhook leaves the report pending until the reviewer decides it. Reconcile on connection or a due deadline. Reject stale authority and conflicting decisions. Keep all trial state outside the installed catalogs and live board.
+
+### Stage 15B.4 · Disposable mixed team
+
+In the [mixed trial](docs/reports/stage-15b-dot-coordinator.md#15b4-can-the-dot-coordinate-a-mixed-team), a paired dot may use one event to start a fixed objective and native callbacks to follow up with the same visible cloud task. Check its checkout revision and public challenge before approving the first attempt. Run the scripted local addition once after the cloud claim. Require a reasoned requeue, a new challenge, a new assignment and a new proof before a correction. Retain the first report and both accepted reports. Give the Director one integrated receipt without enrollment.
+
+Only the temporary private app may list the seven unchanged Worker tools alongside the narrowly scoped reviewer tools. Separate the host sessions, proofs and permissions at execution. Neither a task link nor a challenge authorizes work. Expose no Desktop controls, live data or general approval action. Revoke access and restore the marker after the trial.
+
+### Stage 15B.3 · Disposable local Worker supervision
+
+In the [single-Worker experiment](docs/reports/stage-15b-dot-coordinator.md#15b3-can-the-dot-supervise-one-local-worker), let the paired reviewer request one fixed text task on the private trial board. The service selects the task, model, effort, limits and scripted transport. Keep the original launch request on replay. Hold any unconfirmed model send and withhold review until the report is committed and OpenCode has exited. Require a new event reference to decide the report. No real model credentials or changes to the installed server.
+
+### Stage 15B.2 · Disposable dot review experiment
+
+Keep the [handoff experiment](docs/reports/stage-15b-dot-coordinator.md#15b2-can-the-director-hand-off-one-approved-objective) outside the installed catalogs. A local operator binds a public challenge to one host session, private proof, queue, fixed brief and deadline. This private trial assumes a trusted operator on a private connection. It establishes no account identity. The reviewer may inspect two synthetic reports and accept or requeue each once. Escalate anything else to the operator. No launch, integration or generic reviewer access. The Director can submit the approved request idempotently and inspect a limited receipt without registering. Keep publication after commit and exclude credentials, assignments and reports from the event.
+
 ### Stage 6E · Installed cloud Workers
 
 Keep cloud access off by default. Verify a separate seven-tool catalog and packaged gateway with the selected release. A change in tool definitions requires a private app refresh and verification in a fresh Worker chat. Keep the Desktop catalog and local reviewer controls off the tunnel.

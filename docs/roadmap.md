@@ -2,6 +2,8 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
+**Direction** · Design future coordination around [a hosted dot with MCP Events](architectur.md#coordinator-delivery). Keep the existing Desktop dispatcher supported for local teams. The hosted path can progress independently of the local subscription restriction in 15.1.
+
 **Installed** · [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) runs build `12f8e8f77329`, schema 16. A fresh Desktop chat verified the pin and Mission Control discovery before registration. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
 
 ## Open stages
@@ -18,6 +20,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [15B · A dot as Coordinator through MCP Events](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) | Buddy completed two mixed jobs on one watch with zero Director relays. The local control needed five. Chosen direction, pilot only. |
 | [14 · Director observation](reports/stage-14-director-observation.md) | Installed read-only Mission Control for one selected board. A fresh Desktop chat confirmed [startup discovery](reports/stage-14-director-observation.md#startup-discovery-rollout). |
 | [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |
 | [12 · Minimum instructions](reports/stage-12-minimal-instructions.md) | Two verified changes with zero Director follow-ups. Reverted compact signatures after two rejections and more invocations. |

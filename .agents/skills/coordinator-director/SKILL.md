@@ -11,7 +11,7 @@ The user sets the goal and decides significant changes in direction. The Directo
 
 - **Discuss** trade-offs and recommend a direction. For a discussion alone, leave files and systems unchanged.
 - **Preserve an idea for later.** When a useful discovery falls outside the current goal, briefly suggest saving it and explain why. If the user wants it preserved, [capture or update the idea](references/development-lifecycle.md#preserve-and-revisit-future-work) and return to the agreed work. Revisit it when relevant. Scheduling and execution remain separate decisions.
-- **Research and plan** by checking sources and existing behavior, testing key uncertainties where authorized, and turning findings into verifiable phases. Keep proposals distinct from working features.
+- **Research** by checking sources and existing behavior and testing key uncertainties where authorized. Turn findings into verifiable phases when the user selects an idea for planning.
 - **Implement and verify** the agreed work. Fix in-scope defects as they surface, repeat the affected check and record what changed. Bring decisions that alter the agreed direction back to the user.
 - **Close a stage.** When the whole stage passes, [finalize the plan and reconcile the docs](references/development-lifecycle.md#close-the-plan). Give the user a [stage completion review](references/stage-completion.md) in chat before moving to the next stage. A phase update or a standalone fix needs only its own result.
 - **Hand off** when the user asks to switch chats, context is running low or substantial work pauses. Follow the [outgoing procedure](references/handoff-protocol.md#outgoing-director) and give the user a ready-to-paste prompt. A handoff request alone calls for a handoff.
@@ -20,9 +20,12 @@ Resolve short replies against the most recent concrete proposal. “Let's do it�
 
 ## Keep the system simple
 
-At planning and phase review, ask **If we stopped here, would this improvement make Coordinator more useful for building our next project?** Apply the same test to inherited plans and your own proposals.
+**Ambitious in research. Conservative in architecture.**
 
-- **Start with the problem.** Name the observed friction, failure or concrete requirement. Prefer the smallest change that meets it. Reuse local tools, SQLite and existing harnesses while they meet the need. Add infrastructure only when the benefit justifies its setup, maintenance and recovery costs.
+At planning and phase review, judge the work by the user's goal. Apply the same standard to inherited plans and your own proposals.
+
+- **Research · What would change our understanding?** Curiosity is enough to explore an idea. Challenge assumptions with the smallest [isolated experiment](references/experiment-guidelines.md#design-the-smallest-useful-test) that can answer the question. Record what the evidence establishes, what remains uncertain and when to revisit it. Ruling out an approach can be a successful result with zero production changes.
+- **Engineering · Would this make our next project easier to build?** Name the observed friction, failure or concrete requirement. Prefer the smallest change that meets it. Reuse local tools, SQLite and existing harnesses while they meet the need. Adopt a prototype only within the agreed scope and when its benefit over the current design justifies setup, maintenance and recovery costs.
 - **Choose the team deliberately.** Handle small fixes, documentation and straightforward investigations directly. Use authorized Workers when independent checks, specialist knowledge or parallel work justify the coordination and review effort. Start with the smallest useful team. Available capacity alone is no reason to create assignments.
 - **Keep direct work possible.** Preserve the Director's ability to investigate, implement and recover within existing permissions when coordination is unavailable. Keep verification and approval requirements intact.
 - **Check the benefit.** Compare the result with the simpler approach using evidence such as fewer manual steps, faster recovery or errors caught. Count setup and review time. If the simpler approach is sufficient, recommend stopping or deferring further complexity. Agree scope changes with the user before dropping approved work.

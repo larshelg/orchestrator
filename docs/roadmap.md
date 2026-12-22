@@ -8,6 +8,7 @@
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
+| Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | Desktop rejected third-party stdio subscriptions. [Keep the dispatcher](plans/stage-15-local-mcp-events.md#151-host-subscription-test) and revisit when host support changes. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 

@@ -11,6 +11,11 @@ Use these lessons when a similar decision comes up in another stage. Check the l
 | A reviewer sees only recent tasks | [Check attention independently of activity](#board-pages-and-outstanding-decisions) |
 | Adding or renaming a Skybridge view | [Test a previously built checkout](#skybridge-view-upgrades) |
 | A Worker has a prepared checkout but has not claimed it | [Check assignment delivery separately from reminders](#assignment-delivery-and-review-reminders) |
+| A Worker appears available after a long absence | [Check reachability separately](#worker-availability-and-reachability) |
+| A replacement claims an interrupted task | [Check which context the claim actually returns](#replacement-worker-context) |
+| A replacement needs a specific next step | [Send a scoped reviewer note](#reviewer-notes-for-replacements) |
+| An MCP Events client reports no support | [Check protocol negotiation and server capabilities](#mcp-events-discovery) |
+| An event reappears after resubscription | [Check when the consumer saved its cursor](#mcp-events-replay) |
 | A second turn wakes on the same Worker thread | [Reconcile claims and distinguish turn identity from write authority](#worker-turns-and-director-requests) |
 | Running checks on bracketed file names | [Test literal selection with a failing neighbor](#literal-paths-in-git-and-node) |
 | Preparing an offline pnpm check | [Include registry metadata and test a clean guest](#offline-pnpm-checks) |
@@ -71,6 +76,28 @@ A busy event stream can push a stalled attempt off every recent preview. For eac
 For [Mission Control](reports/stage-13-mission-control.md#independent-checks), use `counts.attention` and `tasks/attention` for the reviewer's distinct tasks. The older `attentionTaskIds` preview belongs to `tasks/inspect` and covers only recovery signals. Check exhausted reminders separately.
 
 In the [8.6 replay](reports/stage-8-system-review.md#board-read-and-panel-results) the oldest stalled attempt was absent from the latest events and reachable on the second inspection page. Keep that case when changing how [operational state](reports/stage-8-system-review.md#87--separate-operational-state-and-make-upgrades-explicit) is stored. A bounded response alone says little about database work. Check query costs separately, especially correlated scans of historical sessions.
+
+## Worker availability and reachability
+
+**22 December 2026 · [Simulated inactivity](future-work/concord-comparison.md#availability-and-reachability).** Treat `availableWorkerIds` as assignment eligibility. The Worker remained listed 24 simulated hours after cancellation. Check an authorized delivery receipt and the current claim before concluding that a Worker received work. Recheck when the roster or receiving harness changes. This test measured no live session.
+
+## Replacement Worker context
+
+**22 December 2026 · [In-memory recovery](future-work/concord-comparison.md#replacement-handoff).** Check the replacement's claim and inbox before assuming it knows what the previous Worker learned. The reviewer retained recovery evidence, the replacement got the original criteria and its access to the old attempt was denied. Repeat the [Store example](../.agents/skills/coordinator-director/references/experiment-guidelines.md#run-an-in-memory-store-experiment) when recovery, scope or claim contents change.
+
+## Reviewer notes for replacements
+
+**22 December 2026 · [Scripted message](future-work/concord-comparison.md#replacement-handoff).** A supervisor's explicit next step appeared in the new Worker's inbox. For a Worker with inbox access, try a brief, authorized note before extending evidence access. Confirm receipt separately. Recheck on the target harness, especially where the [cloud tool list](../scripts/cloud-tools.json) omits inbox reads. No live wake or time savings were measured.
+
+## MCP Events discovery
+
+**22 December 2026 · [SDK experiment](future-work/mcp-events.md#sdk-experiment).** Check negotiated protocol and advertised capabilities before diagnosing a missing event. With TypeScript SDK 2.6.0, automatic negotiation exposed the synthetic server's extension where the default client did not. The installed Coordinator still advertised no Events capability. Repeat after client or server upgrades and verify native host behavior separately.
+
+**22 December 2026 · [Desktop subscription test](plans/stage-15-local-mcp-events.md#151-host-subscription-test).** Before creating a reviewer chat, check whether the bundled app-server accepts `mcpServer/event/stream/start` for the intended server. Runtime `0.179.0-alpha.5.1` discovered Events over local stdio even with default features, then rejected subscription with `-32600` because only hosted apps were eligible. Check the error message and server trace. Repeat on a change to host eligibility. A successful subscription would still need an idle-chat trial.
+
+## MCP Events replay
+
+**22 December 2026 · [Cursor experiment](future-work/mcp-events.md#sdk-experiment).** Process an event durably before advancing the saved cursor and deduplicate repeated IDs within a subscription. Saving while handling event 2 replayed 2 then 3. Saving after requesting the next item resumed at 3. Recheck iterator semantics on SDK upgrades and test process loss separately. The server stayed alive throughout.
 
 ## Assignment delivery and review reminders
 

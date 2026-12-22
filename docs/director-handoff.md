@@ -4,6 +4,28 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**22 December 2026 · Stage 15.1 · Blocked by Desktop subscription policy**
+
+**Goal and scope.** Determine whether native MCP Events from a third-party local stdio server can wake one idle Desktop reviewer. The user requested [15.1 only](plans/stage-15-local-mcp-events.md#151-can-desktop-wake-one-idle-chat) and a handoff. Stop here.
+
+**Baseline.** The trial used `main` at `7133eb2`. [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) shipped from `f8c3e0a`, build `12f8e8f77329`, schema 16. Only documentation changed since that release. This handoff includes the Stage 15 plan, [research notes](future-work/README.md), findings and [experiment guidelines](../.agents/skills/coordinator-director/references/experiment-guidelines.md). A checkout at the earlier trial revision lacks these updates.
+
+**Evidence.** The [SDK control and two bundled app-server tests](plans/stage-15-local-mcp-events.md#151-host-subscription-test) used the same synthetic server. The SDK passed filtered push and the scoped read. Desktop 26.1215.40051 (44273), runtime `0.179.0-alpha.5.1`, discovered Events at `2026-07-28` but explicitly restricted subscriptions to hosted apps in both configurations. The versioned source confirms the restriction. No sidebar chat, model turn or idle wake observation. See [discovery and eligibility](findings.md#mcp-events-discovery).
+
+**Decisions and open questions.** The Director recommends keeping the dispatcher. The user ruled out workarounds. The planned OpenCode Worker in 15.2 depends on a successful idle-chat test. The [ACP-driven reviewer](future-work/acp-coordinator.md) remains deferred.
+
+**In flight.** None. Two ephemeral threads ended with their isolated app-servers. The SDK subscription was cancelled, fixture processes stopped and temporary files removed. No board or release changes.
+
+**Authority.** Briefing only. Prior test permission was limited to the outgoing chat. Obtain fresh authorization before creating or messaging any test chat. No later phases, global changes, live data, product edits, deployment, commits or pushes.
+
+**Next action.** Check for evidence that Desktop now accepts third-party stdio subscriptions. Without such evidence, leave 15.1 blocked. If support changes, recommend repeating the isolated subscription check first. A pass would allow an authorized idle-chat test, with separate observations of the filter, new turn and scoped inbox read.
+
+### Prompt for the next Director
+
+> Act as Director using $coordinator-director in the existing main checkout. Read docs/director-handoff.md and the Stage 15.1 evidence. Brief me on whether Desktop support has changed enough to justify a repeat. No test chats, workarounds, changes or later phases.
+
+## Previous handoff at Stage 14
+
 **22 December 2026 · Stage 14 installed · Schema 16**
 
 **Result.** [Director observation](reports/stage-14-director-observation.md) allows temporary, read-only access to one board through Mission Control. The original board stays with registered reviewers. The [operator procedure](operator.md#director-observation) explains how to grant and revoke access without enrolling a Director.

@@ -14,10 +14,67 @@ Choose the smallest test that can answer the question. Replace a simulated compo
 
 | Question | Start here | What the result establishes |
 | --- | --- | --- |
-| Does Coordinator enforce the rule? | `pnpm check` | Automated tests exercise state transitions, permissions and failure cases on fixtures. The suite can simulate agents without OpenCode. |
+| What does one Store operation return or reject? | [In-memory Node.js example](#run-an-in-memory-store-experiment) | Exercise real SQLite transactions and Store permissions with scripted actors and a controllable clock. |
+| Does state survive a restart or a race between processes? | [Disposable file-backed board](../../../../docs/stage-4-fixtures.md) | Reopen the same temporary database or connect independent clients to it. Each `:memory:` connection would start empty. |
+| Does the behavior hold across the project? | `pnpm check` | Automated tests exercise state transitions, permissions and failure cases on fixtures. The suite can simulate agents without OpenCode. |
 | Does the local harness behave correctly? | Pick a scripted replay below. | Real OpenCode, ACP, MCP and SQLite exercise a controlled sequence. The driver supplies reviewer decisions and model responses. |
 | Does the release work outside the checkout? | [Installed rehearsal](../../../../scripts/acp-installed.mjs) | The bundled server, runner and scoped Worker process work in a temporary project with its own pin. The driver stays in the checkout. |
 | Can agents make the decisions independently? | [Live mixed-team example](../../../../docs/reports/stage-6c-opencode.md#mixed-local-trial) | With authorization, use real chats and provider calls. Record what the fixture supplied and which decisions the reviewer made without help. |
+
+### Run an in-memory Store experiment
+
+**Question.** When a reviewer recovers an interrupted attempt, what does the replacement Worker learn automatically?
+
+Run the block from the project root with Node.js 24 or newer. Run `pnpm run build` first if `dist/` is missing or stale. This uses the compiled [Store](../../../../src/store.ts) directly. The script supplies all three actors and their decisions. SQLite enforces the schema and the Store checks access. No MCP server, Desktop chat, provider or live board is involved.
+
+```sh
+node --input-type=module <<'JS'
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { Store } from "./dist/store.js";
+
+let now = Date.now();
+const db = new Store(":memory:", () => now, ""); // No inherited workspace root.
+const lead = randomUUID(), first = randomUUID(), next = randomUUID();
+try {
+  db.register(lead, undefined, "Reviewer");
+  const { taskId } = db.create(lead, "Add week aliases", "Test wk and wks");
+  const { attemptId } = db.assign(lead, taskId, first, "Worker A");
+  db.claim(first, attemptId);
+  const finding = "wk passed. wks still fails.";
+  db.progress(first, attemptId, finding);
+
+  now += 24 * 60 * 60 * 1000; // Advance only the Store clock.
+  const observed = db.inspectAttempt(lead, attemptId);
+  assert.equal(observed.signal, "stale");
+  // Staleness alone never proves a stop. This fixture supplies that fact.
+  db.recoverAttempt(lead, {
+    attemptId, observedEventId: observed.observedEventId,
+    workerStopped: true, inspection: "Simulated Worker stopped",
+    partialWork: finding, sideEffects: "none",
+  });
+  assert.equal(db.inspectAttempt(lead, attemptId).attempt.evidence, finding);
+
+  const replacement = db.assign(lead, taskId, next, "Worker B");
+  const claim = db.claim(next, replacement.attemptId);
+  assert.equal(claim.taskId, taskId);
+  assert.ok(!JSON.stringify(claim).includes(finding));
+  assert.deepEqual(db.inbox(next), []);
+  assert.throws(() => db.inspectAttempt(next, attemptId), /outside your scope/);
+
+  const note = "Start with wks, then rerun both checks.";
+  db.send(lead, next, note);
+  assert.equal(db.inbox(next)[0].body, note);
+  console.log("PASS: reviewer retained evidence, replacement received the explicit note.");
+} finally {
+  db.db.close();
+}
+JS
+```
+
+**Interpretation.** A pass shows that the reviewer retained the supplied evidence and the replacement could read a separate note. The original finding was absent from the new claim and inbox. The example never ran the alias tests or woke a Worker. To measure whether the note saves work, compare actual Worker runs with and without it.
+
+Adapt the assertions to the question. If a finding should become a lasting guarantee, add a focused test alongside [recovery](../../../../test/recovery.test.mjs) or [assignment races](../../../../test/assignment-race.test.mjs). Use a real MCP client on a disposable board when the question concerns tool visibility, request validation or delivery.
 
 ### Pick a scripted replay
 
@@ -32,7 +89,7 @@ Run from the project root after `pnpm check`. Check the [local prerequisites](..
 
 ### Keep the trial separate
 
-1. **Before starting**, note the production pin and identify the intended build. For a custom fixture, create a private temporary directory and a fresh board. Give every participating server, runner, CLI and hook the same absolute `COORDINATOR_DB` for that trial. Use random identities for simulations. The Director observes without a production role.
+1. **Before starting**, note the production pin and identify the intended build. For a file-backed fixture, create a private temporary directory and a fresh board. Give every participating server, runner, CLI and hook the same absolute `COORDINATOR_DB` for that trial. Use random identities for simulations. The Director observes without a production role.
    For a prechecked local research Worker on the same board and pinned [dedicated client](../../../../scripts/call.mjs), the claim command already refreshes discovery. Avoid requesting a second standalone listing by habit. Keep the initial full catalog check and repeat it on reconnect, suspected drift or when the catalog itself is evidence. Ordinary Desktop discovery still requires refresh after registration.
 2. **For file edits**, point the workspace root at a disposable repository. Give each attempt its own worktree and exact owned paths. Apply verified changes only to that disposable source. These processes share the local OS account. Worktrees and scoped tools provide no OS sandbox for untrusted code.
 3. **For packaging**, install and activate inside the temporary project. Launch the installed entry points from outside the checkout. Confirm their build IDs and paths, then recheck the original pin. See the [worked rehearsal](../../../../docs/reports/stage-6d-opencode-release.md#installed-runner-rehearsal).

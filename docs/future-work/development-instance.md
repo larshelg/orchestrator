@@ -130,6 +130,8 @@ Imagine using [the 6D.3 spending question](../reports/stage-6d-opencode-release.
 4. **Verification.** An independent reviewer could simulate exhausted limits, revoked permission and a restart during a request. Verify the actual sends and stored receipts against the agreed limits. Integrate only reviewed work and test the combined candidate in a temporary installation.
 5. **Decision.** The Director checks the evidence, records remaining gaps and recommends whether to promote the candidate. The user decides. Keep the stable management release available throughout the trial.
 
+For a development team that changes Workers mid-task, see the [Concord comparison](concord-comparison.md#replacement-handoff). A replacement needs a scoped next step even when the Director has a complete project handoff.
+
 ## What a future Director should be able to recover
 
 | Record | What it answers |

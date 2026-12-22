@@ -6,6 +6,8 @@
 
 The user raised SQLite concurrency as teams grow. The Director suggested measuring it first and treating service ownership as a separate design decision. The [Stage 8.9 report](../reports/stage-8-9-concurrency.md#phase-f-evidence) records the completed comparison. The [development pilot](../reports/development-pilot.md) supplied the first local workflow. The [9.3 trial](../reports/stage-9-persistent-coordinator.md#phase-93-evidence) tests operational ownership on the direct path. The bridge and shared writer below remain design alternatives. [Stage 8](../reports/stage-8-system-review.md#repeatability-results) remains complete. No service, migration, new chat, background activity or rollout is approved by this note.
 
+Two related questions can be tested independently. [MCP Events](mcp-events.md) examines how to wake an idle reviewer. The [cloud Coordinator](cloud-coordinator.md) examines where supervision and the board must run when the Mac is offline.
+
 ## What we know today
 
 At `241fff3`, the development build uses schema 15. The [installed 6H release](../reports/stage-6h-acp-adapters.md#project-upgrade-and-recovery) remains on schema 13. The following diagram shows the development paths available for one board. Each process opens its own connection. Optional components run only when enabled.

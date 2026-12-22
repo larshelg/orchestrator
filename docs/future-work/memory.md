@@ -10,6 +10,8 @@ Coordinator already stores tasks, attempts, evidence and review decisions in [SQ
 
 [Two MCP services](#two-mcp-services) · [Access by role](#access-by-role-and-assignment) · [Worker example](#how-a-new-worker-uses-memory) · [Promotion](#memory-promotion-and-demotion) · [Dream cycle](#the-directors-dream-cycle)
 
+For one interrupted assignment, start with the [replacement handoff experiment](concord-comparison.md#replacement-handoff). The reviewer could send a specific next step through existing mail. Cross-project learning is a separate question.
+
 ## 1. Experience — what happened
 
 At review time, record what the Worker actually used, what the checks showed and what the reviewer observed. Link each observation to the assignment and attempt so a later reviewer can inspect the evidence.

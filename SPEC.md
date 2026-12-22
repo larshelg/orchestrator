@@ -94,7 +94,7 @@ In development a foreground operator can authorize one reviewer and named local 
 
 Reserve sends durably before contacting Desktop. A successful queue operation is not a claim. Reconcile against claim, reply acknowledgment and current attempt before retrying. Ambiguous sends require independent inspection and an explicit operator decision. No automatic retry of an uncertain assignment, provider launches or implicit permission from a board action.
 
-Before identity is known, offer only registration and build information. Discover tools for the bound role on each list and after reconnect. Support a dedicated Worker connection for hosts with cached discovery. Enforce permissions on calls even for stale catalogs. Keep Cloud and ACP contracts separate. Ship the offline board and Mission Control views. Keep the old greeting in a test fixture.
+Before identity is known, list registration, build information and Mission Control. Require reviewer access or a valid bound observer grant to open Mission Control. Discover tools for the bound role on each list and after reconnect. Support a dedicated Worker connection for hosts with cached discovery. Enforce permissions on calls even for stale catalogs. Keep Cloud and ACP contracts separate. Ship the offline board and Mission Control views. Keep the old greeting in a test fixture.
 
 ### Stage 6 · Reviewer reminders
 

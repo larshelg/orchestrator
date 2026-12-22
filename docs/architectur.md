@@ -666,6 +666,8 @@ While visible in fullscreen, the board calls `get_board` every 30 seconds withou
 
 The [Director observer](../src/observer.ts) is a local connection mode outside SQLite sessions. A [local command](operator.md#director-observation) puts the board owner ID, expiration time and code digest in a private file beside the database, keyed by Director thread. A new grant atomically replaces the old one. The server recognizes the distinct code prefix at registration and skips enrollment and inbox delivery. An observer connection stays restricted even after expiry or revocation.
 
+The [Desktop catalog](../src/desktop-catalog.ts) advertises `show_mission_control` before registration so a Director can use the first tool list after binding. Opening the view or reading its resource still requires a reviewer or a valid observer grant. Known Workers and dedicated Worker connections never list the tool.
+
 Observers open, paginate and refresh through `show_mission_control` alone. The server checks the grant on each read, uses the selected owner as the board boundary and returns only explicitly selected fields. The attention list spans blocked, in-review and stalled tasks across teams. Activity omits event text because it can duplicate private messages. Observer and reviewer cursors are distinct. The original board, `get_board`, correspondence and all writes remain unavailable to observers.
 
 For pairing and reminder routing, see [accessing an existing board](findings.md#accessing-an-existing-board-from-another-chat).

@@ -76,7 +76,11 @@ test("fresh, cached, paired and reconnected Desktop catalogs follow the verified
   const reviewer = await open(owner),
     waiting = await open(worker),
     pair = await open();
-  const bootstrap = ["get_server_info", "register_session"];
+  const bootstrap = [
+    "get_server_info",
+    "register_session",
+    "show_mission_control",
+  ];
   const cached = await waiting.list();
   assert.deepEqual(cached, bootstrap);
   assert.deepEqual(await pair.list(), bootstrap);
@@ -190,6 +194,7 @@ test("a subscribed client refreshes a cached bootstrap list when a waiting Worke
   assert.deepEqual(await waiting.list(), [
     "get_server_info",
     "register_session",
+    "show_mission_control",
   ]);
   await lead.call("register_session");
   const { taskId } = await lead.call("create_task", {

@@ -193,6 +193,8 @@ In [6G.7](reports/stage-6g-gemini-antigravity.md#live-subscription-team), two li
 
 Use this guide when a chat sees an older build, loses its connection or needs access to an existing board. For the design behind reviewer identity, see [ownership and review](architectur.md#ownership-and-review).
 
+**Test a client that lists tools only once.** In [Stage 14](reports/stage-14-director-observation.md#startup-discovery), a subscribed client refreshed its tools after binding while the Director chat still showed its initial list. For Mission Control, advertise the entry point at startup and check access on every call and resource read. Keep the original board restricted to reviewers.
+
 ## Pinned releases and Desktop reloads
 
 The [6E rollout](reports/stage-6e-cloud-workers.md#installed-release-and-cloud-check) showed this within one Desktop session. A new reviewer loaded 6E while the Director still had 6D. Check the actual chat that will perform the work.

@@ -75,6 +75,32 @@ function fixture(t) {
   };
 }
 
+test("a Director can use the startup catalog without rediscovery after binding", async (t) => {
+  const { open, cli, director, owner } = fixture(t);
+  const { call, client } = await open(director);
+  const { tools } = await client.listTools();
+  const mission = tools.find((tool) => tool.name === "show_mission_control");
+  assert.ok(mission, "Mission Control must be discoverable before binding");
+  const uri = mission._meta.ui.resourceUri;
+  const show = () => call(mission.name);
+  const view = () => client.readResource({ uri });
+  await assert.rejects(show(), /register_session/);
+  await assert.rejects(view(), /register_session/);
+
+  const { pairingCode } = JSON.parse(cli());
+  assert.deepEqual(await call("register_session", { pairingCode }), {
+    observer: true,
+    board: owner,
+  });
+  assert.equal((await show()).observer, true);
+  assert.match((await view()).contents[0].text, /Mission Control/);
+  assert.equal((await show()).counts.tasks, 3);
+  await assert.rejects(call("show_board"), /Observer/);
+  cli("off");
+  await assert.rejects(show(), /revoked/);
+  await assert.rejects(view(), /revoked/);
+});
+
 test("observer connection has only a bounded Mission Control view and leaves the board unchanged", async (t) => {
   const { db, open, cli, owner, director, worker, team, file } = fixture(t);
   const { call, client } = await open(director);

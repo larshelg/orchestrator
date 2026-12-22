@@ -10,11 +10,13 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Release.** [Stage 14 rollout](reports/stage-14-director-observation.md#project-rollout) of `ad29a24` on GitHub main. Build `bd3c7dd1c5fc` passed 320 tests and a fresh native Desktop build check. Installed observer access and revocation passed on a disposable board. A private backup exists beside the board. All four reviewer views matched across releases. No migration or live grant.
 
-**Next action.** Reconnect older chats reporting `76da6fb52c7c`. Native Desktop tool discovery after observer binding and visual placement remain untested. Only bind to a specifically authorized target. Never use ordinary reviewer pairing for the Director.
+**Follow-up.** After restart, the Director bound to the authorized pilot but Desktop still showed the original two tools. The grant was revoked. The [startup discovery fix](reports/stage-14-director-observation.md#startup-discovery) passed 321 tests and a disposable installation as `12f8e8f77329`. The project remains on `bd3c7dd1c5fc`.
+
+**Next action.** After authorized rollout, verify the loaded build and initial tool list in a fresh connection. Test native Mission Control only with a specifically authorized target. Never use ordinary reviewer pairing for the Director.
 
 ### Prompt for the next Director
 
-> Act as Director. Read the Stage 14 rollout and roadmap. Check the current chat's loaded build and explain the remaining native observation check. Leave boards and grants unchanged.
+> Act as Director. Read the Stage 14 startup discovery findings and roadmap. Check the current chat's loaded build and initial tool list. Leave boards and grants unchanged.
 
 ## Previous handoff at Stage 13
 

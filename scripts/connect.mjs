@@ -128,9 +128,15 @@ try {
     }),
   );
   if (!legacyCatalog) {
+    const initial = (await client.listTools()).tools.map((t) => t.name).sort();
+    // Existing pins can predate startup discovery. Require it on new installs.
+    const older =
+      (verify || requested) && !initial.includes("show_mission_control");
     assert.deepEqual(
-      (await client.listTools()).tools.map((t) => t.name).sort(),
-      ["get_server_info", "register_session"],
+      initial,
+      older
+        ? ["get_server_info", "register_session"]
+        : ["get_server_info", "register_session", "show_mission_control"],
     );
     const registered = await client.callTool({
       name: "register_session",

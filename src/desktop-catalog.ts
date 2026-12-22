@@ -20,7 +20,8 @@ export function visibleTo(
       (role === "observer" && name === "show_mission_control")
     );
   if (bootstrap.includes(name)) return true;
-  if (!role) return false;
+  // Desktop can cache the first list. The view still checks access on every read.
+  if (!role) return name === "show_mission_control";
   if (mail.includes(name)) return true;
   if (name === "collect_changes") return role === "worker";
   if (execution.includes(name)) return role !== "coordinator";

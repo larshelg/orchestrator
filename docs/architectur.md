@@ -4,7 +4,7 @@ The user gives one objective to a **Coordinator**. For a small job the Coordinat
 
 **Implemented in 1.4.0** — Both delegation paths share [one board](#ownership-and-review), [dependency checks](#task-readiness) and [supervised Worker recovery](#recovery-and-competing-updates). Independent tasks can run concurrently in [isolated workspaces](#isolate-edits-and-integrate-the-result). Configurable concurrency limits remain a design option.
 
-**Delivery · 23 December 2026.** The [Stage 16 candidate](reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) supports a [hosted dot with MCP Events](#coordinator-delivery) and an authorized local reviewer with cloud off. Both use existing connections. The installed Stage 14 build still uses its standalone dispatcher.
+**Delivery · 23 December 2026.** The [Stage 16 release](reports/stage-16-event-driven-coordinator.md#project-rollout) supports a [hosted dot with MCP Events](#coordinator-delivery) and an authorized local reviewer with cloud off. Both use existing connections. Desktop delivery is off until an operator grants it.
 
 [Roles](#who-makes-each-decision) · [Scheduling example](#eight-tasks-three-workers) · [Desktop and SQLite](#how-the-chats-work-together) · [Cloud Worker design](#cloud-workers) · [Delivery](#returning-a-result-to-an-idle-reviewer) · [Side panel](#the-live-side-panel)
 
@@ -362,7 +362,7 @@ The MCP tool `send_message` saves a message in the recipient's inbox. Workers re
 
 ### Managed Desktop delivery
 
-The Stage 16 candidate uses the reviewer's existing [stdio connection](../src/server.ts). The operator issues a [grant](../src/desktop-grant.ts) for up to 15 minutes on one board, build and reviewer. Choose inbox reminders alone with `--inbox`, managed workspaces or [read-only research](operator.md#automatic-research-delivery). The original reviewer calls `register_session` again and checks the mode and expiry. Registration alone grants no send permission. Release changes, revocation and expiry invalidate the grant.
+Stage 16 uses the reviewer's existing [stdio connection](../src/server.ts). The operator issues a [grant](../src/desktop-grant.ts) for up to 15 minutes on one board, build and reviewer. Choose inbox reminders alone with `--inbox`, managed workspaces or [read-only research](operator.md#automatic-research-delivery). The original reviewer calls `register_session` again and checks the mode and expiry. Registration alone grants no send permission. Release changes, revocation and expiry invalidate the grant.
 
 [Delivery](../src/desktop-trial.ts) reconciles outstanding mail on registration, after commits, on [changes from other connections](reports/stage-16-event-driven-coordinator.md#167-cross-process-recovery) and at known deadlines. Worker scope covers the first new attempt for each named recipient and optionally one blocker reply for a selected Worker. The [send path](../src/desktop-delivery.ts) checks the current attempt and workspace or research scope under the reservation lock. It then queues fixed text and a numeric reference outside the transaction. Research attempts cannot acquire a workspace or cloud grant.
 
@@ -656,7 +656,7 @@ On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` fo
 
 Design new coordination workflows for a hosted dot such as Buddy. The user can [plan and review in the Director chat](future-work/cloud-coordinator.md#one-board-and-two-conversations). The dot manages the approved objective and follows up with Workers. The Mac stays online to run Coordinator MCP, enforce grants, execute local work and keep the SQLite board. Both routes use the same assignment, evidence and review rules.
 
-[Stage 16](reports/stage-16-event-driven-coordinator.md#findings-and-proposed-design) uses the existing Orchestrator role for one delegated objective. The owner keeps final acceptance. This path is outside the installed release.
+[Stage 16](reports/stage-16-event-driven-coordinator.md#findings-and-proposed-design) uses the existing Orchestrator role for one delegated objective. The owner keeps final acceptance. The installed release includes the foreground listener. A trusted host must start and pair it separately.
 
 The [16.1 listener](../src/dot-events.ts) runs separately in an [offline replay](reports/stage-16-event-driven-coordinator.md#161-offline-replay). Skybridge verifies the callback and signs the wake. The existing inbox lease controls delivery. The reviewer still needs the paired session, proof and current reference to decide the report. The test host supplies a simulated subject. The private Worker gateway supplies no subscriber identity.
 
@@ -673,7 +673,7 @@ Each new disposable request board stores a random wake ID per request. A trigger
 | Reviewer | How work resumes | Status |
 | --- | --- | --- |
 | Hosted dot | MCP Events wake the dot for approved work and unresolved decisions. Native Codex Cloud callbacks handle routine follow-ups in the same task. | Target for development. Tested on disposable boards only. |
-| Local Desktop reviewer | The authorized reviewer connection queues inbox reminders and scoped [Desktop assignments and blocker replies](../src/desktop-delivery.ts). | Verified with cloud off on the candidate. Stage 14 still uses its dispatcher. |
+| Local Desktop reviewer | The authorized reviewer connection queues inbox reminders and scoped [Desktop assignments and blocker replies](../src/desktop-delivery.ts). | Installed in Stage 16. Verified with cloud off. |
 
 **One reminder sender per reviewer.** Keep Worker delivery independent of reviewer selection. A hosted request reserves its reviewer, preventing Desktop reminders for that inbox. A webhook receipt leaves the decision outstanding. The [recovery fixture](../scripts/dot-recovery.mjs) reuses the shared SQLite leases and retries. In the [interrupted mixed review](reports/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review), the second report arrived while the first awaited acknowledgment. One scheduled event brought Buddy back to read both. Only the first report spent a retry.
 

@@ -2,9 +2,9 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Direction** · [Stage 16](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification) verified a hosted dot with MCP Events and local Desktop delivery with cloud off. The candidate uses existing reviewer connections and removes the standalone dispatcher. Hosted review still requires an online Mac and a trusted foreground host.
+**Direction** · [Stage 16](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification) verified a hosted dot with MCP Events and local Desktop delivery with cloud off. The release uses existing reviewer connections and removes the standalone dispatcher. Hosted review still requires an online Mac and a trusted foreground host.
 
-**Installed** · [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) runs build `12f8e8f77329`, schema 16. Its authorized automatic delivery still uses the older dispatcher. Manage it from its matching checkout. The experimental service, cloud and external providers remain off.
+**Installed** · [Stage 16](reports/stage-16-event-driven-coordinator.md#project-rollout) runs build `7937c70b4f49`, schema 16. A fresh Desktop chat confirmed the pin. [Automatic delivery](operator.md#delivery) requires an explicit grant. The hosted listener, cloud gateway and external providers remain off.
 
 ## Open stages
 
@@ -21,7 +21,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
-| [16 · Event-driven Coordinator](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) | Both live routes delivered assignments, blocker replies and reviews with zero manual relays after setup. The candidate passed 423 tests after dispatcher removal. Rollback rehearsed. |
+| [16 · Event-driven Coordinator](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) | Both live routes delivered assignments, blocker replies and reviews with zero manual relays after setup. All 423 tests passed after dispatcher removal. [Deployed and verified](reports/stage-16-event-driven-coordinator.md#project-rollout). |
 | [15B · A dot as Coordinator through MCP Events](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) | Buddy completed two mixed jobs on one watch with zero Director relays. The local control needed five. Chosen direction, pilot only. |
 | [14 · Director observation](reports/stage-14-director-observation.md) | Installed read-only Mission Control for one selected board. A fresh Desktop chat confirmed [startup discovery](reports/stage-14-director-observation.md#startup-discovery-rollout). |
 | [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |

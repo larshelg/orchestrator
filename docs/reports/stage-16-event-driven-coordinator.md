@@ -9,7 +9,7 @@ current_phase: null
 
 # Stage 16 · Event-driven Coordinator
 
-**Completed · 23 December 2026 UTC.** Buddy finished the [mixed project](#166-verified-mixed-project) and resumed an [interrupted review](#167-interrupted-mixed-review). Both [live Desktop routes](#167-live-desktop-delivery) worked without a standalone dispatcher. [Build `7937c70b4f49`](#167-removal-and-verification) passed after removal. Stage 14 stays installed.
+**Completed · 23 December 2026 UTC.** Buddy finished the [mixed project](#166-verified-mixed-project) and resumed an [interrupted review](#167-interrupted-mixed-review). Both [live Desktop routes](#167-live-desktop-delivery) worked without a standalone dispatcher. [Build `7937c70b4f49`](#167-removal-and-verification) passed after removal. The [project rollout](#project-rollout) selected this build for Desktop.
 
 ## Objective and scope
 
@@ -106,6 +106,7 @@ sequenceDiagram
 | 22 December 2026 UTC | Test local delivery with cloud off on `fd8b145` | Start with a recording sender and a second SQLite connection. Exercise the existing stdio process, including authorized Worker replies and reviewer reminders. | The user approved the next delivery check. Keep live chats, deployment and dispatcher removal separate. |
 | 22 December 2026 UTC | Investigate recovery after an independent writer dies on `944ed9a` | At simulated second 300, after the existing checks, kill the writer immediately after commit. Within five real seconds of exit require one authorized wake or a fresh hold identifying that report. No exit relay, subsequent writer, manual read to trigger recovery or polling. A kill before commit must send nothing. | The user approved an offline fix and verification. Leave removal, live trials, publication and installation separate. |
 | 23 December 2026 UTC | Complete the packaged comparison and retire the old paths only on success | Compare 900 seconds across all participating delivery processes. Require zero recurring delivery queries, one receipt per permitted prompt, one decision per report and no manual relays. Verify rollback without competing senders. | The user approved both remaining steps, four local Desktop chats including one Worker for Buddy, one reply per route, automatic prompts and review reminders, one private watch with operator confirmation, temporary probe refresh and Studio's key by reference for the dedicated tunnel. Disposable synthetic work only. Restore the marker, stop the tunnel and leave the installed release alone. |
+| 23 December 2026 UTC | Publish and activate Stage 16 | Preserve the board, previous build and project workspace root. Check the new pin in a fresh connection. | The user authorized commit, push and deployment, then one fresh Desktop chat for native `get_server_info` only. |
 
 ## Development checklist
 
@@ -718,4 +719,14 @@ The old count measures logical read operations, while the new instrumentation co
 
 **Stage 16 passed in development.** The mixed project, interrupted review and both Desktop routes completed without manual relays after setup. Existing connections can deliver approved prompts and recover pending decisions. SQLite receipts still govern retries. Losing every change signal after the last deadline can delay a late report until reconnect. Reopen the reviewer or signal the listener and inspect receipts before retrying.
 
-Stage 14 remains installed. Before any separately approved rollout, stop older senders with their matching checkout and preserve the [rollback sequence](#167-packaged-comparison). Hosted review still requires an online Mac, a trusted foreground host and temporary pairing. Overnight operation and account-level authentication remain unverified. Keep the earlier uncertain MiniMax send on hold.
+Hosted review still requires an online Mac, a trusted foreground host and temporary pairing. Overnight operation and account-level authentication remain unverified. Keep the earlier uncertain MiniMax send on hold.
+
+## Project rollout
+
+**23 December 2026 UTC.** GitHub `main` received `03b5802`. The clean commit reproduced build `7937c70b4f49` and passed all 423 tests. The project switched from `12f8e8f77329` to this build with its workspace root preserved. There were no active reminder jobs, senders or delivery grants. Cloud and automatic delivery remain off.
+
+**Board safety.** Both builds use schema 16. No migration ran. A private SQLite online backup, previous configuration and pin are beside the board. Before and after activation, all 84 records across 22 tables matched the backup. Both CLIs produced matching summaries and full views for all four reviewers on copies, excluding timestamps and runtime metadata. Integrity and foreign key checks passed.
+
+**Desktop.** In-memory verification passed for 30 tools, both offline views, 12 dedicated Worker tools and two local seven-tool cloud catalogs. A fresh Desktop chat called only native `get_server_info`. Its loaded, disk and configured builds all matched `7937c70b4f49` with `reloadRequired: false`. The existing Director chat initially retained Stage 14. Reconnect older chats and check again before using the new delivery commands. The rollout opened no live grant or remote connection.
+
+**Rollback.** Follow the [sender shutdown procedure](../operator.md#background-reminders-on-macos). With compatible data and separate authorization, select `pnpm run activate 12f8e8f77329`, verify the pin and reconnect before using an older sender from its matching checkout. Preserve later board changes.

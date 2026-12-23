@@ -181,7 +181,7 @@ See the [recovery flow](architectur.md#recovery-and-competing-updates) and [Stag
 
 ### Delivery
 
-**Stage 16 candidate, schema 16.** The installed Stage 14 build still uses its previous delivery commands. Check the pin and the reviewer's native `get_server_info` before switching. [Stop older senders](#background-reminders-on-macos) first. Automatic delivery is off by default.
+**[Stage 16](reports/stage-16-event-driven-coordinator.md#project-rollout), schema 16.** Older Stage 14 connections still use their previous delivery commands. Check the pin and the reviewer's native `get_server_info` before switching. [Stop older senders](#background-reminders-on-macos) first. Automatic delivery is off by default.
 
 1. Get direct permission in the acting chat for the named chats, assignment prompts, reviewer reminders and any reply wake. Start Workers with the approved scope and have them wait without registering. The Coordinator or delegated Orchestrator registers in its own Desktop chat.
 2. Select the existing board. Use the same absolute `COORDINATOR_DB` for the CLI and all participating connections. For the project default, use the path printed by `pnpm run board check`. Verify the intended board, `compatible: true`, release and original reviewer UUID. The reviewer's Desktop process needs the Codex CLI on its PATH.

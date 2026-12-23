@@ -4,21 +4,19 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**23 December 2026 UTC · [Stage 16 complete](reports/stage-16-event-driven-coordinator.md#outcome-and-lessons) · Development candidate**
+**23 December 2026 UTC · [Stage 16 deployed](reports/stage-16-event-driven-coordinator.md#project-rollout)**
 
-**Goal and result.** The [hosted and local routes](architectur.md#coordinator-delivery) use existing connections. The standalone polling commands and launchd controller are gone from the candidate. Both [live comparisons](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) together delivered three assignments, two replies and three decisions with zero manual relays after setup.
+**Release.** GitHub `main` received `03b5802`. The project in `/Users/larshelg/comfyui/another/coordinator` now selects `7937c70b4f49`, schema 16. The clean commit passed 423 tests. [Both live routes](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) finished without manual relays after setup. The standalone dispatcher and launchd controller are retired.
 
-**Baseline.** At handoff, local `main` in `/Users/larshelg/comfyui/another/coordinator` is at `944ed9a` with uncommitted changes. Final candidate `7937c70b4f49`, source prefix `9aeae0782c6c`, schema 16. Stage 14 build `12f8e8f77329` remains selected and loaded. Its dispatcher requires the matching older checkout.
+**Verification.** A fresh Desktop chat confirmed the selected build. The existing Director connection initially reported `12f8e8f77329` and required a reload. Reconnect any stale chat and call native `get_server_info` before relying on the new behavior. All 84 records in 22 tables and four reviewers' summary and full views matched during rollout. The previous release, private backup and [rollback instructions](reports/stage-16-event-driven-coordinator.md#project-rollout) remain available.
 
-**Evidence.** Live chats and the [15-minute idle window](reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) used `e7dd614edbc4` with both old senders stopped. Zero periodic delivery reads. The [final build](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification) passed 423 tests after removal and repeated rollback with three decisions and no duplicate sends. The optional second idle window stopped after 271 seconds.
+**Operation.** Use [explicit delivery grants](operator.md#delivery) in an authorized reviewer chat. Reconnect if all change signals are lost after the final deadline. The hosted listener still needs an online Mac and operator pairing. Cloud, provider runs and automatic delivery remain off. Leave the [earlier uncertain MiniMax send](reports/stage-16-event-driven-coordinator.md#166-live-project) on hold. Trial permissions have expired.
 
-**Limits and cleanup.** Reconnect if all change signals are lost after the last deadline. Inspect uncertain receipts before retrying. Hosted review still needs an online Mac and operator pairing. The temporary watch, grant, tunnel and clients ended. The marker-only app was restored and verified. No active trial. Leave the [earlier uncertain MiniMax send](reports/stage-16-event-driven-coordinator.md#166-live-project) on hold. Trial permissions have expired.
-
-**Next decision.** Review and commit the candidate if requested. Publication and activation require separate authorization. Before any switch, stop older senders from the matching checkout, preserve rollback and follow the [operator guidance](operator.md#managed-desktop-delivery). Verify the loaded build in the target chat after activation. Overnight operation remains proposed.
+**Next decision.** [Stage 17](plans/stage-17-overnight-cloud-operation.md) remains proposed. No new trial, board access or chat is authorized by this handoff.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on local `main`. Read the Stage 16 completion report and current handoff. Check the working tree, candidate and selected release before recommending a rollout. Keep Stage 14 selected and leave live boards, chats and providers alone until explicitly authorized.
+> Act as Director using $coordinator-director. Read the Stage 16 rollout and current handoff. Check the loaded build with native get_server_info and explain what is ready for local use. Keep cloud off and leave boards and other chats alone.
 
 ## Previous handoff at Stage 15B
 

@@ -6,7 +6,7 @@ Use Trusted mode only with trusted participants and code. Worktrees separate edi
 
 In a registered reviewer chat, ask **“Show Mission Control”** for progress, decisions, assignments and recent activity. Ask **“Show board”** to inspect the evidence and delivery history. [Mission Control](docs/operator.md#mission-control) requires a build with both views.
 
-On Stage 14 builds, ask a Director **“Show Mission Control for this Coordinator”** and identify the intended Coordinator chat. [Director observation](docs/operator.md#director-observation) grants a temporary overview without joining the board.
+On Stage 14 and later builds, ask a Director **“Show Mission Control for this Coordinator”** and identify the intended Coordinator chat. [Director observation](docs/operator.md#director-observation) grants a temporary overview without joining the board.
 
 ## Install and reload
 
@@ -71,7 +71,7 @@ export COORDINATOR_CANDIDATE=1
 #### [Delivery](docs/operator.md#delivery)
 #### [Managed Desktop delivery](docs/operator.md#managed-desktop-delivery)
 
-[Automatic research delivery](docs/operator.md#automatic-research-delivery) requires an explicit research assignment and a grant for the named local Workers. The [Stage 16 candidate](docs/reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) uses the open reviewer connection. Earlier releases use their own delivery instructions.
+[Automatic research delivery](docs/operator.md#automatic-research-delivery) requires an explicit research assignment and a grant for the named local Workers. The [Stage 16 release](docs/reports/stage-16-event-driven-coordinator.md#project-rollout) uses the open reviewer connection. Earlier releases use their own delivery instructions.
 
 #### [Desktop tool discovery](docs/operator.md#desktop-tool-discovery)
 #### [Background reminders on macOS](docs/operator.md#background-reminders-on-macos)

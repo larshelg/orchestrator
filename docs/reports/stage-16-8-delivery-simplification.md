@@ -9,7 +9,7 @@ current_phase: null
 
 # Stage 16.8 · Simplify delivery after dispatcher removal
 
-**Completed locally · 23 December 2026 UTC.** [Final verification](#final-verification) passed for Desktop delivery and hosted review on disposable boards. Candidate `6fc0d5301ef3` uses one grant path and records each reminder batch in one update. The [Stage 16 release](stage-16-event-driven-coordinator.md#project-rollout) remains installed. [Release recommendation](#outcome-and-lessons)
+**Deployed · 23 December 2026 UTC.** [Final verification](#final-verification) passed for Desktop delivery and hosted review on disposable boards. Build `6fc0d5301ef3` uses one grant path and records each reminder batch in one update. A fresh Desktop chat confirmed the [project rollout](#project-rollout).
 
 ## Objective and scope
 
@@ -42,6 +42,7 @@ The initial estimate of **500–1,000 fewer lines** is a hypothesis. Report net 
 | 23 December 2026 | Share probe setup and retain all standalone scenarios. | Remove duplicate timers, pairing and recording logic. Preserve the published replay and historical polling comparison. | Coordinator's scenario review, [Director replay](#fixture-consolidation) and user approval to integrate 16.8.3. |
 | 23 December 2026 | Simplify repeated work inside a single grant, receipt or reminder lease. | Keep independent permission checks, read-only eligibility checks and locked reservations. Leave module names and scheduling unchanged. | User requested 16.8.4 after integration of 16.8.3. See the [delivery comparison](#delivery-comparison). |
 | 23 December 2026 | Close 16.8 after comparing the installed package and candidate. | Recommend including the changes in the next planned release. The installed build stays selected. | User requested 16.8.5. [Verification and limits](#final-verification) informed the Director's recommendation. |
+| 23 December 2026 | Deploy 16.8 to the project. | Select the verified build, retain the previous package and leave delivery off. | User requested commit, push and deployment and approved one fresh Desktop verification chat. See [project rollout](#project-rollout). |
 
 ## Development checklist
 
@@ -239,4 +240,14 @@ The 500–1,000 line reduction did not materialize. Against `1e897aa`, including
 
 The server lost the test-only launcher. Tests now exercise the installed grant path and check who actually sent the reminder. The probes share setup and retain their failure controls. A 100-message batch took one update to record the send result, down from 101 SQL statements against deliveries. No timing or capacity improvement was measured. The shared lease and deadline code still protects both routes.
 
-**Recommendation.** Include this change in the next planned release. The operator workflow is unchanged, and the strongest benefits are better regression coverage and less work per batch. Keep `7937c70b4f49` installed for now. Before expanding hosted delivery, prioritize the [open expiry check](#separate-reliability-findings) for a reply delayed by the writer lock. The other three findings concern invalid workspaces, self-addressed recovery holds and Git validation under lock. All four remain separate from this simplification.
+**Recommendation before rollout.** The Director recommended including the change in the next planned release for its regression coverage and reduced work per batch. The operator workflow is unchanged. Before expanding hosted delivery, prioritize the [open expiry check](#separate-reliability-findings) for a reply delayed by the writer lock. The other three findings concern invalid workspaces, self-addressed recovery holds and Git validation under lock. All four remain separate from this simplification.
+
+## Project rollout
+
+**23 December 2026 UTC.** The clean code commit `a302aad` passed `pnpm check` with all 433 tests and no skips. GitHub `main` received that commit. The project switched from [Stage 16](stage-16-event-driven-coordinator.md#project-rollout) `7937c70b4f49` to `6fc0d5301ef3` with its workspace root preserved. No reminder job, sender or delivery grant was active. Automatic delivery and cloud access remain off.
+
+**Board safety.** Both packages use schema 16. No migration ran. A private SQLite online backup, previous project configuration and release ID are beside the board. Before and after activation, all 89 records across 22 tables matched the backup. Integrity and foreign key checks passed. On disposable copies, both CLIs returned matching summaries and full views for all five reviewers, excluding export time and runtime metadata.
+
+**Desktop.** `pnpm run verify` checked the selected package in memory, including 30 tools, both offline views, 12 dedicated Worker tools and both local seven-tool cloud catalogs. No remote catalog was tested. A fresh Desktop chat called only native `get_server_info`. Its loaded, disk and configured builds matched `6fc0d5301ef3` with `reloadRequired: false`. The existing Director connection still reported `7937c70b4f49`. Reconnect older chats and repeat the native check before use.
+
+**Rollback.** The previous package passed verification. If a rollback is authorized, follow the [sender shutdown procedure](../operator.md#background-reminders-on-macos) and confirm schema compatibility. Select `pnpm run activate 7937c70b4f49`, run `pnpm run verify`, reconnect and check the loaded build. Preserve subsequent board changes.

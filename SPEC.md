@@ -34,7 +34,7 @@ Skip empty reservations when read-only checks find no eligible assignment, remin
 
 The Coordinator calls `delegate_objective` with a title, scope, acceptance criteria and a dedicated Orchestrator thread and label. The Orchestrator claims the objective and uses the existing task tools within that scope. Worker reports go to their assigned reviewer. Combined evidence or a blocking decision goes to the Coordinator on the objective attempt. Only the designated recipient can review or acknowledge a message.
 
-The board groups children under their objective alongside direct tasks. The owner can inspect every team. An Orchestrator sees its own objective and team. Each reviewer can retry its own failed deliveries. The dispatcher can target either reviewer by explicit thread ID.
+The board groups children under their objective alongside direct tasks. The owner can inspect every team. An Orchestrator sees its own objective and team. Each reviewer can retry its own failed deliveries. Each reviewer requires separate delivery authorization.
 
 ### Task readiness
 
@@ -90,7 +90,7 @@ Invalidate the previous receipt before a retry and prevent a superseded run from
 
 ### Desktop delivery and discovery
 
-In development a foreground operator can authorize one reviewer and named local Codex Workers for managed delivery. Ordinary delivery requires a prepared local workspace. For read-only research, the Coordinator explicitly sets `readOnlyResearch: true` on a direct local assignment and the operator separately authorizes named Workers with `dispatch-team --research`. Both are required for automatic research delivery. Never infer intent from missing workspace data. Record the scope atomically with the attempt. Reject workspace attachment for its lifetime, remote delivery, explicit effort and inheritance of scope on replacement. Confirm the research flag on claim. This limits board operations under Trusted local execution. It cannot prohibit writes from a shell. Use a fixed prompt with a numeric attempt reference. Never queue task text, paths, codes or message bodies. Preserve explicit effort selection through the manual path. A matching reviewer reply to a blocked attempt can wake its Worker once. Keep reviewer inbox reminders and decisions separate.
+An operator can authorize one reviewer and named local Codex Workers for managed delivery. Ordinary delivery requires a prepared local workspace. For read-only research, the Coordinator explicitly sets `readOnlyResearch: true` on a direct local assignment and the operator separately authorizes named Workers with `delivery allow REVIEWER --research WORKERS...`. Both are required for automatic research delivery. Never infer intent from missing workspace data. Record the scope atomically with the attempt. Reject workspace attachment for its lifetime, remote delivery, explicit effort and inheritance of scope on replacement. Confirm the research flag on claim. This limits board operations under Trusted local execution. It cannot prohibit writes from a shell. Use a fixed prompt with a numeric attempt reference. Never queue task text, paths, codes or message bodies. Preserve explicit effort selection through the manual path. A matching reviewer reply to a blocked attempt can wake its Worker once. Keep reviewer inbox reminders and decisions separate.
 
 Reserve sends durably before contacting Desktop. A successful queue operation is not a claim. Reconcile against claim, reply acknowledgment and current attempt before retrying. Ambiguous sends require independent inspection and an explicit operator decision. No automatic retry of an uncertain assignment, provider launches or implicit permission from a board action.
 
@@ -98,7 +98,7 @@ Before identity is known, list registration, build information and Mission Contr
 
 ### Stage 6 · Reviewer reminders
 
-Start a dispatcher only for an explicitly authorized Coordinator or Orchestrator UUID. Preserve one-shot and foreground operation. On macOS an optional session job runs the verified pinned CLI and restarts after process exit. Scope each job to one database path and recipient. Repeated startup must leave an existing job alone. Status must preserve the board and show pending and exhausted deliveries. Shutdown must work even if the board or release is missing.
+Start automatic reminders only on an authorized, registered reviewer connection. An inbox-only grant covers outstanding mail for that reviewer. A team grant covers mail from the named Workers on their first new, received assignments. A hosted reviewer is reserved for Events. Preserve manual inbox access, receipt inspection and explicitly authorized retries. No launchd job, standalone polling process or periodic delivery reads are required.
 
 Keep a report readable until its recipient acts. Lease due deliveries together, respect unexpired leases across restarts and retry within the existing budget. Queue only the fixed reminder. Pairing or viewing never redirects reminders. A queue receipt alone cannot acknowledge or decide a report. After exhaustion allow the recipient to review directly or explicitly retry. Replaying an identical review records one decision, and a conflicting replay fails.
 
@@ -148,7 +148,7 @@ In this trusted project, `.codex/config.toml` selects a tested, versioned instal
 
 Each checkout installs its own dependencies from the committed pnpm lockfile. Before installation, check lint and formatting with Biome, check types with TypeScript, then build and run the tests. These checks leave the selected Desktop release unchanged.
 
-Start Workers through the Desktop tools with user authorization. Use the local Skybridge MCP tools for registration, assignment, Worker updates and inbox review. Separate stdio processes share a project SQLite database. The optional local dispatcher queues fixed reminders for an explicitly selected reviewer. No public tunnel or hosted service is needed.
+Start Workers through the Desktop tools with user authorization. Use the local Skybridge MCP tools for registration, assignment, Worker updates and inbox review. Separate stdio processes share a project SQLite database. An authorized reviewer's open MCP connection queues fixed reminders. No public tunnel or hosted service is needed.
 
 ### Operator diagnostics and build identity
 
@@ -178,7 +178,7 @@ Reserve one request, the encoded input bytes and maximum output tokens in SQLite
 
 Include the foreground runner and scoped Worker MCP server in one verified release artifact. Preserve verification of older releases. Reject missing or modified artifacts before activation. Report missing prerequisites and incompatible OpenCode command options before taking a job.
 
-For the [Stage 16.6 OpenCode upgrade](docs/plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification), use the account-local OpenCode 2.6.7 binary with loopback-only outbound IP access and a fresh profile. Check the CLI before pickup and the ACP agent identity and version before session creation. Use no fallback executable or user model cache. Require the approved model and effort on ACP and on each outgoing request. Allow only the four reporting tools plus the two file tools on managed assignments.
+For the [Stage 16.6 OpenCode upgrade](docs/reports/stage-16-event-driven-coordinator.md#166-opencode-2-qualification), use the account-local OpenCode 2.6.7 binary with loopback-only outbound IP access and a fresh profile. Check the CLI before pickup and the ACP agent identity and version before session creation. Use no fallback executable or user model cache. Require the approved model and effort on ACP and on each outgoing request. Allow only the four reporting tools plus the two file tools on managed assignments.
 
 An incomplete MiniMax stream must stop further sends on that run. Count a stop only after receiving the `message_stop` event name, matching JSON data and event boundary. Keep HTTP completion, provider reservations, committed reports and review decisions independent. Preserve receipts and hold uncertain sends for inspection.
 
@@ -218,19 +218,23 @@ For subscription-only trials the operator must verify automatic Credit usage is 
 
 ## Connect cloud Workers
 
-### Stage 16 · Event-driven Coordinator proposal
+### Stage 16 · Event-driven Coordinator
 
-The [proposed candidate](docs/plans/stage-16-event-driven-coordinator.md) lets a hosted dot manage a bounded objective while the Mac stores the board and enforces permissions. An authorized local requester can submit once and retrieve the reviewed result without board membership. Keep final acceptance with the owner. An event confers no authority and never acknowledges a report.
+The [packaged candidate](docs/reports/stage-16-event-driven-coordinator.md) lets a hosted dot manage a bounded objective while the Mac stores the board and enforces permissions. An authorized local requester can submit once and retrieve the reviewed result without board membership. Keep final acceptance with the owner. An event confers no authority and never acknowledges a report.
 
-Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The proposal leaves the installed release and Director observer permissions unchanged.
+Preserve cloud-off Desktop operation and the separate seven-tool Worker catalog. Allow one reminder sender per reviewer. Reconcile outstanding work before retrying and surface uncertain launches for inspection. The candidate leaves the installed release and Director observer permissions unchanged.
 
-### Stage 16.7 · First delivery changes
+### Stage 16.7 · Delivery without a standalone dispatcher
 
-In the local rehearsal, let an explicitly authorized stdio process deliver fixed Desktop prompts after committed writes on a disposable board. Keep the ordinary server and HTTP preview passive. Bind the operator's choice of board, reviewer, named Workers, assignment type, one attempt per Worker, optional single reply and absolute expiry across connections. Preserve the 15-minute limit. Use the existing receipts and reviewer leases. A rollback, read or tool argument alone grants no delivery authority. Never send a Desktop reminder to an Events reviewer.
+Let an explicitly authorized reviewer stdio process deliver fixed Desktop prompts after committed writes on a disposable board. Keep ungranted connections and the HTTP preview passive. Bind the operator's choice of board, reviewer, named Workers, assignment type, one attempt per Worker, optional single reply and absolute expiry across connections. Preserve the 15-minute limit. Use the existing receipts and reviewer leases. A rollback, read or tool argument alone grants no delivery authority. Never send a Desktop reminder to an Events reviewer.
 
-Use the existing single reviewer timer for the earliest attempt, lease, retry or permission deadline. Check each assigned, running or blocked child independently of the current reviewer step. Show overdue attempts without repeatedly scanning them. Reconcile after controlled operations and on reconnect. Keep the dispatcher available for independent writers.
+Use the existing single reviewer timer for the earliest attempt, lease, retry or permission deadline. Check each assigned, running or blocked child independently of the current reviewer step. Show overdue attempts without repeatedly scanning them. Reconcile after controlled operations and on reconnect.
+
+Let the existing reviewer process notice commits from other SQLite connections even if a writer exits before signaling. Subscribe before the initial inspection. Treat file changes as hints only. Wait for any writing transaction to finish, then use the existing board permissions, receipts and reminder leases. A rollback must never wake a reviewer. Surface a failed observer and preserve explicit signals, known deadlines and recovery on restart. Never resend an ambiguous Worker prompt automatically.
 
 On a disposable request board, let the paired reviewer read and answer current managed Desktop blockers under the same objective and proof checks as reports. Scope reminder leases to actionable messages. Derive the recipient from the blocker. Store the reply and acknowledge the question atomically. A repeated answer cannot add mail. Keep permission to queue one fixed Worker prompt separate, bounded to the approved Worker, attempt and foreground grant. Preserve local and cloud Worker catalogs.
+
+For packaged delivery the local operator can grant one registered reviewer up to 15 minutes of inbox reminders or a named team with scoped reminders. Pick up the grant on registration in the pinned reviewer MCP connection. Recheck it for each send. Revocation, expiry, a changed board or a changed pin must prevent further sends. Keep manual operation and receipt inspection available. The private hosted rehearsal permits one operator-confirmed session, a separate watch credential and one named managed Worker. Keep callbacks on the approved host, require proof on every decision and preserve the offline listener's loopback boundary. Use the same SQLite receipts and leases across changes of sender. Stop the old sender before switching builds.
 
 ### Stage 16.6 · Read-only project trial
 
@@ -244,7 +248,7 @@ Include the optional reviewer listener in the verified release without changing 
 
 ### Stage 16.4 · Offline recovery
 
-On a writer signal, reconnect or deadline, reconcile the original objective, attempts, unresolved inbox, run and receipts on the disposable board. Give the trusted host a precise hold even when authority expires before the final acknowledgment deadline. Silence never authorizes a launch. Keep the Desktop dispatcher unchanged.
+On a writer signal, reconnect or deadline, reconcile the original objective, attempts, unresolved inbox, run and receipts on the disposable board. Give the trusted host a precise hold even when authority expires before the final acknowledgment deadline. Silence never authorizes a launch.
 
 Use one verified watch and one timer. Rotate signing material in memory, fence superseded subscriptions and require fresh pairing after listener loss. Keep the delivery ID through uncertain sends, including across unrelated reminders. Reconcile duplicate and stale notifications against current authority and decisions. Keep destinations and secrets out of evidence and logs.
 
@@ -266,7 +270,7 @@ On a disposable board, bind one authenticated subscriber to the approved queue, 
 
 ### Stage 15B.6 · Disposable operating comparison
 
-Use the [same mixed objective](docs/reports/stage-15b-dot-coordinator.md#15b6-is-it-easier-to-operate) with one local Desktop reviewer and two successive hosted jobs. Isolate all three boards. Address local reminders to the approved Desktop reviewer and stop that dispatcher before starting the hosted watch. Bind one private pairing to the two authorized hosted jobs only. Require a fresh objective reference, Worker task and grants on the second board. Preserve native task callbacks and allow a bounded event retry for an undecided report. Count Director relays, idle work, recovery and setup separately. Verify local operation again after removing the temporary connection. Leave the installed configuration unchanged.
+Use the [same mixed objective](docs/reports/stage-15b-dot-coordinator.md#15b6-is-it-easier-to-operate) with one local Desktop reviewer and two successive hosted jobs. Isolate all three boards. Address local reminders to the approved Desktop reviewer and stop the local sender before starting the hosted watch. Bind one private pairing to the two authorized hosted jobs only. Require a fresh objective reference, Worker task and grants on the second board. Preserve native task callbacks and allow a bounded event retry for an undecided report. Count Director relays, idle work, recovery and setup separately. Verify local operation again after removing the temporary connection. Leave the installed configuration unchanged.
 
 ### Stage 15B.5 · Disposable review recovery
 

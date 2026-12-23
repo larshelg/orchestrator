@@ -5,13 +5,12 @@ import { checkRelease } from "./release.js";
 import { runtimeInfo } from "./runtime.js";
 import { upgradeBoard } from "./upgrade.js";
 import { realpathSync, readFileSync, existsSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { vmWatchdog, VerificationError } from "./verification-process.js";
 import { guestController } from "./verification-guest.js";
 import { defaultPath } from "./database.js";
 import { desktopCommand } from "./desktop-delivery.js";
-import { requireDesktopReviewer, pollInbox } from "./dispatcher.js";
+import { desktopPermission } from "./desktop-grant.js";
 import { readBoard } from "./board-page.js";
 import { grantObserver, revokeObserver } from "./observer.js";
 import { Store } from "./store.js";
@@ -20,6 +19,10 @@ const [command, threadId, option] = process.argv.slice(2);
 const id = threadId ?? process.env.CODEX_THREAD_ID ?? "";
 const uuid = z.uuid();
 async function main() {
+  if (command === "delivery") {
+    console.log(JSON.stringify(desktopPermission(process.argv.slice(3))));
+    return;
+  }
   if (command === "observe") {
     if (process.argv.length !== 4 || !threadId)
       throw Error("Use observe OWNER_UUID or observe off.");
@@ -66,7 +69,7 @@ async function main() {
     );
     return;
   }
-  if (["dispatch-team", "desktop-receipts", "retry-desktop"].includes(command))
+  if (["desktop-receipts", "retry-desktop"].includes(command))
     return desktopCommand(command, process.argv.slice(3));
   if (command === "verification-guest") {
     await guestController();
@@ -116,13 +119,9 @@ async function main() {
     }
     return;
   }
-  if (
-    !["pair", "dispatch", "status"].includes(command) ||
-    !uuid.safeParse(id).success ||
-    (command === "dispatch" && !threadId)
-  ) {
+  if (!["pair", "status"].includes(command) || !uuid.safeParse(id).success) {
     throw new Error(
-      "Usage: node dist/cli.js pair|status|dispatch THREAD_UUID [--once | --full | JSON]",
+      "Usage: pair THREAD_UUID | status THREAD_UUID [--full | JSON] | delivery allow REVIEWER (--inbox | [--research] WORKERS... [--reply-to WORKER]) | delivery off REVIEWER | desktop-receipts | retry-desktop",
     );
   }
   const db = new Store(
@@ -142,22 +141,6 @@ async function main() {
             : readBoard(db, id, option ? JSON.parse(option) : {}),
         ),
       );
-    if (command === "dispatch") {
-      if (option && option !== "--once")
-        throw new Error("Unknown dispatch option");
-      db.reviewer(id);
-      requireDesktopReviewer(db, id);
-      console.error("Watching reviewer", id);
-      for (;;) {
-        const result = await pollInbox(db, id);
-        if (result.count) console.log(JSON.stringify(result));
-        if (option === "--once") {
-          if (result.error) process.exitCode = 1;
-          break;
-        }
-        await sleep(2000);
-      }
-    }
   } finally {
     db.db.close();
   }

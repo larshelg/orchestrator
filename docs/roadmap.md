@@ -2,17 +2,16 @@
 
 **Goal** — Give the Coordinator one objective and receive a verified result without carrying messages between chats.
 
-**Direction** · Design future coordination around [a hosted dot with MCP Events](architectur.md#coordinator-delivery). [16.6 verified one hosted project](plans/stage-16-event-driven-coordinator.md#166-verified-mixed-project). [16.7 aims to retire the standalone dispatcher](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher). Local teams must still receive assignments, blocker replies and review reminders with cloud off.
+**Direction** · [Stage 16](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification) verified a hosted dot with MCP Events and local Desktop delivery with cloud off. The candidate uses existing reviewer connections and removes the standalone dispatcher. Hosted review still requires an online Mac and a trusted foreground host.
 
-**Installed** · [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) runs build `12f8e8f77329`, schema 16. A fresh Desktop chat verified the pin and Mission Control discovery before registration. Research delivery requires explicit authorization and a foreground dispatcher. The experimental service, cloud and external providers remain off.
+**Installed** · [Stage 14](reports/stage-14-director-observation.md#startup-discovery-rollout) runs build `12f8e8f77329`, schema 16. Its authorized automatic delivery still uses the older dispatcher. Manage it from its matching checkout. The experimental service, cloud and external providers remain off.
 
 ## Open stages
 
 | Order | Plan | Outcome |
 | --- | --- | --- |
-| In progress · 16.7 | [16 · Event-driven Coordinator](plans/stage-16-event-driven-coordinator.md) | [Buddy resumed an interrupted review](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review). [Local delivery passed offline](plans/stage-16-event-driven-coordinator.md#167-local-desktop-delivery) with both polling loops off. Next, test a writer that exits after commit and before signaling. Keep both dispatchers and Stage 14 installed. |
-| Proposed · after 16 | [17 · Overnight cloud operation](plans/stage-17-overnight-cloud-operation.md) | Hand off one approved job in the evening and inspect a verified result or blocker in the morning. [Test Buddy with two cloud tasks and the Mac off](plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) before deciding on hosting. |
-| Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | [Desktop rejected third-party stdio subscriptions](plans/stage-15-local-mcp-events.md#151-host-subscription-test). Revisit when host support changes. Stage 16.7 can test direct Desktop queue delivery independently. |
+| Proposed | [17 · Overnight cloud operation](plans/stage-17-overnight-cloud-operation.md) | Hand off one approved job in the evening and inspect a verified result or blocker in the morning. [Test Buddy with two cloud tasks and the Mac off](plans/stage-17-overnight-cloud-operation.md#171--test-buddy-with-the-mac-off) before deciding on hosting. |
+| Blocked · 15.1 | [15 · Local MCP Events](plans/stage-15-local-mcp-events.md) | [Desktop rejected third-party stdio subscriptions](plans/stage-15-local-mcp-events.md#151-host-subscription-test). Revisit when host support changes. Stage 16 verified direct Desktop queue delivery without a local subscription. |
 | Proposed · deferred | [6F · On-demand cloud Workers](plans/stage-6f-on-demand-cloud-workers.md) | Give Coordinator a dedicated private connection and let it manage the gateway for authorized work. Cloud stays off. |
 | Proposed | [7 · Skill governance](plans/stage-7-skill-governance.md) | Test recommendations, govern workspace installs and learn from reviewed outcomes. |
 
@@ -22,6 +21,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [16 · Event-driven Coordinator](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) | Both live routes delivered assignments, blocker replies and reviews with zero manual relays after setup. The candidate passed 423 tests after dispatcher removal. Rollback rehearsed. |
 | [15B · A dot as Coordinator through MCP Events](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) | Buddy completed two mixed jobs on one watch with zero Director relays. The local control needed five. Chosen direction, pilot only. |
 | [14 · Director observation](reports/stage-14-director-observation.md) | Installed read-only Mission Control for one selected board. A fresh Desktop chat confirmed [startup discovery](reports/stage-14-director-observation.md#startup-discovery-rollout). |
 | [13 · Mission Control](reports/stage-13-mission-control.md) | Three local chats delivered a second read-only view with one reminder. Both packaged views verified. Installed and confirmed in a fresh Desktop chat. |

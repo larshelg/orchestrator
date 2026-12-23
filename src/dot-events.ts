@@ -54,7 +54,10 @@ type Review = {
 // One isolated reviewer. The embedding host supplies verified authInfo on
 // each request. No Desktop registration, public socket or default identity.
 export function reviewListener(
-  scope: z.infer<typeof filter> & { subject: string; callback: string },
+  scope: z.infer<typeof filter> & {
+    subject: string;
+    callback: string | ((url: string) => boolean);
+  },
   initial: Review,
 ) {
   let review = initial;
@@ -84,7 +87,13 @@ export function reviewListener(
           const delivery = z
             .object({ url: z.string() })
             .safeParse(req.params.delivery);
-          allowed(delivery.success && delivery.data.url === scope.callback);
+          allowed(
+            delivery.success &&
+              (typeof scope.callback === "string"
+                ? delivery.data.url === scope.callback
+                : scope.callback(delivery.data.url) &&
+                  (!watch || delivery.data.url === watch.url)),
+          );
           if (req.method === "events/subscribe") {
             allowed(review.active());
             // Only the latest refresh may replace the current signing key.
@@ -163,6 +172,7 @@ export function reviewListener(
   });
   return {
     app,
+    subscribed: () => Boolean(connected()),
     // Host-only handover. Keep the verified subscription and replace
     // every job operation together, including the writer signal.
     replace(next: Review) {

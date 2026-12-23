@@ -1,10 +1,9 @@
 import { OperatorError } from "./failures.js";
 import { hasBoardSchema } from "./board-schema.js";
 import { operationalState } from "./operational-state.js";
-import { createHash } from "node:crypto";
+import { boardPathFor } from "./board-path.js";
 import { mkdirSync, statSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, isAbsolute, join, resolve, sep } from "node:path";
+import { dirname, isAbsolute, resolve, sep } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { efforts } from "./reasoning.js";
@@ -13,13 +12,7 @@ import { efforts } from "./reasoning.js";
 export const projectRoot = process.env.COORDINATOR_PROJECT_ROOT
   ? resolve(process.env.COORDINATOR_PROJECT_ROOT) + sep
   : fileURLToPath(new URL("../", import.meta.url));
-const projectKey = createHash("sha256")
-  .update(projectRoot)
-  .digest("hex")
-  .slice(0, 16);
-export const defaultPath =
-  process.env.COORDINATOR_DB ??
-  join(homedir(), ".local", "share", "coordinator", projectKey, "board.sqlite");
+export const defaultPath = boardPathFor(projectRoot);
 
 export const schemaVersion = 16;
 export type OpenMode =

@@ -4,7 +4,7 @@
 
 **User decision after 15B.** [A hosted dot with MCP Events](../architectur.md#coordinator-delivery) is the target for future coordination. Keep local Desktop dispatch supported and [autonomous ACP orchestration](acp-coordinator.md) frozen. The Mac stays online in this design. Overnight operation with the Mac off is a separate hosting decision.
 
-[Stage 16](../plans/stage-16-event-driven-coordinator.md) covers the Mac-online workflow. After a successful read-only project trial, [16.7](../plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) aims to remove the separate dispatcher for hosted and local teams. [Stage 17](../plans/stage-17-overnight-cloud-operation.md) owns the proposed overnight checks. Hosting and rollout remain undecided.
+[Stage 16](../reports/stage-16-event-driven-coordinator.md) covers the Mac-online workflow. After a successful read-only project trial, [16.7](../reports/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) aims to remove the separate dispatcher for hosted and local teams. [Stage 17](../plans/stage-17-overnight-cloud-operation.md) owns the proposed overnight checks. Hosting and rollout remain undecided.
 
 ## One board and two conversations
 

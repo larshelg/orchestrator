@@ -12,7 +12,7 @@ const bound = 60_000;
 const idle = 900_000;
 
 // Only the clock and sender are scripted. The candidate selects all deadlines.
-export function host(f) {
+export function host(f, { observe = false } = {}) {
   const { db, clock, grant, route } = f;
   let state,
     timer,
@@ -25,6 +25,8 @@ export function host(f) {
   };
   const follow = followReview(
     {
+      // Keep the original lost-notification cases as negative controls.
+      db: observe ? db : undefined,
       async reconcile() {
         checks++;
         await route.publish(async ({ id, reference }) => {

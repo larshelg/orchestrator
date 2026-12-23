@@ -4,6 +4,7 @@ import { mkdirSync, realpathSync, rmdirSync, statSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { z } from "zod";
 import { reviewListener } from "../dist/dot-events.js";
+import { pollDesktop } from "../dist/desktop-delivery.js";
 import { RequestBoard } from "../dist/dot-requests.js";
 import { checkRelease, releaseFiles } from "../dist/release.js";
 import { installedBuild, projectPin } from "../dist/runtime.js";
@@ -18,6 +19,7 @@ const {
 // Skybridge excludes loopback callbacks in production. Verify the installed
 // marker and pin independently of its environment-specific preview label.
 const loaded = installedBuild();
+const privateDesktop = process.argv[2] === "--private-desktop";
 function current() {
   return (
     !!build &&
@@ -26,6 +28,10 @@ function current() {
     projectPin() === build
   );
 }
+const target = z.strictObject({
+  worker: z.uuid(),
+  attempt: z.int().positive(),
+});
 const start = z.strictObject({
   mode: z.literal("verified-subject"),
   subject: z.string().trim().min(1),
@@ -34,14 +40,30 @@ const start = z.strictObject({
     .refine((value) => /^http:\/\/127\.0\.0\.1:\d+\//.test(value)),
   reviewer: z.uuid(),
   id: z.uuid(),
-  replyTo: z
-    .strictObject({ worker: z.uuid(), attempt: z.int().positive() })
-    .optional(),
+  replyTo: target.optional(),
+  assignment: target.optional(),
 });
+// An explicit host opt-in keeps the offline listener loopback-only.
+const privateStart = start.omit({ callback: true }).extend({
+  mode: z.literal("private-desktop"),
+  assignment: target,
+});
+function privateCallback(raw) {
+  const url = URL.parse(raw);
+  return Boolean(
+    url &&
+      url.protocol === "https:" &&
+      !url.port &&
+      !url.username &&
+      !url.password &&
+      !url.hash &&
+      /^(?:[a-z0-9-]+\.)*(?:chatgpt|openai)\.com$/.test(url.hostname),
+  );
+}
 
 function open() {
   if (
-    process.env.NODE_ENV !== "test" ||
+    process.env.NODE_ENV !== (privateDesktop ? "production" : "test") ||
     !process.send ||
     !current() ||
     !root ||
@@ -83,6 +105,7 @@ function open() {
 function run({ db, lock }) {
   let scope,
     pair,
+    grant,
     listener,
     follow,
     state,
@@ -105,25 +128,47 @@ function run({ db, lock }) {
   async function handle(msg) {
     if (!current()) throw Error("Stale build.");
     if (!pair) {
-      scope = start.parse(msg);
+      scope = (privateDesktop ? privateStart : start).parse(msg);
       if (
-        scope.replyTo &&
+        (scope.replyTo || scope.assignment) &&
         !isAbsolute(process.env.COORDINATOR_WORKSPACE_ROOT ?? "")
       )
         throw Error("Desktop replies require an absolute workspace root.");
+      if (scope.assignment) {
+        const { worker, attempt } = scope.assignment;
+        if (
+          (scope.replyTo &&
+            (scope.replyTo.worker !== worker ||
+              scope.replyTo.attempt !== attempt)) ||
+          !db.one(
+            `SELECT 1 FROM dot_requests r JOIN tasks t ON t.objective_id=r.task
+                  JOIN attempts a ON a.id=t.attempt_id
+                  WHERE r.id=? AND t.reviewer=r.reviewer AND t.reviewer=? AND a.worker=? AND a.id=?`,
+            scope.id,
+            scope.reviewer,
+            worker,
+            attempt,
+          )
+        )
+          throw Error("Check Desktop assignment.");
+      }
       pair = db.pairReviewer(scope.id, scope.reviewer);
       return { build, challenge: pair.challenge };
     }
     if (!listener) {
-      const grant = pair.confirm(msg.operator, msg.challenge);
+      grant = pair.confirm(msg.operator, msg.challenge);
       const { subject, callback } = scope;
       const filter = { queue: grant.queue, challenge: pair.challenge };
       listener = reviewListener(
-        { subject, callback, ...filter },
+        {
+          subject,
+          callback: privateDesktop ? privateCallback : callback,
+          ...filter,
+        },
         reviewRoute(grant, current, scope.replyTo),
       );
       follow = followReview(
-        { reconcile: () => track(listener.reconcile()) },
+        { db, reconcile: () => track(listener.reconcile()) },
         (next) => {
           state = next;
         },
@@ -135,8 +180,17 @@ function run({ db, lock }) {
       return {
         build,
         step: state.step,
+        ...(state.observation && { observation: state.observation }),
         ...(state.overdue?.length && { overdue: state.overdue }),
       };
+    if (msg.op === "assignment" && scope.assignment && listener.subscribed()) {
+      return pollDesktop(db, {
+        ...scope.assignment,
+        reviewer: scope.reviewer,
+        reply: false,
+        expiresAt: grant.expires,
+      });
+    }
     if (msg.op === "signal") {
       await follow.signal();
       return state;
@@ -144,6 +198,12 @@ function run({ db, lock }) {
     const { method, params, authInfo } = msg;
     if (authInfo?.extra?.subject !== scope.subject)
       throw Error("Subscriber required.");
+    if (privateDesktop && method === "tools/call") {
+      // The hosted session is verified independently from the board UUID.
+      if (params?._meta?.["openai/session"] !== scope.subject)
+        throw Error("Wrong paired session.");
+      params._meta["openai/session"] = scope.reviewer;
+    }
     try {
       return await rpc(listener.app, method, params, authInfo);
     } finally {

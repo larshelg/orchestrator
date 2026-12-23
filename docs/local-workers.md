@@ -58,7 +58,7 @@ The [Stage 6D release](reports/stage-6d-opencode-release.md#production-upgrade-a
 
 The [v2 adapter](../src/opencode.ts) requires [the account-local installation](../README.md#local-worker-runbook) at `$HOME/.local/opencode-v2/bin/opencode` and macOS `/usr/bin/sandbox-exec`. The runner checks version 2.6.7 and `acp --help` before taking a job. The handshake must confirm the same version, model and effort. A missing command, another version or an unavailable network restriction stops delivery. There is no PATH lookup, Homebrew fallback or user model-cache prerequisite.
 
-**Existing installations.** A board uses the runner in its pinned Coordinator build. The Stage 14 pin still requires Homebrew 1.18.18 at `/opt/homebrew/bin/opencode` and `~/.cache/opencode/models.json`. Leave both in place for that build. The [v2 rehearsal](plans/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) used disposable installations. Supervise active work and [inspect uncertain outcomes](operator.md#recover-interrupted-work) before any retry.
+**Existing installations.** A board uses the runner in its pinned Coordinator build. The Stage 14 pin still requires Homebrew 1.18.18 at `/opt/homebrew/bin/opencode` and `~/.cache/opencode/models.json`. Leave both in place for that build. The [v2 rehearsal](reports/stage-16-event-driven-coordinator.md#166-opencode-2-qualification) used disposable installations. Supervise active work and [inspect uncertain outcomes](operator.md#recover-interrupted-work) before any retry.
 
 ### Disposable local OpenCode pilot
 

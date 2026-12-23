@@ -6,7 +6,9 @@ import { pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { checkRelease, pinned, releaseDir, root } from "./installation.mjs";
 import { z } from "zod";
-import { boardPath } from "./reminders.mjs";
+import { boardPathFor } from "../src/board-path.ts";
+
+export const boardPath = boardPathFor(root);
 
 export function schema(dir, build) {
   checkRelease(dir, build);

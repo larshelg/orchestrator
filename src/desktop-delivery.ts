@@ -1,13 +1,8 @@
 import { isAbsolute } from "node:path";
 import { realpathSync } from "node:fs";
-import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
 import { defaultPath } from "./database.js";
-import {
-  requireDesktopReviewer,
-  pollInbox,
-  queueDesktop,
-} from "./dispatcher.js";
+import { queueDesktop } from "./dispatcher.js";
 import { Store } from "./store.js";
 import { type Base, type Location, checkLocation } from "./workspace-files.js";
 
@@ -270,37 +265,7 @@ export async function desktopCommand(command: string, args: string[]) {
       );
       return;
     }
-    requireDesktopReviewer(db, reviewer);
-    const workers = args.slice(1);
-    const reply =
-      workers.at(-2) === "--reply-to"
-        ? uuid.parse(workers.splice(-2)[1])
-        : undefined;
-    desktopTeam.parse({
-      reviewer,
-      workers,
-      mode: research ? "research" : "managed",
-      replyTo: reply,
-    });
-    const targets: Target[] = workers.map((worker) => ({
-      worker,
-      reviewer,
-      research,
-      reply: worker === reply,
-    }));
-    const deadline = Date.now() + desktopWindowMs;
-    while (Date.now() < deadline) {
-      for (const target of targets) {
-        const result = await pollDesktop(db, target);
-        if (result) console.log(JSON.stringify(result));
-      }
-      const notice = await pollInbox(db, reviewer);
-      if (notice.count)
-        console.log(
-          JSON.stringify({ reminder: notice.sent, count: notice.count }),
-        );
-      await sleep(2000);
-    }
+    throw Error("Unknown Desktop delivery command.");
   } finally {
     db.db.close();
   }

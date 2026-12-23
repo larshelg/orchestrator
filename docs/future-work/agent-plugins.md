@@ -4,7 +4,7 @@
 
 Could Buddy learn the Coordinator workflow once and choose from a small team of approved specialists for each objective? Today we repeat pairing, delegation and review instructions in a setup message. A plugin could carry those instructions across projects. A separate decision is which Workers Buddy may use and what each may do.
 
-**Director recommendation.** Try one skill on the existing connection first. Revisit Worker profiles if choosing a harness or explaining a role repeatedly causes mistakes. The [16.2 offline handoff](../plans/stage-16-event-driven-coordinator.md#162-offline-handoff) already binds an approved brief to one objective. Keep plugin experiments separate from Stage 16 and the [Stage 7 skill proposal](../plans/stage-7-skill-governance.md). This research authorizes no implementation, installation or live trial.
+**Director recommendation.** Try one skill on the existing connection first. Revisit Worker profiles if choosing a harness or explaining a role repeatedly causes mistakes. The [16.2 offline handoff](../reports/stage-16-event-driven-coordinator.md#162-offline-handoff) already binds an approved brief to one objective. Keep plugin experiments separate from Stage 16 and the [Stage 7 skill proposal](../plans/stage-7-skill-governance.md). This research authorizes no implementation, installation or live trial.
 
 ## What the harnesses support
 

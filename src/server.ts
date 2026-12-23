@@ -9,6 +9,7 @@ import { bindObserver, observerPage } from "./observer.js";
 import { boardInput, boardQuery, readBoard } from "./board-page.js";
 import { Store } from "./store.js";
 import { desktopTrial } from "./desktop-trial.js";
+import { authorizedDelivery } from "./desktop-grant.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
 import { efforts } from "./reasoning.js";
@@ -72,11 +73,11 @@ function setup() {
   const store = stdio
     ? new Store(board, Date.now, undefined, trial < 0 ? "open" : "existing")
     : new Store(":memory:", Date.now, "");
-  const delivery =
+  let delivery =
     trial < 0
       ? undefined
       : desktopTrial(store, JSON.parse(process.argv[trial + 1]));
-  if (delivery) process.stdin.once("end", delivery.stop);
+  if (stdio) process.stdin.once("end", () => delivery?.stop());
   const workerOnly = stdio && process.argv.includes("--worker");
   let paired: string | undefined;
   let observer: ReturnType<typeof bindObserver> | undefined;
@@ -90,14 +91,19 @@ function setup() {
     paired = "00000000-0000-4000-8000-000000000001";
     store.register(paired, undefined, "DevTools preview");
   }
-  function identity(extra: { mcpReq: { _meta?: Record<string, unknown> } }) {
+  function hostIdentity(extra: {
+    mcpReq: { _meta?: Record<string, unknown> };
+  }) {
     const meta = extra.mcpReq._meta;
     const candidate =
       stdio &&
       (meta?.["codex/threadId"] ??
         meta?.["codex/thread-id"] ??
         process.env.CODEX_THREAD_ID);
-    const host = z.uuid().safeParse(candidate).data;
+    return z.uuid().safeParse(candidate).data;
+  }
+  function identity(extra: Parameters<typeof hostIdentity>[0]) {
+    const host = hostIdentity(extra);
     if (host && paired && host !== paired)
       throw new Error("Thread changed on this connection.");
     return host ?? paired;
@@ -124,9 +130,34 @@ function setup() {
       observer = bindObserver(store, code, identity(extra));
       return { observer: true, board: observer.owner };
     }
-    const session = store.register(identity(extra), code, name, workerOnly);
+    const host = identity(extra);
+    const session = store.register(host, code, name, workerOnly);
     paired = session.id;
-    return { session, inbox: store.inbox(session.id) };
+    if (
+      trial < 0 &&
+      stdio &&
+      !workerOnly &&
+      !code &&
+      hostIdentity(extra) === session.id &&
+      (session.role === "coordinator" || session.role === "orchestrator")
+    ) {
+      delivery?.stop();
+      try {
+        delivery = authorizedDelivery(store, session.id);
+      } catch {
+        delivery = undefined;
+        return {
+          session,
+          inbox: store.inbox(session.id),
+          delivery: { state: "unavailable" },
+        };
+      }
+    }
+    return {
+      session,
+      inbox: store.inbox(session.id),
+      ...(delivery && !workerOnly && { delivery: delivery.scope }),
+    };
   }
 
   function localRuns() {
@@ -150,7 +181,7 @@ function setup() {
   }
   return {
     store,
-    delivery,
+    delivery: () => delivery,
     identity,
     actor,
     register,
@@ -170,7 +201,7 @@ export const app = new Skybridge({
     server,
     {
       store,
-      delivery,
+      delivery: currentDelivery,
       identity,
       actor,
       register,
@@ -230,23 +261,22 @@ export const app = new Skybridge({
       const registration = request.params.name === "register_session";
 
       const result = await next();
+      const delivery = currentDelivery();
       if (
         !result.isError &&
         !isObserver() &&
         delivery?.handles(request.params.name)
       )
-        await delivery.committed(
-          identity(extra),
-          request.params.name,
-          result.structuredContent,
-        );
+        await delivery.committed(identity(extra), request.params.name);
       if (
         registration &&
         !result.isError &&
         !workerOnly &&
         process.argv.includes("--stdio")
-      )
+      ) {
+        if (delivery && !isObserver()) await delivery.start(identity(extra));
         server.sendToolListChanged();
+      }
       // These views are stateless. Skip localStorage in sandboxed frames.
       delete result._meta?.viewUUID;
       return result;
@@ -483,7 +513,7 @@ export const app = new Skybridge({
         {
           name: "register_session",
           description:
-            "Join the current local thread and read pending mail. A private mc. code binds read-only observation without enrollment. Workers wait for assignment before registration. Use a one-time pairingCode only if needed. Refresh discovery after registration. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
+            "Join the current local thread and read pending mail. A private mc. code binds read-only observation without enrollment. Workers wait for assignment before registration. After an operator grants automatic delivery, register the original reviewer again and check delivery.mode. Use a one-time pairingCode only if needed. Refresh discovery after registration. For hosts without thread identity the coordinator uses pnpm run pair. Never print pairing codes.",
           inputSchema: {
             label: label.optional(),
             pairingCode: z.string().min(24).max(64).optional(),
@@ -563,7 +593,7 @@ export const app = new Skybridge({
         {
           name: "assign_task",
           description:
-            "Assign a ready task to an available thread. For direct local read-only research set readOnlyResearch true without effort or workspace. This permanently excludes a workspace on this attempt. Automatic delivery requires a separately authorized research dispatcher. For code, first call preflight_workspace and include workspace here for atomic assignment and preparation. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
+            "Assign a ready task to an available thread. For direct local read-only research set readOnlyResearch true without effort or workspace. This permanently excludes a workspace on this attempt. Automatic delivery requires a research grant on the registered Desktop reviewer connection. For code, first call preflight_workspace and include workspace here for atomic assignment and preparation. For Workers pass optional effort, then use delivery.desktop on the authorized assignment turn or delivery.localCliOptions for local CLI only. A reviewed retry inherits its selected effort. Keep pairing codes private.",
           inputSchema: {
             taskId: id,
             workerId: z.uuid(),

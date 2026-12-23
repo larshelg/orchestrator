@@ -21,7 +21,7 @@ The agents exercise judgment. The board enforces the decisions it can check. [MC
 
 At local revision `dc04280`, Buddy's intended role is the delegated Orchestrator for one approved objective. The [request schema](../../src/dot-requests.ts) allows one or two Workers and zero or one correction. For the mixed team, the [test host](../../test/dot-team.test.mjs) creates both tasks in advance. The [assignment code](../../src/dot-mixed.ts) binds one local ACP Worker and one Codex Cloud Worker.
 
-The [16.3 offline replay](../plans/stage-16-event-driven-coordinator.md#163-offline-mixed-review) kept a correct local report and requested a citation from the same cloud task under a fresh grant. That demonstrates selective correction with scripted participants. It leaves open whether Buddy can choose the split, team size, providers and effort from a brief alone. These limits belong to the pilot. The [Desktop scheduling example](../architectur.md#eight-tasks-three-workers) illustrates a different arrangement.
+The [16.3 offline replay](../reports/stage-16-event-driven-coordinator.md#163-offline-mixed-review) kept a correct local report and requested a citation from the same cloud task under a fresh grant. That demonstrates selective correction with scripted participants. It leaves open whether Buddy can choose the split, team size, providers and effort from a brief alone. These limits belong to the pilot. The [Desktop scheduling example](../architectur.md#eight-tasks-three-workers) illustrates a different arrangement.
 
 ## Proposed decision process
 
@@ -85,7 +85,7 @@ Buddy could start with one Worker to reproduce the slowdown. If the cause is cle
 
 ## When to revisit
 
-Revisit after the [Stage 16 real-project trial](../plans/stage-16-event-driven-coordinator.md#166--run-the-first-real-project) if the Director repeatedly has to supply the breakdown, Workers duplicate effort, or a fixed team leaves useful work waiting. The [overnight proposal](../plans/stage-17-overnight-cloud-operation.md) adds a case where local Workers are unavailable.
+Revisit after the [Stage 16 real-project trial](../reports/stage-16-event-driven-coordinator.md#166--run-the-first-real-project) if the Director repeatedly has to supply the breakdown, Workers duplicate effort, or a fixed team leaves useful work waiting. The [overnight proposal](../plans/stage-17-overnight-cloud-operation.md) adds a case where local Workers are unavailable.
 
 **Smallest comparison.** Try a short addition to the existing Orchestrator instructions on paper first. Give the same briefs to a reviewer with and without that guidance. Include a small direct fix, a dependency chain, parallel edits and a case needing independent verification. Have each explain which work can start, what each extra Worker contributes and what must wait. Check that a missing permission leads to a visible blocker.
 

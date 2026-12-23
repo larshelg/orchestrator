@@ -1,6 +1,7 @@
 // Offline review trials. Use the existing inbox leases with one injected sender.
 // The listener owns the subscription and pairing. The publisher owns neither.
 import { createHash } from "node:crypto";
+import { attemptCheckMs, observeBoard } from "../dist/board-changes.js";
 import { pollDesktop } from "../dist/desktop-delivery.js";
 import { inboxDeadline, pollInbox } from "../dist/dispatcher.js";
 
@@ -120,7 +121,7 @@ function inspect(pilot, watchMs) {
         continue;
       const anchor = child.state === "assigned" ? child.updated : child.started;
       if (anchor == null) continue;
-      const left = anchor + 60_000 - now;
+      const left = anchor + attemptCheckMs - now;
       if (left > 0) attemptDelay = Math.min(attemptDelay, left);
       else overdue.push(child.attempt);
     }
@@ -194,10 +195,12 @@ function inspect(pilot, watchMs) {
 export function followReview(listener, report, clock = globalThis) {
   let timer,
     running,
+    degraded,
     again = false,
     stopped = false;
   function stop() {
     stopped = true;
+    close?.();
     clock.clearTimeout(timer);
   }
   async function drain() {
@@ -214,7 +217,7 @@ export function followReview(listener, report, clock = globalThis) {
       if (stopped) return;
       if (state.delay !== undefined)
         timer = clock.setTimeout(signal, state.delay);
-      report(state);
+      report(degraded ? { ...state, observation: degraded } : state);
     } finally {
       running = undefined;
     }
@@ -226,6 +229,14 @@ export function followReview(listener, report, clock = globalThis) {
     running ??= drain();
     return running;
   }
+  // Install before the first snapshot. A failed watch cannot authorize a
+  // second sender or cancel the existing deadline and reconnect paths.
+  const close =
+    listener.db &&
+    observeBoard(listener.db, signal, (reason) => {
+      degraded = reason;
+      void signal();
+    });
   return { signal, stop };
 }
 

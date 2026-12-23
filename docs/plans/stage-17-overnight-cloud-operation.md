@@ -9,7 +9,7 @@ current_phase: "17.1"
 
 # Stage 17 · Overnight cloud operation
 
-**Proposed · 22 December 2026.** Finish [Stage 16](stage-16-event-driven-coordinator.md) first. The user requested a plan. No trial, chat, watch, credential use, hosting, spending, publication or rollout is authorized.
+**Proposed · 22 December 2026.** [Stage 16](../reports/stage-16-event-driven-coordinator.md) is complete in development. The user requested a plan. No trial, chat, watch, credential use, hosting, spending, publication or rollout is authorized.
 
 ## Objective and scope
 
@@ -37,7 +37,7 @@ Start with one trusted operator and one job. Keep [Desktop dispatch](../architec
 | --- | --- |
 | [OpenAI's dot guide](https://learn.chatgpt.com/docs/dots/tasks-and-memory) describes separate cloud tasks, follow-ups in their original environments and operation with the user's computer offline. [Approvals](https://learn.chatgpt.com/docs/dots/controls) can still interrupt work. | Test two visible tasks and one correction before provisioning anything. Supply the brief to each task. Verify the actual checkout in the [prepared environment](https://learn.chatgpt.com/docs/environments/cloud-environments). |
 | [15B.6](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) measured five Director relays in the local control and zero on both hosted jobs. The Mac still handled recovery and the local Worker used scripted responses. | Reuse native callbacks for routine replies. Where the board needs to wake Buddy, use [MCP Events](https://developers.openai.com/plugins/build/mcp-events) and one recovery sender. Test an unanswered report. |
-| [16.3](stage-16-event-driven-coordinator.md#163-offline-mixed-review) verified two jobs offline. The [receipt check](../../src/dot-requests.ts) expects one local ACP run and one cloud attempt. | Verify two distinct cloud assignments against their actual reports. Preserve the existing mixed checks. A cloud-only result must never need a fabricated local receipt. |
+| [16.3](../reports/stage-16-event-driven-coordinator.md#163-offline-mixed-review) verified two jobs offline. The [receipt check](../../src/dot-requests.ts) expects one local ACP run and one cloud attempt. | Verify two distinct cloud assignments against their actual reports. Preserve the existing mixed checks. A cloud-only result must never need a fabricated local receipt. |
 | The [current brief](../../src/dot-requests.ts) allows up to two Workers and one correction. [Cloud access](../../src/cloud-grants.ts) uses a five-minute challenge and a fifteen-minute grant. [Brief expiry also blocks status](#planning-evidence). | Start inside those limits. Allow a fresh, narrowly scoped grant only while authorized, or suspend. Keep the morning read independent of permission to work. |
 
 ### Two designs to compare
@@ -103,7 +103,7 @@ Follow the [experiment guidelines](../../.agents/skills/coordinator-director/ref
 
 ### 17.4 · Hand off once and read the result in the morning
 
-- [ ] Submit twice across a lost response and reopen the board. Verify one objective, two distinct cloud assignments and one decision per report. Bind any correction to a new attempt in its original task. Use [Stage 16 recovery](stage-16-event-driven-coordinator.md#164--recover-interrupted-work) for a lost callback and a service restart. Keep the Director outside the board.
+- [ ] Submit twice across a lost response and reopen the board. Verify one objective, two distinct cloud assignments and one decision per report. Bind any correction to a new attempt in its original task. Use [Stage 16 recovery](../reports/stage-16-event-driven-coordinator.md#164--recover-interrupted-work) for a lost callback and a service restart. Keep the Director outside the board.
 - [ ] Simulate the 06:00 cutoff and 08:00 read. Cover an accepted result, pending owner review and an unresolved external action. Reject new work, another requester, expired read access and revoked access. A status read must leave decisions and reminders unchanged.
 
 ### 17.5 · Complete a real overnight research objective

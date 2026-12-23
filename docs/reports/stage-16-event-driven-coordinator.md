@@ -1,15 +1,15 @@
 ---
 id: "16"
 title: Event-driven Coordinator
-status: in_progress
+status: completed
 owner: director
 depends_on: ["15B"]
-current_phase: "16.7"
+current_phase: null
 ---
 
 # Stage 16 · Event-driven Coordinator
 
-**16.7 in progress · 22 December 2026 UTC.** Buddy resumed the [interrupted mixed review](#167-interrupted-mixed-review) on one retry. The [cloud-off rehearsal](#167-local-desktop-delivery) delivered local prompts to a recorder with both polling loops off. Next, test recovery when a writer exits between commit and notification. Keep both dispatchers and Stage 14 installed. The earlier uncertain MiniMax send remains on hold.
+**Completed · 23 December 2026 UTC.** Buddy finished the [mixed project](#166-verified-mixed-project) and resumed an [interrupted review](#167-interrupted-mixed-review). Both [live Desktop routes](#167-live-desktop-delivery) worked without a standalone dispatcher. [Build `7937c70b4f49`](#167-removal-and-verification) passed after removal. Stage 14 stays installed.
 
 ## Objective and scope
 
@@ -17,7 +17,7 @@ current_phase: "16.7"
 
 Start with one trusted operator, an online Mac, one active objective at a time and read-only work on a disposable project copy. Keep SQLite, the existing Worker tools, local review and the owner's final acceptance. The first deliverable is a reproducible, tested listener in the repository. The last is a packaged candidate with evidence for a release decision.
 
-Leave production boards, always-on hosting, automatic Director wake-ups, new views, repository writes by trial Workers and automatic failover outside this stage. [Local Events](stage-15-local-mcp-events.md) can stay blocked. [6F](stage-6f-on-demand-cloud-workers.md) covers automatic gateway startup for a local reviewer. Stage 16 can use an explicitly started foreground connection. [Autonomous ACP review](../future-work/acp-coordinator.md) stays frozen.
+Leave production boards, always-on hosting, automatic Director wake-ups, new views, repository writes by trial Workers and automatic failover outside this stage. [Local Events](../plans/stage-15-local-mcp-events.md) can stay blocked. [6F](../plans/stage-6f-on-demand-cloud-workers.md) covers automatic gateway startup for a local reviewer. Stage 16 can use an explicitly started foreground connection. [Autonomous ACP review](../future-work/acp-coordinator.md) stays frozen.
 
 ## Acceptance criteria
 
@@ -104,6 +104,8 @@ sequenceDiagram
 | 22 December 2026 UTC | [Interrupt one hosted review](#167-interrupted-mixed-review) on `9e90a40` | Use the existing read-only cloud task, one guarded OpenCode run and one paired watch. Leave both dispatchers off on the disposable board. | User approved one trial with the temporary catalog and dedicated tunnel. Restore the marker and stop. |
 | 22 December 2026 UTC | Integrate the verified 16.7 checkpoint and [trial evidence](#167-interrupted-mixed-review) into local `main` | Keep both dispatchers available while local delivery and cross-process recovery remain open. | The user approved local integration. No push or release activation. |
 | 22 December 2026 UTC | Test local delivery with cloud off on `fd8b145` | Start with a recording sender and a second SQLite connection. Exercise the existing stdio process, including authorized Worker replies and reviewer reminders. | The user approved the next delivery check. Keep live chats, deployment and dispatcher removal separate. |
+| 22 December 2026 UTC | Investigate recovery after an independent writer dies on `944ed9a` | At simulated second 300, after the existing checks, kill the writer immediately after commit. Within five real seconds of exit require one authorized wake or a fresh hold identifying that report. No exit relay, subsequent writer, manual read to trigger recovery or polling. A kill before commit must send nothing. | The user approved an offline fix and verification. Leave removal, live trials, publication and installation separate. |
+| 23 December 2026 UTC | Complete the packaged comparison and retire the old paths only on success | Compare 900 seconds across all participating delivery processes. Require zero recurring delivery queries, one receipt per permitted prompt, one decision per report and no manual relays. Verify rollback without competing senders. | The user approved both remaining steps, four local Desktop chats including one Worker for Buddy, one reply per route, automatic prompts and review reminders, one private watch with operator confirmation, temporary probe refresh and Studio's key by reference for the dedicated tunnel. Disposable synthetic work only. Restore the marker, stop the tunnel and leave the installed release alone. |
 
 ## Development checklist
 
@@ -148,19 +150,19 @@ Use the [experiment guidelines](../../.agents/skills/coordinator-director/refere
 
 ### 16.7 · Retire the standalone dispatcher
 
-**Open.** The [offline probes](#167-offline-delivery-probes) reproduced two delivery gaps. The goal is to let operators run either team without starting or supervising a dispatcher. The [15B.6 baseline](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline) counted 2,700 idle SQL reads in 15 simulated minutes for two Desktop Workers and a reviewer. Removing the reviewer check alone left 1,800 Worker checks.
+**Passed.** The [offline probes](#167-offline-delivery-probes) reproduced two delivery gaps. The goal is to let operators run either team without starting or supervising a dispatcher. The [15B.6 baseline](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline) counted 2,700 idle SQL reads in 15 simulated minutes for two Desktop Workers and a reviewer. Removing the reviewer check alone left 1,800 Worker checks.
 
 - [x] **Implement and verify the [first delivery changes](#167-first-implementation) offline.** Include all current attempts on one timer. Scope hosted questions, answers and reminder leases. Prove one durable answer and at most one authorized prompt on replay.
 - [x] **Fix both [independent review regressions](#167-independent-review-fixes).** Reproduce the publication race and stale question, then rerun the supplied probes, permanent suite and offline cases.
 - [x] **Restore [recovery after resumption](#167-recovery-after-resumption).** Keep old questions and receipts intact, verify a silent completion and check unrelated mail separately.
 - [x] **[Independently review the revised candidate](#167-independent-checkpoint).** Verify the timer, grant boundaries, reminder leases, duplicate answers and retained dispatcher paths. Stop for the user's decision before proceeding.
 - [x] **[Run the mixed team without a dispatcher](#167-interrupted-mixed-review).** Repeat the 16.6 workflow with both polling loops stopped. Verify Buddy receives MCP Events, the cloud task returns through its native callback and the local ACP Worker reports to the board. Interrupt a review and verify that the existing [recovery logic](#164-offline-recovery) wakes only Buddy.
-- [x] **[Rehearse local delivery with cloud off](#167-local-desktop-delivery).** Test an existing Coordinator process calling [`codex queue`](../../src/dispatcher.ts) after commit, outside the transaction. Cover workspace assignments, workspace-free research, approved blocker replies and local reviewer reminders. Preserve the [operator’s explicit limits](../operator.md#managed-desktop-delivery) on recipients, attempts and duration. Separately test a packaged Desktop Worker with a simulated Buddy receiver. Only the hosted reviewer should receive review events. No [local MCP subscription](stage-15-local-mcp-events.md#151-host-subscription-test) is required for the queue.
-- [ ] **Prove recovery across processes.** Kill an independent writer after commit but before signaling, with no further writes. Set a recovery deadline before the test and require delivery or a visible hold by then. The [first deadline experiment](#167-bounded-recovery-experiment) missed silent commits after the cutoff. The [two-Worker experiment](#167-shared-timer-and-late-writers) recovered late reports on observed exit. Test restart, reconnect, duplicate signals, a crash after queueing and a review interrupted before a decision. Reconcile from SQLite at startup, on signals and at known deadlines. Preserve leases, receipts, acknowledgments and bounded retries. Retry an uncertain Worker send only after confirming absence and authorization.
-- [ ] **Measure the packaged replacement.** Replay the same idle window across all delivery processes. Require zero periodic delivery reads, zero duplicate assignments or decisions and no new watcher service. Compare setup steps and delivery latency. Verify both routes on disposable boards, with separate approval for live trials. Include real Desktop delivery with cloud off and Desktop Workers with Buddy reviewing. Only Buddy should receive review events on the hosted route. Rehearse stopping old jobs and rolling back without overlapping senders.
-- [ ] **Remove the old paths.** Delete the [`dispatch` loop](../../src/cli.ts), [`dispatch-team` loop](../../src/desktop-delivery.ts) and [launchd controller](../../scripts/reminders.mjs). Move the shared board path lookup so [board checks](../../scripts/board.mjs) still work. Keep `desktop-receipts` and `retry-desktop`. Update package scripts, CLI help, operator instructions, skills and tests. Run `pnpm check` and repeat packaged verification after removal.
+- [x] **[Rehearse local delivery with cloud off](#167-local-desktop-delivery).** Test an existing Coordinator process calling [`codex queue`](../../src/dispatcher.ts) after commit, outside the transaction. Cover workspace assignments, workspace-free research, approved blocker replies and local reviewer reminders. Preserve the [operator’s explicit limits](../operator.md#managed-desktop-delivery) on recipients, attempts and duration. Separately test a packaged Desktop Worker with a simulated Buddy receiver. Only the hosted reviewer should receive review events. No [local MCP subscription](../plans/stage-15-local-mcp-events.md#151-host-subscription-test) is required for the queue.
+- [x] **[Prove recovery across processes](#167-cross-process-recovery).** Kill an independent writer after commit but before signaling, with no further writes. Set a recovery deadline before the test and require delivery or a visible hold by then. The [first deadline experiment](#167-bounded-recovery-experiment) missed silent commits after the cutoff. The [two-Worker experiment](#167-shared-timer-and-late-writers) recovered late reports on observed exit. Test restart, reconnect, duplicate signals, a crash after queueing and a review interrupted before a decision. Reconcile from SQLite at startup, on signals and at known deadlines. Preserve leases, receipts, acknowledgments and bounded retries. Retry an uncertain Worker send only after confirming absence and authorization.
+- [x] **Measure the [packaged replacement](#167-packaged-comparison) and [live delivery](#167-live-desktop-delivery).** Replay the same idle window across all delivery processes. Require zero periodic delivery reads, zero duplicate assignments or decisions and no new watcher service. Compare setup steps and delivery latency. Verify both routes on disposable boards, with separate approval for live trials. Include real Desktop delivery with cloud off and Desktop Workers with Buddy reviewing. Only Buddy should receive review events on the hosted route. Rehearse stopping old jobs and rolling back without overlapping senders.
+- [x] **[Remove the old paths](#167-removal-and-verification).** Delete the [`dispatch` loop](../../src/cli.ts), [`dispatch-team` loop](../../src/desktop-delivery.ts) and launchd controller. Move the shared board path lookup so [board checks](../../scripts/board.mjs) still work. Keep `desktop-receipts` and `retry-desktop`. Update package scripts, CLI help, operator instructions, skills and tests. Run `pnpm check` and repeat packaged verification after removal.
 
-If a supported workflow still depends on polling, keep its working path, record the failing case and leave 16.7 open. Moving the same loop into MCP would leave the cost in place.
+The removal decision required both routes to work without recurring delivery scans. Any remaining dependence on polling would have kept 16.7 open.
 
 ## Evidence
 
@@ -646,6 +648,74 @@ The host scheduled the 30-second recovery check after resumption at second 70. A
 
 **Limit.** A participating writer can schedule a one-shot retry for outstanding mail. Another connection may already have armed a deadline when the reviewer acknowledges it. After letting that deadline pass, the two connections prepared zero further SQL statements through simulated expiry. The hosted test used an explicit host signal. Neither check covers a writer that dies after commit and before signaling. The full idle comparison and live Desktop trials remain open. No actual chat, provider, tunnel, hook or launchd job was used.
 
+### 16.7 cross-process recovery
+
+**23 December 2026 UTC · Offline on this Mac, over local `944ed9a`.** At simulated second 300 a separate Node process committed a report and immediately killed itself. The host received no application signal or exit callback. We allowed five real seconds from observed exit for one authorized wake or a fresh hold identifying the report. We watched only the recording senders during that window. The baseline left both reports pending at zero tries. The hosted snapshot still showed the earlier missing-report warning.
+
+**Change.** The existing reviewer process [observes SQLite's write-ahead log](../../src/board-changes.ts) before inspecting the board. A file change triggers a short check for a committed change on another connection. The observer briefly takes the SQLite write lock without waiting, checks `data_version` and releases the lock before invoking the existing delivery logic. Contention triggers bounded retries for that hint. The local reviewer also includes assignment and claim checks on its existing timer. Neither route gains authority to send a Worker prompt.
+
+| Check | Result |
+| --- | --- |
+| Kill immediately after commit, twice per route | From observed exit to the recording sender, the local reminders took 6 and 9 ms. The hosted events took 9 and 8 ms. Each report spent one try. Both routes stayed quiet for the rest of each five-second window. |
+| Kill before commit | Both recorders stayed empty for five seconds. Neither board had a delivery row. |
+| Open writer, early hint, rollback | A [packaged Worker](../../test/dot-installed.test.mjs) stayed open after completing a blocked assignment. The paired listener delivered the report without a host signal. A separate single hint while the write lock was held recovered a later commit and ignored a rollback. |
+| Restart and replay | [Desktop reconnection](../../test/desktop-commit.test.mjs) recovered a report left during downtime. SQLite recreated its WAL on [hosted restart](../../test/board-changes.test.mjs). Fresh pairing rejected old access. Eight repeated signals spent no extra try. An unanswered report retried at 120 seconds and acknowledgment ended retries. |
+| Crash after the recorder received a prompt | The Worker receipt stayed at generation one in `sending` until claim. The reviewer reminder retained its 30-second lease, then retried once. The decision prevented further reminders. |
+| Contention and watch failure | A 10 ms timer ran at 10 ms while the writer held the lock until 152 ms. Reconciliation saw the commit at 254 ms and restored the original busy timeout. A persistent lock exhausted retries within five seconds. A failed watch surfaces on local stderr or in hosted health. |
+
+**What the repetitions caught.** On this Mac an in-place WAL update after checkpoint appeared as `rename`. Treating it as file replacement lost a packaged report on the third repeat. The observer now checks device and inode. All four checkpoint modes passed. A write during watch startup could also go unnoticed through the first immediate callback. One check after a full event loop turn covered all 12 startup timings. Eight sensitive cases then passed five consecutive runs. The [engineering finding](../findings.md#mcp-events-replay) includes the clock and lock controls.
+
+**Five-minute repeat.** Both boards stayed open for 300 real seconds before starting the writers. The local reviewer used real timers. The hosted fixture advanced its board clock at the corresponding checkpoints. From second 60.5 to 300, neither reviewer prepared another SQL statement. The local recorder received one reminder 9 ms after observed exit and the hosted recorder received one event after 8 ms. Each receipt showed one try. This sample covers two reviewer connections only. The [packaged comparison](#167-packaged-comparison) extends this to all six processes.
+
+**Reproduce.** Run `pnpm run build` and `node --test test/board-changes.test.mjs test/desktop-commit.test.mjs test/dot-installed.test.mjs`. The tests need local file notifications, disposable child processes and loopback. The millisecond samples above describe two instrumented comparisons on this Mac. The permanent tests use a five-second bound.
+
+**Verification.** Build `4da332b378c8`, source prefix `eb1e08222550`, schema 16. All 121 focused tests and all 421 tests in `pnpm check` passed. The 42 original delivery and deadline probes reproduced their expected outcomes. The preview returned 30 tools and both views without creating a board file. In-memory `pnpm run verify` confirmed 30 tools, 12 dedicated Desktop Worker tools and both local seven-tool cloud catalogs. Native `get_server_info` confirmed the installed, loaded and configured Stage 14 build `12f8e8f77329`. No remote check, real queue, chat, provider or deployment.
+
+**Limit.** The file notification is a hint. Losing every hint and every application signal after the last deadline can still leave a report waiting for a reconnect. The earlier probes keep this negative control. Before removing any supported route, measure the full idle window, test real Desktop delivery on each route, and rehearse recovery when observation is unavailable. Keep one sender per reviewer.
+
+### 16.7 packaged comparison
+
+**23 December 2026 UTC · Build `e7dd614edbc4`, schema 16.** The local operator issued one 15-minute [delivery grant](../../src/desktop-grant.ts) for a specific board, build, reviewer, two Workers and one possible reply. The reviewer kept its ordinary packaged stdio connection open. The hosted fixture kept one packaged [review listener](../../scripts/dot-foreground.mjs) open. Each used two separate packaged Worker connections. The hosting fixture supplied identity, pairing and a signed loopback receiver. No production pin, board or launchd job changed.
+
+**Idle measurement.** After startup and subscription verification, a temporary Node preload counted SQLite statement preparations, executions and calls to `get`, `all`, `run` and `iterate` in those six processes for 15 minutes. Both Worker pairs were idle. No message arrived and neither queue recorder ran.
+
+| Route | Periodic delivery reads | Other idle work |
+| --- | ---: | --- |
+| [15B.6 foreground loop](../reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-local-baseline), two Workers and one reviewer | 2,700 | Earlier simulated window, 450 intervals per participant |
+| Packaged Desktop with cloud off | 0 | Zero SQLite calls across all three processes |
+| Packaged hosted review | 0 | Zero Worker calls. The listener executed 16 reads near 30 seconds and 20 at grant expiry. Both checks were tied to known deadlines. |
+
+The old count measures logical read operations, while the new instrumentation counts actual SQLite calls. Compare the presence of periodic work. This experiment gives no general speedup or cost estimate.
+
+**Rollback rehearsal.** A launchd stand-in started the actual Stage 14 CLI against a temporary board and a recording queue. Stop the old sender and wait for process exit before switching the disposable pin. Enable inbox delivery on the candidate and register the reviewer. To roll back, revoke delivery and close the connection before selecting Stage 14 and restarting its CLI. The three reports each received one reminder, one try and one acknowledgment. Pending mail survived both transitions. No two senders ran together. The operator's real launchd configuration stayed untouched.
+
+**Checks.** All 423 tests passed. An early test acknowledged a blocker while a different process was still recording the reminder. It now waits for observed delivery before acknowledging. The private-host test uses bounded shutdown and verifies assignment binding, session checks and rejected callbacks. The offline exchange delivered one assignment and one approved reply through the packaged listener, verified two signed events, accepted one result and restored the marker.
+
+### 16.7 live Desktop delivery
+
+**23 December 2026 UTC.** Four new local Desktop chats used two disposable boards and synthetic files. A private socket forwarded MCP calls to a persistent packaged stdio connection per thread. Each temporary install verified build `e7dd614edbc4`. The package used the real `codex queue` transport. The Director handled setup and independently checked the sealed patches, actual files and unchanged input bytes, including the other row in A's input that the local reviewer could not fully check.
+
+| Observation | Local reviewer, cloud off | Buddy as sole reviewer |
+| --- | --- | --- |
+| Setup | Three chat setups and one reviewer brief. After registration the operator issued a grant. The reviewer registered again, preflighted the files and assigned both Workers. | A synthetic owner prepared one child assignment. Three setup messages included a clarification when Buddy first reported failure, then returned the matching public challenge. One private watch covered four tools and one event. |
+| Assignment | Worker turns began about 6.6 and 2.0 seconds after the queue confirmations. | After an intentional ten-second pause the host requested the approved assignment. The Worker started about five seconds after queue confirmation. |
+| Blocker | The reviewer woke after about 6.3 seconds. One reply prompt started a Worker turn about 4.2 seconds after queue confirmation. | Buddy read the blocker after 16.4 seconds and answered once after 18.9 seconds. |
+| Result | Accepted `7 + 19 + 23 = 49` and `11 + 14 + 6 = 31` once each. Three reminders each spent one try. One reached an already empty inbox. | Buddy read the report after 16.5 seconds and accepted 49 once after 20.0 seconds. Each of the two event turns spent one try. No Desktop reviewer woke. |
+
+**Zero manual relays after setup.** All three assignments and both replies showed generation one and a received state. The three reports had one decision each. A separate user request to inspect the local board was observational. The temporary client exposed `get_board` only for this purpose. This trial did not test an embedded board, apply results to a source checkout or integrate the hosted parent objective. Only its child report was in scope. No cloud Worker or external model provider participated in this comparison.
+
+**Cleanup.** Buddy disabled the watch. The operator revoked the request and removed the local grant. The original marker-only catalog was restored, refreshed and verified by a matching marker. The test tunnel and IPC clients stopped. Both boards passed integrity and foreign key checks.
+
+### 16.7 removal and verification
+
+**Candidate `7937c70b4f49` · Source prefix `9aeae0782c6c` · Schema 16.** The working tree on `944ed9a` removes the `dispatch` and `dispatch-team` loops and the launchd controller. [Board selection](../../src/board-path.ts) now stands alone. The [shared delivery code](../../src/dispatcher.ts) retains leases and the one-shot queue transport. Operators retain `desktop-receipts`, `retry-desktop` and [explicit grants and revocation](../operator.md#managed-desktop-delivery).
+
+- All 123 focused tests and all 423 tests in `pnpm check` passed after removal. The [Desktop tests](../../test/desktop-commit.test.mjs) and [installed listener tests](../../test/dot-installed.test.mjs) used recording senders and a signed loopback receiver. The live chats ran before deletion with the old paths stopped. Repeating rollback on the final build gave three decisions, no duplicate and no sender overlap.
+- Preview registration stayed passive. Research assignment checks passed. The preview built 30 tools and both views without creating a board file. In-memory `pnpm run verify` checked the selected release's 30 tools, 12 dedicated Worker tools and both seven-tool cloud catalogs locally. Native `get_server_info` confirmed loaded, on-disk and configured Stage 14 build `12f8e8f77329`.
+- The full [15-minute measurement](#167-packaged-comparison) covers the live comparison build. We stopped an optional repeat on the final build after 271 seconds to finish the stage. Only the hosted 30-second check had run, with 16 reads. The partial repeat adds no second full-window result.
+
 ## Outcome and lessons
 
-**Hosted review recovered. Keep Stage 14 installed.** The [original project](#166-verified-mixed-project) and the [interrupted repeat](#167-interrupted-mixed-review) both finished without manual relays after setup. The [local rehearsal](#167-local-desktop-delivery) reused the same leases for reviewer reminders. [16.7](#167--retire-the-standalone-dispatcher) remains open for silent writers, live Desktop verification and the packaged comparison. Leave the old uncertain send on hold. No rollout or overnight operation.
+**Stage 16 passed in development.** The mixed project, interrupted review and both Desktop routes completed without manual relays after setup. Existing connections can deliver approved prompts and recover pending decisions. SQLite receipts still govern retries. Losing every change signal after the last deadline can delay a late report until reconnect. Reopen the reviewer or signal the listener and inspect receipts before retrying.
+
+Stage 14 remains installed. Before any separately approved rollout, stop older senders with their matching checkout and preserve the [rollback sequence](#167-packaged-comparison). Hosted review still requires an online Mac, a trusted foreground host and temporary pairing. Overnight operation and account-level authentication remain unverified. Keep the earlier uncertain MiniMax send on hold.

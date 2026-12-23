@@ -11,11 +11,13 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { Store } from "../dist/store.js";
 import { desktopTrial } from "../dist/desktop-trial.js";
 import { reminder } from "../dist/dispatcher.js";
+import { crashWriter } from "../scripts/dot-delivery-probe.mjs";
 
 const workspace = { kind: "isolated_directory", paths: ["result.js"] };
 const queued = (to, text) => ["queue", "--thread", to, "--message", text];
@@ -99,6 +101,7 @@ db.close();
       return result.structuredContent;
     };
     await call("register_session", { label: "Participant" });
+    call.close = () => client.close();
     return call;
   }
   return { db, reviewer, worker, grant, open, sends };
@@ -175,6 +178,14 @@ test("a committed assignment queues once from stdio, rollback queues nothing", a
 
 test("separate stdio writers wake one managed Worker, its reviewer and the approved reply", async (t) => {
   const { db, worker, reviewer, grant, open, sends } = fixture(t);
+  // Either process can hold the reminder lease. Wait for the recorder
+  // before acting as the recipient, including when the other writer won.
+  async function received(count) {
+    const deadline = performance.now() + 5000;
+    while (sends().length < count && performance.now() < deadline)
+      await sleep(10);
+    assert.equal(sends().length, count);
+  }
   grant.replyTo = worker;
   const lead = await open(reviewer);
   const taskId = db.create(reviewer, "Private", "Only in the checkout").taskId;
@@ -193,6 +204,7 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
     attemptId,
     detail: "private question",
   });
+  await received(2);
   await lead("ack_message", { messageId });
   assert.deepEqual(sends(), [
     queued(worker, `Check your Coordinator assignment. Attempt ${attemptId}.`),
@@ -215,10 +227,11 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
   );
   await run("collect_changes", { attemptId, final: true });
   const report = { attemptId, summary: "result", evidence: "sealed" };
-  const received = await run("complete_task", report);
-  assert.deepEqual(await run("complete_task", report), received);
+  const receipt = await run("complete_task", report);
+  assert.deepEqual(await run("complete_task", report), receipt);
+  await received(4);
   await lead("review_result", {
-    ...received,
+    ...receipt,
     decision: "accept",
     note: "verified",
   });
@@ -303,6 +316,134 @@ function research(db, reviewer, worker) {
     true,
   );
 }
+
+for (const restart of [false, true])
+  test(`a committed report survives writer death across ${restart ? "reviewer restart" : "independent stdio"}`, async (t) => {
+    const { db, reviewer, worker, open, sends, grant } = fixture(t);
+    grant.mode = "research";
+    const lead = await open(reviewer);
+    const task = await lead("assign_task", {
+      taskId: db.create(reviewer, "Read", "Cite").taskId,
+      workerId: worker,
+      label: "Worker",
+      readOnlyResearch: true,
+    });
+    db.claim(worker, task.attemptId);
+    if (restart) await lead.close();
+    const exited = await crashWriter(
+      grant.board,
+      { worker, ...task },
+      Date.now(),
+    );
+    if (restart) {
+      assert.equal(sends().length, 1);
+      await open(reviewer);
+    }
+    // Only inspect the external recorder until delivery. No signals or SQL.
+    while (sends().length < 2 && performance.now() < exited + 5000)
+      await sleep(10);
+    assert.deepEqual(sends().slice(1), [queued(reviewer, reminder)]);
+    await open(reviewer);
+    assert.equal(sends().length, 2);
+    assert.equal(db.one("SELECT tries FROM deliveries").tries, 1);
+  });
+
+test("a sender killed just after queueing preserves the Worker receipt and reviewer lease", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1800000000000 });
+  const { db, worker, reviewer, grant, sends } = fixture(t);
+  grant.mode = "research";
+  const task = research(db, reviewer, worker);
+  function killAfterQueue(who, name, result) {
+    const child = spawnSync(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        `
+      import {appendFileSync} from "node:fs";
+      import {dirname,join} from "node:path";
+      import {Store} from "./dist/store.js";
+      import {desktopTrial} from "./dist/desktop-trial.js";
+      const [scope,now,...signal]=JSON.parse(process.argv[1]);
+      const db=new Store(scope.board,()=>now,"","existing");
+      await desktopTrial(db,scope,async to=>{
+        appendFileSync(join(dirname(scope.board),"sends"),JSON.stringify(to)+"\\n");
+        process.kill(process.pid,"SIGKILL");
+      }).committed(...signal);
+    `,
+        JSON.stringify([grant, Date.now(), who, name, result]),
+      ],
+      { timeout: 15000, encoding: "utf8" },
+    );
+    assert.equal(child.signal, "SIGKILL", child.stderr);
+  }
+  killAfterQueue(reviewer, "assign_task", task);
+  const recovered = [];
+  const route = desktopTrial(db, grant, async (to) => {
+    recovered.push(to);
+  });
+  await route.committed(reviewer, "assign_task", task);
+  assert.equal(db.one("SELECT state FROM desktop_sends").state, "sending");
+  db.claim(worker, task.attemptId);
+  const report = db.finish(
+    worker,
+    task.attemptId,
+    "completed",
+    "Done",
+    "Evidence",
+  );
+  killAfterQueue(worker, "complete_task", report);
+  assert.deepEqual(sends(), [worker, reviewer]);
+  assert.equal(db.one("SELECT state FROM deliveries").state, "leased");
+  await route.start(reviewer);
+  try {
+    t.mock.timers.tick(29999);
+    assert.deepEqual(recovered, []);
+    t.mock.timers.tick(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(recovered, [reviewer]);
+    assert.equal(db.one("SELECT tries FROM deliveries").tries, 2);
+    const accepted = db.acknowledge(
+      reviewer,
+      report.messageId,
+      "accept",
+      "Verified",
+    );
+    await route.committed(reviewer, "review_result", accepted);
+    t.mock.timers.tick(300000);
+    assert.deepEqual(recovered, [reviewer]);
+    assert.equal(db.one("SELECT generation FROM desktop_sends").generation, 1);
+  } finally {
+    route.stop();
+  }
+});
+
+test("a known local claim keeps its inspection deadline without an external change hint", async (t) => {
+  t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1800000000000 });
+  const { db, worker, reviewer, grant } = fixture(t);
+  grant.mode = "research";
+  const targets = [];
+  const route = desktopTrial(db, grant, async (to) => {
+    targets.push(to);
+  });
+  const task = research(db, reviewer, worker);
+  await route.committed(reviewer, "assign_task", task);
+  db.claim(worker, task.attemptId);
+  t.mock.timers.tick(15000);
+  await route.start(reviewer);
+  try {
+    t.mock.timers.tick(44000);
+    // This connection's own writes do not advance its PRAGMA data_version.
+    db.finish(worker, task.attemptId, "completed", "Done", "No signal");
+    t.mock.timers.tick(999);
+    assert.deepEqual(targets, [worker]);
+    t.mock.timers.tick(1);
+    await new Promise((resolve) => setImmediate(resolve));
+    assert.deepEqual(targets, [worker, reviewer]);
+  } finally {
+    route.stop();
+  }
+});
 
 test("the board, delivery type, cursor and time limit come from the launcher", async (t) => {
   t.mock.timers.enable({ apis: ["Date"], now: 1800000000000 });

@@ -18,7 +18,7 @@ Desktop launches Coordinator over local stdio. The project [Codex config](https:
 
 Each release in `.coordinator/releases/<build-id>/` includes the bundled server and CLI, the offline views for that build and the reviewed [tool allowlist](../scripts/tools.json). Releases from schema 10 onward also include the foreground runner and scoped Worker server in `acp.mjs`. The [6E release](cloud-workers.md#installed-cloud-worker-gateway) adds a separate cloud adapter and a manifest for each authentication mode. Update the corresponding allowlist when adding or removing tools. The installer refuses to overwrite a manually customized Coordinator block. The generated config and installations use local paths and are ignored by Git. Keep previous releases while chats may still use them. Rolling back code leaves the database intact and requires a compatible schema.
 
-**Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Restart a running dispatcher separately. A fresh CLI probe cannot verify an existing chat's connection.
+**Check the target chat after activation.** Call its native `get_server_info`. The `loadedBuild`, `diskBuild` and `configuredBuild` should all match the project pin, with `reloadRequired` false. If the tool or pin is missing, the builds differ, or the catalog is stale, reconnect Coordinator in Desktop or restart Desktop when other work is safe. Check again and pair if prompted. Recheck the reviewer's [delivery scope](#delivery) separately. A fresh CLI probe cannot verify an existing chat's connection.
 
 See [the Desktop reload findings](findings.md#pinned-releases-and-desktop-reloads) for the build IDs before and after restart, the rollback test and the board data that persisted.
 
@@ -48,7 +48,7 @@ Read the returned `action` alongside the code. Recheck state before repeating an
 The installed release uses schema 16. The new server initializes an empty database and refuses to migrate an existing board on startup. Selecting a build and upgrading data are separate operations. Use the project command below before invoking any older CLI, which may still migrate data on open.
 
 1. From the checkout that owns the intended board, run `pnpm run board check`. The command reads SQLite metadata and the verified pinned CLI header. It needs no chat ID and creates no board. Confirm the reported absolute path, any `COORDINATOR_DB` override, the source schema and the pin. A missing file has a null schema. A mismatch or unknown release requires investigation before ordinary use.
-2. For an authorized upgrade, stop dispatchers, runners, gateways and other writers, including old Desktop connections. Save the project config and build ID. Run `pnpm check` and record the candidate ID from `dist/build-id.txt`. Keep enough private disk space for multiple complete copies.
+2. For an authorized upgrade, [stop old reminder jobs](#background-reminders-on-macos), revoke active delivery grants and stop runners, gateways and other writers, including old Desktop connections. Save the project config and build ID. Run `pnpm check` and record the candidate ID from `dist/build-id.txt`. Keep enough private disk space for multiple complete copies.
 3. Set `FROM` to the observed source version and `BUILD` to the reviewed 12-character target ID. Run `pnpm run board rehearse "$FROM" "$BUILD"`. It can use a verified candidate in `dist` before activation. Keep the returned backup and rehearsal paths private. Compare the records, roles, pending inboxes, receipts and reviewer views on copies using their matching builds.
 4. After review and approval, select the same target with `pnpm run connect` or `pnpm run activate "$BUILD"` for an existing installation. Confirm the selected ID. If rebuilding changed it, repeat the rehearsal for that ID. Keep writers stopped.
 5. Run `pnpm run board upgrade "$FROM" "$BUILD"`. This requires the matching pin, makes a fresh SQLite backup including committed WAL frames, migrates a separate copy, then upgrades the source in one transaction. A changed source or pin aborts the operation. Each run creates a private `board-upgrade-*` directory beside the board. Keep the backup secure through recovery checks.
@@ -181,27 +181,34 @@ See the [recovery flow](architectur.md#recovery-and-competing-updates) and [Stag
 
 ### Delivery
 
-Reminders are off by default. Set `COORDINATOR_ID` to the original Coordinator's local thread UUID. For delegated work use the Orchestrator's own UUID for its inbox. Confirm the user authorized automated messages to each target in the acting chat. A [paired viewer](findings.md#what-pairing-changes) shares review authority and leaves the original destination in place. Workers check their own inboxes manually unless an authorized [team dispatcher](operator.md#managed-desktop-delivery) wakes them.
+**Stage 16 candidate, schema 16.** The installed Stage 14 build still uses its previous delivery commands. Check the pin and the reviewer's native `get_server_info` before switching. [Stop older senders](#background-reminders-on-macos) first. Automatic delivery is off by default.
+
+1. Get direct permission in the acting chat for the named chats, assignment prompts, reviewer reminders and any reply wake. Start Workers with the approved scope and have them wait without registering. The Coordinator or delegated Orchestrator registers in its own Desktop chat.
+2. Select the existing board. Use the same absolute `COORDINATOR_DB` for the CLI and all participating connections. For the project default, use the path printed by `pnpm run board check`. Verify the intended board, `compatible: true`, release and original reviewer UUID. The reviewer's Desktop process needs the Codex CLI on its PATH.
+3. Choose **one** of the grants below. The operator command exits immediately. In the original reviewer chat, call `register_session` again without a pairing code. Check `delivery.mode` and `expiresAt` before assigning. Keep this stdio connection open. A missing mode or `state: "unavailable"` means stop and check the board, host identity, scope and release. A paired viewer and a one-shot shell call cannot keep the reviewer listening.
+4. A grant lasts up to 15 minutes. The first new attempt for each named Worker consumes its slot, even if incomplete or later cancelled. Existing assignments and replacements stay outside the grant. Reconnect the same reviewer and register again to resume checks for outstanding reminders within the original window. Inspect an earlier assignment before taking action.
+5. At completion or before changing scope, run `pnpm run delivery off "$COORDINATOR_ID"` on the same board. Remove an expired grant too. Register again to clear the connection's old state. Revocation prevents new sends. Already queued messages can still arrive. Review outstanding mail directly.
+
+The grant file sits next to the board and is readable only by its owner. It binds the reviewer, build, board identity, starting attempt, recipients and expiry. This is [Trusted mode](architectur.md#trust-boundaries). A local OS account can access its own files. A reviewer reserved for hosted Events cannot also receive Desktop reminders.
 
 #### Managed Desktop delivery
 
-**Introduced in schema 14 and installed with schema 15.** Use a disposable board and a trusted project as in [managed workspaces](operator.md#managed-workspaces). The previous schema 13 build cannot reopen a schema 15 board. Do not point development clients at live data. Use the same explicit absolute `COORDINATOR_DB` and `COORDINATOR_WORKSPACE_ROOT` in every process. Set `COORDINATOR_CANDIDATE=1` for the portable client. Keep each chat's own Desktop identity.
-
-1. Obtain direct permission in the operating chat for the specific Desktop chats, automated assignment prompts, reviewer reminders and any Worker reply prompt. Create the waiting Worker chats with edit and check permissions in the initial instructions. Make clear which board client to use even after a generic reminder. Wait for the reviewer to register.
-2. Set `COORDINATOR_ID` to the assigned reviewer UUID and `WORKER_A` and `WORKER_B` to the authorized local Worker UUIDs. Start the following foreground command. Omit `--reply-to "$WORKER_A"` unless one reply wake-up for A is authorized.
-3. Preflight and assign each local Worker with an approved workspace. Omit effort for this path. A queued turn uses the thread default. For an explicit effort, a text-only task or a remote checkout, use the existing delivery path separately. Never manually send an attempt already handled by the team dispatcher.
-4. Stop with Ctrl+C when finished. The process polls every two seconds for up to 15 minutes. It follows one attempt per named Worker per invocation and also runs the existing reviewer reminder loop. Check receipts before starting another run. No login job is created.
+Set `COORDINATOR_ID` to the authorized reviewer and `WORKER_A` and `WORKER_B` to the waiting local Worker UUIDs. Enable the intended [workspace root](#managed-workspaces) on the reviewer and Workers. For a disposable trial set the same absolute `COORDINATOR_WORKSPACE_ROOT` on the participating processes. Verify the source with `preflight_workspace`. An installed project may have a configured source root.
 
 ```sh
-node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" --reply-to "$WORKER_A"
+export COORDINATOR_DB=/absolute/path/to/board.sqlite
+pnpm run board check
+pnpm run delivery allow "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" --reply-to "$WORKER_A"
 ```
 
-The dispatcher queues fixed text and a numeric attempt reference after local preparation. The Worker registers, verifies the reviewer and claims the attempt. For a blocker, the reviewer uses `send_message` to answer the blocked Worker and acknowledges the blocker separately. Only one reply wake-up is supported for the selected Worker. Check the current attempt and read and acknowledge the corresponding inbox message before resuming. Acknowledging the blocker alone cannot resume work. A pending reviewer reminder may delay a later report until the next retry.
+Omit `--reply-to "$WORKER_A"` unless A may receive one blocker reply prompt. Confirm `delivery.mode` is `managed`. Preflight each file, then use `assign_task` with a local worktree or isolated directory and no effort override. The queue uses the thread default. For an explicit effort, ordinary text assignment or remote checkout, arrange delivery separately. Never manually repeat a queued prompt.
 
-**Uncertain delivery.** Run `node dist/cli.mjs desktop-receipts "$COORDINATOR_ID"` for the last 50 sends. A receipt becomes `received` on assignment claim or reply acknowledgment. Inspect `sending`, `uncertain` and `queued` against the actual Desktop turn, queue and `inspect_attempt`. An idle chat alone proves nothing. If the queue state is unknown, stop. After confirming the previous sender stopped, the message was absent, the same attempt is still eligible and retry is authorized, use the exact recorded generation below. Replace `assignment` with `reply` only for that missing reply. An interrupted send has a 60-second guard.
+After preparation commits, the reviewer queues a fixed prompt with the attempt number. The Worker registers, checks the reviewer and claims the attempt. To resolve a blocker the reviewer calls `send_message` for the blocked Worker and separately acknowledges the question. The selected Worker checks the inbox, acknowledges the matching reply and resumes with `update_progress`. Acknowledging the question alone cannot resume work.
+
+**Uncertain delivery.** Inspect the last 50 sends with `node scripts/local.mjs desktop-receipts "$COORDINATOR_ID"`. A claim or reply acknowledgment changes its receipt to `received`. Compare `sending`, `uncertain` or `queued` with the actual Desktop turn, queue and `inspect_attempt`. Silence is inconclusive. Stop the original sender and confirm absence, eligibility, explicit retry permission and the recorded generation before using this one-shot recovery command. A send still in progress has a 60-second guard. Replace `assignment` with `reply` only for that missing reply.
 
 ```sh
-node dist/cli.mjs retry-desktop "$COORDINATOR_ID" "$WORKER_A" "$ATTEMPT" assignment "$GENERATION" --confirmed-absent
+node scripts/local.mjs retry-desktop "$COORDINATOR_ID" "$WORKER_A" "$ATTEMPT" assignment "$GENERATION" --confirmed-absent
 ```
 
 #### Desktop tool discovery
@@ -212,62 +219,45 @@ The [allowlist](../scripts/tools.json) is the union of role catalogs. An earlier
 
 #### Automatic research delivery
 
-**Requires schema 16.** Use the verified project pin. For rehearsals use a fresh disposable board with the same absolute `COORDINATOR_DB` for every client and the dispatcher. Confirm the intended board and matching build in every chat. This mode is for trusted local Codex research and a direct Coordinator. It does not restrict shell access.
-
-1. Obtain direct permission for the named chats, assignment messages and inbox reminders. Have Workers wait before registering. Register the Coordinator, then start the foreground dispatcher from the checked project with the same board.
-2. Use `assign_task` with `taskId`, `workerId`, `label` and `readOnlyResearch: true`. Omit effort and workspace. The ordinary dispatcher skips these assignments. The research dispatcher skips all ordinary assignments, even when a workspace is missing.
-3. On the fixed prompt the Worker registers and claims the numbered attempt. Require the expected reviewer and criteria, `readOnlyResearch: true` and no workspace before proceeding. Stop on any mismatch. The Coordinator checks the whole inbox on each reminder. No automatic blocker reply is available in this mode.
-4. Stop with Ctrl+C after review. The loop lasts up to 15 minutes. Check receipts and the actual thread before restarting. Follow the same [uncertain-send checks](#managed-desktop-delivery) as for managed delivery. Use `--research` immediately after the command for research receipts and a separately authorized, confirmed-absent retry. Changing scope requires closing the attempt and explicitly assigning a new one.
+Use the [same board and registration sequence](#delivery) for a direct Coordinator and named local Codex Workers. Research is a scope agreement in Trusted mode. It grants no shell isolation.
 
 ```sh
-# In the project root, set BOARD to the existing board shared by the team.
-BOARD=/absolute/path/to/board.sqlite
-COORDINATOR_DB="$BOARD" pnpm run board check
-# Confirm the path, compatible: true and the intended build before continuing.
-CLI=.coordinator/releases/ecfcc6074552/cli.mjs
-COORDINATOR_DB="$BOARD" COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" dispatch-team --research "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B" "$WORKER_C"
-# After stopping the dispatcher, inspect receipts on the same board.
-COORDINATOR_DB="$BOARD" COORDINATOR_PROJECT_ROOT="$PWD" node "$CLI" desktop-receipts --research "$COORDINATOR_ID"
+pnpm run delivery allow "$COORDINATOR_ID" --research "$WORKER_A" "$WORKER_B"
 ```
+
+Confirm `delivery.mode` is `research`. Use `assign_task` with `taskId`, `workerId`, `label` and `readOnlyResearch: true`. Omit effort and workspace. The Worker registers on the numbered prompt, claims the attempt and verifies the reviewer, research flag and absence of a workspace. Ordinary text and managed code attempts are ineligible. Research has no automatic blocker reply. To change scope, close the original attempt and assign a fresh one under new authority.
+
+Use `node scripts/local.mjs desktop-receipts --research "$COORDINATOR_ID"` to inspect sends. For a separately authorized [confirmed-absent retry](#managed-desktop-delivery), put `--research` immediately after `retry-desktop`. Revoke the grant after review.
 
 #### Background reminders on macOS
 
-From the trusted checkout with a verified installation, check the target first. Run each command separately as needed. For an isolated board keep the same absolute `COORDINATOR_DB` for every command.
+**Upgrading from Stage 14.** Before replacing the old checkout, use its `pnpm run reminders status "$COORDINATOR_ID"` and `pnpm run reminders stop "$COORDINATOR_ID"` on each affected board. Verify the old job is unloaded and its process has exited. Stop any old foreground sender with Ctrl+C and wait for exit. A login-session job can outlive a terminal or Desktop restart.
 
-```sh
-pnpm run reminders status "$COORDINATOR_ID"
-pnpm run reminders start "$COORDINATOR_ID"
-pnpm run reminders status "$COORDINATOR_ID"
-pnpm run reminders stop "$COORDINATOR_ID"
-```
-
-`start` loads one dispatcher for that database path and reviewer in the current macOS login session. It can send immediately and retry unanswered reminders. Repeating `start` reports the existing job. Closing the terminal or restarting Desktop leaves the job running. macOS relaunches the dispatcher if it exits. Signing out or rebooting ends the job. Start it again after login if still authorized. No login item is installed.
-
-`status` reads the board without migrating it. It shows the job, selected release, reviewer, busy hint and unacknowledged deliveries for this recipient. Times are Unix milliseconds. Check for `job.loaded` and a running process. A starting or restarting job may briefly lack a PID. Compare `job.build` with `pin`. Stop the old job before upgrading, then start it again after verifying the new installation. `stop` unloads only this job and leaves the inbox intact. A reminder already queued can still arrive.
+Stage 16 has no launchd controller or standalone polling command. To roll back, revoke the new grant, stop the reviewer connection or hosted listener and confirm exit first. Verify schema compatibility, select and verify the previous release, then use the matching older checkout for any authorized legacy sender. Keep a single sender for each reviewer and inspect existing leases before retrying.
 
 #### Manual reminders
 
+For reviewer reminders alone, use the [registration sequence](#delivery) with the following grant and check for `delivery.mode` of `inbox`. This covers the reviewer's entire outstanding inbox, including earlier mail. It cannot wake Workers. Managed and research grants instead cover mail from their own received assignments.
+
 ```sh
-pnpm run status "$COORDINATOR_ID"
-pnpm run dispatch "$COORDINATOR_ID" --once
-pnpm run dispatch "$COORDINATOR_ID"
+pnpm run delivery allow "$COORDINATOR_ID" --inbox
 ```
 
-Choose one pass with `--once` or a foreground loop. Stop the foreground loop with Ctrl+C. The background controls manage only the macOS job. Both loops check SQLite every two seconds and queue only “Check your Coordinator inbox.” This appears as user input in Codex. The report stays in SQLite.
+For a manual check, ask the original reviewer to “Check your Coordinator inbox.” Read delivery state with `pnpm run status "$COORDINATOR_ID" '{"section":"deliveries"}'`. Neither step needs a background job.
 
-The dispatcher groups ready items, leases them for 30 seconds and sends one reminder. An acknowledgment closes delivery. A missing acknowledgment triggers retries after two and five minutes. After a further fifteen minutes the third unanswered reminder needs attention. A third CLI failure needs attention immediately. Queues can deliver duplicate reminders, so review decisions are idempotent by message ID. Check the inbox after reopening an unloaded or closed chat. The dispatcher does not force-resume it.
+The reviewer leases due messages together for 30 seconds and queues “Check your Coordinator inbox.” The report stays in SQLite. An acknowledgment closes delivery. Pending reminders can retry after two and five minutes, subject to authorization. After a further fifteen minutes, an unanswered third reminder needs attention on reconciliation. Three CLI failures exhaust the budget immediately. Expiry ends automatic sends even if a retry is due later.
 
 #### Recover a missed reminder
 
 | Observation | What to do |
 | --- | --- |
-| The dispatcher exited mid-send | Check job status or restart manual dispatch. Allow the 30-second lease to expire. A duplicate can arrive if the first send succeeded. |
-| Desktop was closed, or the reviewer never started a turn | Reopen Desktop and the original reviewer chat. Ask “Check your Coordinator inbox.” Verify the board identity and read `get_inbox` before repeating any work. |
-| `awaiting_ack` | The queue call succeeded. Check the chat and inbox to establish whether the reviewer acted. |
-| `needs_attention` | Review directly from the inbox, or fix delivery and use **Retry** on the board or `retry_delivery` with the message ID. Retry resets the delivery budget. Run an authorized dispatcher to send again. |
-| A second reminder arrives | Reconcile with the board. An empty inbox needs no further action. Replay an uncertain decision only with the identical message ID, decision and note. |
+| Reviewer connection closed, grant expired or board observation failed | Reopen the original reviewer, verify the board and read `get_inbox`. Check the attempt and grant. Re-register for an active grant. Without observation a silent commit may wait for reconnection. |
+| Reviewer stopped mid-send | Allow the 30-second lease to expire and inspect the actual queue. A duplicate can arrive if the first send succeeded. |
+| `awaiting_ack` | The queue accepted a prompt. Check the actual chat and inbox to see whether the reviewer acted. |
+| `needs_attention` | Review directly, or fix delivery and use **Retry** or `retry_delivery` with the message ID. Retry resets the delivery budget. An authorized sender must still be active. |
+| A second reminder arrives | Reconcile against the inbox. Empty mail requires no further action. Replay an uncertain decision only with the identical message ID, decision and note. |
 
-See the [Stage 6 replay](reports/stage-6.md) for observed restart behavior and limits.
+See the [packaged comparison](reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) for observed behavior and limits.
 
 ### Optional hooks
 

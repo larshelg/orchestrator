@@ -146,6 +146,7 @@ export async function projectTrial({
   };
   const follow = followReview(
     {
+      db,
       async reconcile() {
         if (!current() || receipt) return { step: "inactive" };
         await route.publish(({ id, reference }) =>
@@ -158,7 +159,11 @@ export async function projectTrial({
         );
       },
     },
-    (state) => record("check", state.step),
+    (state) => {
+      record("check", state.step);
+      if (state.observation)
+        record("observation unavailable", state.observation);
+    },
   );
   function revoke() {
     if (closed) return;

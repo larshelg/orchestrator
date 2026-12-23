@@ -1,22 +1,15 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import {
-  existsSync,
-  mkdtempSync,
-  renameSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { z } from "zod";
 import { defaultPath } from "../dist/database.js";
 import { dispatch, reminder } from "../dist/dispatcher.js";
 import { Store } from "../dist/store.js";
 import { activate, install, releaseDir } from "../scripts/installation.mjs";
-import { boardPath, manage } from "../scripts/reminders.mjs";
+import { boardPath } from "../scripts/board.mjs";
 
 function fixture(t) {
   const project = mkdtempSync(join(tmpdir(), "coordinator reminders-"));
@@ -50,25 +43,6 @@ function fixture(t) {
     "Private report",
     "1 passed",
   );
-  const jobs = new Map();
-  const system = {
-    domain: "gui/501",
-    print(target) {
-      return jobs.get(target) ?? null;
-    },
-    bootstrap(domain, job) {
-      const target = `${domain}/${job.Label}`;
-      assert.equal(jobs.has(target), false);
-      jobs.set(
-        target,
-        `state = running\npid = 42\n${job.ProgramArguments.join("\n")}`,
-      );
-    },
-    stop(target) {
-      assert.ok(jobs.delete(target));
-    },
-    codex: () => "/test tools/bin/codex",
-  };
   return {
     path,
     owner,
@@ -77,131 +51,87 @@ function fixture(t) {
     db,
     messageId,
     project,
-    jobs,
-    system,
-    run: (...args) => manage(args, path, project, system),
+    pending: (reviewer) =>
+      db
+        .board(reviewer)
+        .deliveries.filter(
+          (row) => row.recipient === reviewer && row.state !== "acknowledged",
+        ),
     advance: (ms) => {
       now += ms;
     },
   };
 }
 
-test("session jobs use the selected CLI and isolate reviewers, databases and shutdown", (t) => {
-  const { db, project, owner, team, run, jobs, path, system } = fixture(t);
+test("retired polling commands fail before opening a board", (t) => {
+  const { project, team, worker } = fixture(t);
+  const file = join(project, "unused.sqlite");
+  for (const args of [
+    ["dispatch", team, "--once"],
+    ["dispatch-team", team, worker],
+  ]) {
+    const child = spawnSync(process.execPath, ["dist/cli.mjs", ...args], {
+      env: {
+        COORDINATOR_DB: file,
+        COORDINATOR_WORKSPACE_ROOT: project,
+        PATH: project,
+      },
+      encoding: "utf8",
+      timeout: 5000,
+    });
+    assert.equal(child.status, 1, child.stderr);
+    assert(!existsSync(file));
+  }
   assert.equal(boardPath, defaultPath);
-  const build = install("dist", project);
-  activate(build, process.execPath, project, true);
-  const initial = db.board(owner);
-  const launch = t.mock.method(system, "bootstrap");
-  const first = run("start", team);
-  assert.equal(first.job.build, build);
-  assert.equal(first.job.pid, 42);
-  assert.equal(first.deliveries.length, 1);
-  assert.equal(first.role, "orchestrator");
-  assert.deepEqual(run("start", team), first);
-  assert.equal(run("status", owner).job.loaded, false);
-  const second = run("start", owner);
-  assert.equal(second.deliveries.length, 0);
-  assert.notEqual(first.target, second.target);
-  assert.equal(jobs.size, 2);
-  assert.equal(launch.mock.callCount(), 2);
-  const job = z
-    .looseObject({
-      ProgramArguments: z.array(z.string()),
-      KeepAlive: z.boolean(),
-      EnvironmentVariables: z.record(z.string(), z.string()),
-    })
-    .parse(launch.mock.calls[0].arguments[1]);
-  assert.deepEqual(job.ProgramArguments, [
-    process.execPath,
-    join(releaseDir(build, project), "cli.mjs"),
-    "dispatch",
-    team,
-  ]);
-  assert.equal(job.KeepAlive, true);
-  assert.equal(job.EnvironmentVariables.COORDINATOR_DB, path);
-  assert.equal(job.EnvironmentVariables.COORDINATOR_WORKSPACE_ROOT, undefined);
-  assert.equal(job.EnvironmentVariables.CODEX_THREAD_ID, undefined);
-  assert.doesNotMatch(JSON.stringify(job), /Private report/);
-  assert.deepEqual(db.board(owner), initial);
-  // macOS can still report the job as terminating just after bootout.
-  const originalStop = system.stop;
-  const originalPrint = system.print;
-  let terminating = false;
-  system.stop = (target) => {
-    originalStop(target);
-    terminating = true;
-  };
-  system.print = (target) => {
-    if (!terminating) return originalPrint(target);
-    terminating = false;
-    return "state = SIGTERMed";
-  };
-  assert.equal(run("stop", owner).job.loaded, false);
-  system.stop = originalStop;
-  system.print = originalPrint;
-  assert.equal(run("stop", owner).job.loaded, false);
-  assert.equal(run("status", team).job.loaded, true);
-  const otherPath = join(project, "other.sqlite");
-  const other = new Store(otherPath);
-  other.register(team, undefined, "Other");
-  other.db.close();
-  assert.equal(
-    manage(["status", team], otherPath, project, system).job.loaded,
-    false,
-  );
-  renameSync(path, join(project, "moved.sqlite"));
-  assert.equal(run("stop", team).job.loaded, false);
-  assert.equal(jobs.size, 0);
-  assert.equal(existsSync(path), false);
 });
 
-test("startup rejects missing, unverified or incompatible boards and invalid recipients", (t) => {
-  const { project, db, team, worker, run, jobs, system } = fixture(t);
-  assert.throws(() => run("start"), /Usage/);
-  assert.throws(() => run("start", "whole board"), /Usage/);
-  assert.throws(() => run("start", worker), /registered/);
-  assert.throws(() => run("start", randomUUID()), /registered/);
-  assert.throws(() => run("start", team), /verified project release/);
-  const missing = join(project, "missing.sqlite");
-  assert.throws(() => manage(["start", team], missing, project, system));
-  assert.equal(existsSync(missing), false);
+test("delivery grants require a registered reviewer, an existing board and an explicit stop", (t) => {
+  const { project, path, owner, team, worker, db } = fixture(t);
   const build = install("dist", project);
   activate(build, process.execPath, project);
-  db.db.exec("PRAGMA user_version=7");
-  assert.equal(run("status", team).schema, 7);
-  assert.throws(() => run("start", team), /schemas differ/);
-  assert.equal(db.one("PRAGMA user_version").user_version, 7);
-  db.db.exec("PRAGMA user_version=8");
-  assert.equal(run("status", team).schema, 8);
-  assert.throws(() => run("start", team), /schemas differ/);
-  assert.equal(db.one("PRAGMA user_version").user_version, 8);
-  db.db.exec("PRAGMA user_version=9");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=10");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=11");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=12");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=13");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=14");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=15");
-  assert.throws(() => run("start", team), /schemas differ/);
-  db.db.exec("PRAGMA user_version=16");
-  writeFileSync(join(releaseDir(build, project), "cli.mjs"), "changed");
-  assert.throws(() => run("start", team), /contents/);
-  db.db.exec("PRAGMA user_version=6");
-  assert.throws(() => run("status", team), /schema/);
-  assert.throws(() => run("start", team), /schema/);
-  assert.equal(db.one("PRAGMA user_version").user_version, 6);
-  assert.equal(jobs.size, 0);
+  const env = {
+    NODE_ENV: "production",
+    COORDINATOR_BUILD: build,
+    COORDINATOR_PROJECT_ROOT: project,
+    HOME: project,
+    PATH: project,
+  };
+  function invoke(board, ...args) {
+    const child = spawnSync(
+      process.execPath,
+      [join(releaseDir(build, project), "cli.mjs"), "delivery", ...args],
+      {
+        cwd: project,
+        env: { ...env, COORDINATOR_DB: board },
+        encoding: "utf8",
+        timeout: 5000,
+      },
+    );
+    if (child.status !== 0) throw Error(child.stderr || "Command refused");
+    return JSON.parse(child.stdout);
+  }
+  const missing = join(project, "unknown.sqlite");
+  assert.throws(() => invoke(missing, "allow", team, "--inbox"));
+  assert(!existsSync(missing));
+  for (const who of [randomUUID(), worker])
+    assert.throws(() => invoke(path, "allow", who, "--inbox"));
+  assert.throws(() => invoke(path, "allow", team, "--inbox", worker));
+  assert.throws(() => invoke(path, "allow", team, "--research", worker));
+  for (const who of [owner, team]) {
+    const scope = invoke(path, "allow", who, "--inbox");
+    assert.equal(scope.reviewer, who);
+    assert.equal(scope.mode, "inbox");
+    assert.deepEqual(scope.workers, []);
+    assert.throws(() => invoke(path, "allow", who, "--inbox"));
+  }
+  assert.equal(invoke(path, "off", team).active, false);
+  assert.throws(() => invoke(path, "allow", owner, "--inbox"));
+  assert.equal(invoke(path, "off", owner).active, false);
+  assert.equal(db.one("SELECT tries FROM deliveries").tries, 0);
 });
 
-test("a dispatcher exits after queueing, a replacement waits for lease expiry and duplicate reminders yield one decision", async (t) => {
-  const { db, path, team, messageId, advance, run } = fixture(t);
+test("a sender exits after queueing, a replacement waits for lease expiry and duplicate reminders yield one decision", async (t) => {
+  const { db, path, team, messageId, advance, pending } = fixture(t);
   // Commit a real lease, simulate an accepted queue call, then exit before recording its result.
   const child = spawnSync(
     process.execPath,
@@ -223,7 +153,7 @@ test("a dispatcher exits after queueing, a replacement waits for lease expiry an
   );
   assert.equal(child.status, 17, child.stderr);
   const queued = [JSON.parse(child.stdout)];
-  assert.equal(run("status", team).deliveries[0].state, "leased");
+  assert.equal(pending(team)[0].state, "leased");
   const send = async (id) => {
     queued.push([id, reminder]);
   };
@@ -252,19 +182,31 @@ test("a dispatcher exits after queueing, a replacement waits for lease expiry an
       reopened.board(team).events.filter((e) => e.kind === "accept").length,
       1,
     );
-    assert.equal(run("status", team).deliveries.length, 0);
+    assert.equal(pending(team).length, 0);
   } finally {
     reopened.db.close();
   }
 });
 
 test("offline CLI failures survive restarts, surface in status, and allow one scoped retry", async (t) => {
-  const { db, path, team, owner, messageId, run, advance } = fixture(t);
+  const { db, path, team, owner, messageId, pending, advance } = fixture(t);
   // An empty PATH makes a real CLI invocation fail without contacting Desktop.
   for (let attempt = 1; attempt <= 3; attempt++) {
     const child = spawnSync(
       process.execPath,
-      ["dist/cli.mjs", "dispatch", team, "--once"],
+      [
+        "--input-type=module",
+        "-e",
+        `
+        import { Store } from "./dist/store.js";
+        import { pollInbox } from "./dist/dispatcher.js";
+        const db=new Store(process.env.COORDINATOR_DB);
+        const result=await pollInbox(db,process.argv[1]);
+        db.db.close();
+        if(result.error)process.exitCode=1;
+      `,
+        team,
+      ],
       {
         env: { COORDINATOR_DB: path, PATH: join(path, "no-programs") },
         encoding: "utf8",
@@ -272,21 +214,21 @@ test("offline CLI failures survive restarts, surface in status, and allow one sc
       },
     );
     assert.equal(child.status, 1, child.stderr);
-    const delivery = run("status", team).deliveries[0];
+    const delivery = pending(team)[0];
     assert.equal(delivery.tries, attempt);
     assert.match(delivery.last_error, /EXECUTABLE_MISSING/);
     assert.equal(delivery.state, attempt === 3 ? "needs_attention" : "pending");
     if (attempt < 3)
       db.run("UPDATE deliveries SET next_at=0 WHERE message_id=?", messageId);
   }
-  assert.deepEqual(run("status", owner).deliveries, []);
+  assert.deepEqual(pending(owner), []);
   assert.throws(() => db.retry(owner, messageId), /No failed/);
   const reopened = new Store(path, db.now);
   try {
     assert.equal(reopened.inbox(team)[0].id, messageId);
     reopened.retry(team, messageId);
     assert.throws(() => db.retry(team, messageId), /No failed/);
-    const reset = run("status", team).deliveries[0];
+    const reset = pending(team)[0];
     assert.equal(reset.tries, 0);
     assert.equal(reset.last_error, null);
     assert.equal(reset.state, "pending");
@@ -298,9 +240,9 @@ test("offline CLI failures survive restarts, surface in status, and allow one sc
       });
     }
     assert.deepEqual(targets, [team, team, team]);
-    assert.equal(run("status", team).deliveries[0].state, "needs_attention");
+    assert.equal(pending(team)[0].state, "needs_attention");
     reopened.acknowledge(team, messageId, "accept", "Verified after reopening");
-    assert.deepEqual(run("status", team).deliveries, []);
+    assert.deepEqual(pending(team), []);
     assert.throws(() => db.retry(team, messageId), /No failed/);
   } finally {
     reopened.db.close();

@@ -22,13 +22,13 @@ For a **new board** in a trusted project, run `pnpm run connect` to install and 
 
 ### Upgrade an existing board
 
-Run `pnpm run board check` before switching builds. Follow the [backup, rehearsal and recovery procedure](docs/operator.md#upgrade-an-existing-board) before connecting schema 16 to existing data. A code rollback alone cannot reverse a migration.
+Before updating an older checkout, [stop existing delivery jobs](docs/operator.md#background-reminders-on-macos). Run `pnpm run board check` before switching builds. Follow the [backup, rehearsal and recovery procedure](docs/operator.md#upgrade-an-existing-board) before connecting schema 16 to existing data. A code rollback alone cannot reverse a migration.
 
 ### Rehearse the foreground reviewer offline
 
 After a build, run `SKYBRIDGE_TELEMETRY_DISABLED=1 node --test test/dot-installed.test.mjs`. This [scripted host](test/dot-installed.test.mjs) installs the candidate in a temporary project, starts the listener, checks a signed loopback wake and stops it. A separate temporary installation exercises Desktop with a recording queue. No project activation or cloud connection is needed.
 
-- **Start.** Only the trusted host forks the verified release's `review.mjs` over private Node IPC. Set `NODE_ENV=test` for this child only, with the temporary `COORDINATOR_PROJECT_ROOT`, matching `COORDINATOR_BUILD` and absolute `COORDINATOR_DB` for an existing disposable request board. Leave Desktop and the gateway on their ordinary settings. Only this candidate's dispatch commands understand the reservation. Keep older dispatchers away from trial boards.
+- **Start.** Only the trusted host forks the verified release's `review.mjs` over private Node IPC. Set `NODE_ENV=test` for this child only, with the temporary `COORDINATOR_PROJECT_ROOT`, matching `COORDINATOR_BUILD` and absolute `COORDINATOR_DB` for an existing disposable request board. Leave Desktop and the gateway on their ordinary settings. Keep older senders away from trial boards.
 - **Pair and check.** Follow the [host exchange](docs/architectur.md#foreground-reviewer-rehearsal). Confirm the challenge with the operator. Check the build and expect `subscribe` before watch verification. Health reports the last observed step. Signal after external writes and reconnects for fresh state. Inspect any unresolved send before retrying.
 - **Stop.** Unsubscribe, disconnect the parent channel or send SIGTERM, then wait for exit and release of the board's `.review` directory. Revoke the request when retiring the trial. Verify no active grants, intact SQLite and empty foreign key checks before deleting disposable data.
 - **Recover.** After a crash, confirm the old sender and writers stopped. Inspect the board and any uncertain receipt. Only then remove the abandoned empty reservation directory. Restart against the same verified release and board with fresh pairing and subscription. Respect the existing lease. Never replay a Worker launch on silence. A stale pin requires checking the selected release first.
@@ -43,16 +43,14 @@ export COORDINATOR_WORKSPACE_ROOT=/absolute/path/to/disposable-ms-copy
 export COORDINATOR_CANDIDATE=1
 ```
 
-1. Authorize the three Desktop chats, their exact edit and test scope, the dispatcher and application to the copy. Start two Workers waiting **without registering**. Give the owner their IDs and one objective, for example “Parse wk and wks like w, preserve formatting, and test both the aliases and existing behavior.”
-2. Use `node scripts/call.mjs TOOL 'JSON'` for the owner and `node scripts/call.mjs --worker TOOL 'JSON'` for Workers in their own chats. Keep each chat’s own identity. The owner calls `register_session` and refreshes `list-tools`. Set the three UUID variables below and run the [foreground dispatcher](docs/operator.md#managed-desktop-delivery) in a separate shell with the same paths.
+1. Authorize the three Desktop chats, their exact edits and tests, delivery and any application to the copy. Start two Workers waiting without registering. Give the owner their IDs and one objective such as “Parse wk and wks like w, preserve formatting, and test both the aliases and existing behavior.”
+2. For a development checkout use `node scripts/call.mjs TOOL 'JSON'` for the owner and `node scripts/call.mjs --worker TOOL 'JSON'` for Workers in their own chats. The owner registers first. These one-shot clients need manual delivery. Send the numbered assignments once after preparation, then ask the owner to check the inbox when reports arrive.
 
-```sh
-node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"
-```
+   For automatic delivery use a **pinned Stage 16 build**, the original reviewer's persistent Desktop connection and [the managed grant procedure](docs/operator.md#managed-desktop-delivery) on the same board. Leave the candidate client flag unset. After the owner registers and before assignment, run `pnpm run delivery allow "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"`. Register again, check for `delivery.mode` of `managed` and let the server queue prompts. Never combine automatic and manual delivery for an attempt.
 
 3. The owner [preflights](docs/operator.md#repository-preflight) each file and assigns two tasks with local worktrees at the same base. Give one Worker `index.js`, the other `weeks.test.cjs`. On delivery each registers, claims, tests, stops writing, seals with `collect_changes` and submits evidence. Expect new alias tests to fail on the old parser.
-4. On the inbox reminder, the owner inspects both submissions, prepares one integration and reviews the test code. Run `node dist/cli.mjs verify-integration ID -- node --test weeks.test.cjs` in the owner's shell. Only after a valid receipt, accept both reports and apply the verified digest within the agreed scope. Independently [replay the checks](docs/reports/stage-8-system-review.md#reproduce-the-external-check).
-5. Confirm all writers have stopped. Retire both worktrees and the integration with `cleanup_workspace`, then stop the dispatcher with Ctrl+C. If delivery is uncertain, [inspect receipts](docs/operator.md#managed-desktop-delivery) before resending.
+4. On review, the owner inspects both submissions, prepares one integration and reviews the test code. Run `node dist/cli.mjs verify-integration ID -- node --test weeks.test.cjs` in the owner's shell. Only after a valid receipt, accept both reports and apply the verified digest within the agreed scope. Independently [replay the checks](docs/reports/stage-8-system-review.md#reproduce-the-external-check).
+5. Confirm all writers have stopped. Retire both worktrees and the integration with `cleanup_workspace`, then revoke any automatic grant with `pnpm run delivery off "$COORDINATOR_ID"`. If delivery is uncertain, [inspect receipts](docs/operator.md#managed-desktop-delivery) before resending.
 
 ## Documentation
 
@@ -73,7 +71,7 @@ node dist/cli.mjs dispatch-team "$COORDINATOR_ID" "$WORKER_A" "$WORKER_B"
 #### [Delivery](docs/operator.md#delivery)
 #### [Managed Desktop delivery](docs/operator.md#managed-desktop-delivery)
 
-The [schema 16 release](docs/reports/stage-10-5-reminders.md#project-rollout) supports [automatic research delivery](docs/operator.md#automatic-research-delivery). The Coordinator marks each assignment and an authorized operator starts the foreground dispatcher for named local Workers.
+[Automatic research delivery](docs/operator.md#automatic-research-delivery) requires an explicit research assignment and a grant for the named local Workers. The [Stage 16 candidate](docs/reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) uses the open reviewer connection. Earlier releases use their own delivery instructions.
 
 #### [Desktop tool discovery](docs/operator.md#desktop-tool-discovery)
 #### [Background reminders on macOS](docs/operator.md#background-reminders-on-macos)

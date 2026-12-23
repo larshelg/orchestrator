@@ -4,23 +4,21 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
-**22 December 2026 UTC · [Stage 16.7](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) · Local Desktop rehearsal passed**
+**23 December 2026 UTC · [Stage 16 complete](reports/stage-16-event-driven-coordinator.md#outcome-and-lessons) · Development candidate**
 
-**Goal.** Retire the standalone dispatcher while preserving [local and hosted delivery](architectur.md#coordinator-delivery). Next, prove that a silent writer cannot strand work indefinitely.
+**Goal and result.** The [hosted and local routes](architectur.md#coordinator-delivery) use existing connections. The standalone polling commands and launchd controller are gone from the candidate. Both [live comparisons](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) together delivered three assignments, two replies and three decisions with zero manual relays after setup.
 
-**Baseline.** Local `main` in `/Users/larshelg/comfyui/another/coordinator` contains `9e90a40` and the [interrupted mixed review](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review) recorded at `fd8b145`. This checkpoint adds the [local delivery rehearsal](plans/stage-16-event-driven-coordinator.md#167-local-desktop-delivery), [its source](../src/desktop-trial.ts) and [its tests](../test/desktop-commit.test.mjs). The candidate is `e0633507245f`, source prefix `162dfd097181`, schema 16. Stage 14 build `12f8e8f77329` stays selected.
+**Baseline.** At handoff, local `main` in `/Users/larshelg/comfyui/another/coordinator` is at `944ed9a` with uncommitted changes. Final candidate `7937c70b4f49`, source prefix `9aeae0782c6c`, schema 16. Stage 14 build `12f8e8f77329` remains selected and loaded. Its dispatcher requires the matching older checkout.
 
-**Evidence.** The [live Buddy trial](plans/stage-16-event-driven-coordinator.md#167-interrupted-mixed-review) recovered after 120.719 seconds and accepted both reports. Separately, nine local checks covered a recording queue, rollback, competing writers, delayed decisions, missing responses and authority limits. One packaged Desktop Worker received an assignment and a reply. A simulated hosted receiver alone got the blocker and report events.
+**Evidence.** Live chats and the [15-minute idle window](reports/stage-16-event-driven-coordinator.md#167-packaged-comparison) used `e7dd614edbc4` with both old senders stopped. Zero periodic delivery reads. The [final build](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification) passed 423 tests after removal and repeated rollback with three decisions and no duplicate sends. The optional second idle window stopped after 271 seconds.
 
-**Limits.** Delivery from stdio is enabled only for the test fixture. The separate hosted check explicitly signaled the report. No real Desktop Worker ran under Buddy. A [silent late commit](plans/stage-16-event-driven-coordinator.md#167-shared-timer-and-late-writers) can still go unseen. Keep both dispatcher commands and the launchd controller available. Use one reminder route per reviewer.
+**Limits and cleanup.** Reconnect if all change signals are lost after the last deadline. Inspect uncertain receipts before retrying. Hosted review still needs an online Mac and operator pairing. The temporary watch, grant, tunnel and clients ended. The marker-only app was restored and verified. No active trial. Leave the [earlier uncertain MiniMax send](reports/stage-16-event-driven-coordinator.md#166-live-project) on hold. Trial permissions have expired.
 
-**In flight and authority.** No active trial. The existing marker was restored after the hosted run. Leave the [earlier uncertain provider send](plans/stage-16-event-driven-coordinator.md#166-live-project) on hold. The user approved committing the offline rehearsal to local `main`. All one-run approvals are spent. This handoff grants no authority for new chats, real queue sends, providers, live boards, further commits, pushes or rollout.
-
-**Next action.** After approval, set a recovery deadline before killing a disposable writer immediately after commit and before any signal. Leave the board quiet until the deadline. Require one authorized delivery or a visible hold. Check the [remaining recovery cases](plans/stage-16-event-driven-coordinator.md#167--retire-the-standalone-dispatcher) before drawing conclusions about removal.
+**Next decision.** Review and commit the candidate if requested. Publication and activation require separate authorization. Before any switch, stop older senders from the matching checkout, preserve rollback and follow the [operator guidance](operator.md#managed-desktop-delivery). Verify the loaded build in the target chat after activation. Overnight operation remains proposed.
 
 ### Prompt for the next Director
 
-> Act as Director using $coordinator-director on local `main`. Verify the Stage 16.7 local delivery rehearsal and the earlier late-writer evidence. Propose the smallest independent writer crash check with a fixed deadline and a recording queue. Preserve both dispatchers and the installed release. This handoff grants no live access.
+> Act as Director using $coordinator-director on local `main`. Read the Stage 16 completion report and current handoff. Check the working tree, candidate and selected release before recommending a rollout. Keep Stage 14 selected and leave live boards, chats and providers alone until explicitly authorized.
 
 ## Previous handoff at Stage 15B
 
@@ -202,7 +200,7 @@ After the Desktop restart, the Director chat reported `bb66a531225e` for all thr
 
 **Stage 6 · 20 December 2026**
 
-[Reminder recovery](reports/stage-6.md) passed with the pinned 5E CLI, schema 7 and 73 tests. The new [macOS controller](../scripts/reminders.mjs) runs separately from the release. One dispatcher restarted under launchd, then a fresh start picked up two pending reports on a disposable board. The original Coordinator handled both despite a second chat viewing the board. The test job was unloaded. No production reminders were enabled.
+[Reminder recovery](reports/stage-6.md) passed with the pinned 5E CLI, schema 7 and 73 tests. The macOS controller ran separately from the release until its [retirement in Stage 16.7](reports/stage-16-event-driven-coordinator.md#167-removal-and-verification). One dispatcher restarted under launchd, then a fresh start picked up two pending reports on a disposable board. The original Coordinator handled both despite a second chat viewing the board. The test job was unloaded. No production reminders were enabled.
 
 Use [delivery controls](../README.md#delivery) only for the authorized reviewer. Reopen an unloaded chat to recover missed mail.
 

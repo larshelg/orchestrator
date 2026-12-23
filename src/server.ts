@@ -1,6 +1,5 @@
 import { OperatorError } from "./failures.js";
 import { realpathSync } from "node:fs";
-import { dirname, isAbsolute } from "node:path";
 import { Skybridge } from "skybridge/server";
 import { z } from "zod";
 import { inlineView } from "./inline-view.js";
@@ -8,7 +7,6 @@ import { visibleTo } from "./desktop-catalog.js";
 import { bindObserver, observerPage } from "./observer.js";
 import { boardInput, boardQuery, readBoard } from "./board-page.js";
 import { Store } from "./store.js";
-import { desktopTrial } from "./desktop-trial.js";
 import { authorizedDelivery } from "./desktop-grant.js";
 import { AcpRuns } from "./acp-runs.js";
 import { modelChoices, harnesses } from "./acp-registry.js";
@@ -54,29 +52,14 @@ const reply = <T extends object>(data: T) => ({
 });
 
 function setup() {
+  if (process.argv.includes("--desktop-trial"))
+    throw Error("--desktop-trial is retired. Use a Desktop delivery grant.");
   const stdio = process.argv.includes("--stdio");
-  const trial = process.argv.indexOf("--desktop-trial");
-  const board = process.env.COORDINATOR_DB;
-  // In this rehearsal only the fixture's recorder may resolve as "codex".
-  if (
-    trial >= 0 &&
-    (!stdio ||
-      process.env.NODE_ENV !== "test" ||
-      !board ||
-      !isAbsolute(board) ||
-      process.env.PATH !== dirname(board))
-  )
-    throw Error(
-      "Desktop trial requires a disposable stdio board and isolated recorder.",
-    );
   // DevTools is served over HTTP. Never give it a connection to the desktop database.
   const store = stdio
-    ? new Store(board, Date.now, undefined, trial < 0 ? "open" : "existing")
+    ? new Store(process.env.COORDINATOR_DB)
     : new Store(":memory:", Date.now, "");
-  let delivery =
-    trial < 0
-      ? undefined
-      : desktopTrial(store, JSON.parse(process.argv[trial + 1]));
+  let delivery: ReturnType<typeof authorizedDelivery>;
   if (stdio) process.stdin.once("end", () => delivery?.stop());
   const workerOnly = stdio && process.argv.includes("--worker");
   let paired: string | undefined;
@@ -134,7 +117,6 @@ function setup() {
     const session = store.register(host, code, name, workerOnly);
     paired = session.id;
     if (
-      trial < 0 &&
       stdio &&
       !workerOnly &&
       !code &&

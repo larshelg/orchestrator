@@ -6,73 +6,36 @@ import {
   appendFileSync,
   existsSync,
   mkdirSync,
-  mkdtempSync,
   readFileSync,
-  realpathSync,
   rmSync,
   rmdirSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { z } from "zod";
-import { Client } from "@modelcontextprotocol/client";
-import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { RequestBoard } from "../dist/dot-requests.js";
 import { Store } from "../dist/store.js";
 import { desktopTrial } from "../dist/desktop-trial.js";
 import { dispatch } from "../dist/dispatcher.js";
-import { crashWriter } from "../scripts/dot-delivery-probe.mjs";
+import { crashWriter } from "../scripts/dot-delivery-fixture.mjs";
 import { visibleTo } from "../dist/desktop-catalog.js";
-import {
-  activate,
-  checkRelease,
-  install,
-  pinned,
-  releaseDir,
-} from "../scripts/installation.mjs";
+import { checkRelease, pinned } from "../scripts/installation.mjs";
 import { reviewReceiver } from "../scripts/dot-test-host.mjs";
 import { verifyCloud } from "../scripts/cloud-catalog.mjs";
 import { connect } from "../scripts/acp-fixture.mjs";
 import { verifyDesktopWorker } from "../scripts/verify-desktop-worker.mjs";
+import {
+  installedDesktop,
+  recordedDesktop,
+  queued,
+} from "../scripts/desktop-test-fixture.mjs";
 
 function fixture(t) {
-  const original = pinned();
-  const project = realpathSync(mkdtempSync(join(tmpdir(), "coord-review-")));
-  const build = install("dist", project);
-  const dir = releaseDir(build, project);
-  const path = join(project, "board.sqlite");
-  const reviewer = randomUUID(),
-    worker = randomUUID();
-  const children = new Set();
-  const boards = [];
-  const reviewers = [];
-  const env = {
-    HOME: project,
-    PATH: project,
-    NODE_ENV: "production",
-    SKYBRIDGE_TELEMETRY_DISABLED: "1",
-    COORDINATOR_PROJECT_ROOT: project,
-    COORDINATOR_DB: path,
-    COORDINATOR_BUILD: build,
-  };
-  activate(build, process.execPath, project);
-  assert.equal(pinned(project), build);
-  t.after(async () => {
-    for (const client of reviewers) await client.close();
-    for (const child of children) {
-      const exited = once(child, "exit");
-      child.kill("SIGKILL");
-      await exited;
-    }
-    for (const board of boards) if (board.db.isOpen) board.db.close();
-    rmSync(project, { recursive: true, force: true });
-    assert(!existsSync(project));
-    assert.equal(pinned(), original);
-  });
+  const setup = installedDesktop(t);
+  const { project, dir, env, children } = setup;
   function launch(overrides, recorder = false, privateDesktop = false) {
     const child = fork(
       join(dir, "review.mjs"),
@@ -120,18 +83,7 @@ function fixture(t) {
       },
     };
   }
-  return {
-    project,
-    dir,
-    build,
-    path,
-    env,
-    reviewer,
-    worker,
-    launch,
-    boards,
-    reviewers,
-  };
+  return { ...setup, launch };
 }
 
 function checkBoard(db) {
@@ -144,68 +96,13 @@ function checkBoard(db) {
   assert(!db.one("SELECT 1 FROM acp_turn_grants WHERE revoked IS NULL"));
 }
 
-function recordedReviewer(installation, root) {
-  const { env, dir, project, reviewer } = installation;
-  const settings = {
-    ...env,
-    CODEX_THREAD_ID: reviewer,
-    ...(root && { COORDINATOR_WORKSPACE_ROOT: root }),
-  };
-  const log = join(project, "queue");
-  writeFileSync(log, "");
-  writeFileSync(
-    join(project, "codex"),
-    '#!/bin/sh\nprintf "%s\\n" "$*" >> "$HOME/queue"\n',
-    { mode: 0o700 },
-  );
-  const sends = () =>
-    readFileSync(log, "utf8").trim().split("\n").filter(Boolean);
-  function cli(command, ...args) {
-    const result = spawnSync(
-      process.execPath,
-      [join(dir, "cli.mjs"), command, ...args],
-      {
-        cwd: project,
-        env: settings,
-        encoding: "utf8",
-        timeout: 10000,
-      },
-    );
-    if (result.status !== 0) throw Error(result.stderr || "Command refused");
-    return JSON.parse(result.stdout);
-  }
-  async function open() {
-    const client = new Client({ name: "packaged-desktop", version: "1" });
-    await client.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: [join(dir, "desktop.mjs"), "--stdio"],
-        cwd: project,
-        env: settings,
-      }),
-    );
-    installation.reviewers.push(client);
-    return async (name, args = {}) => {
-      const r = await client.callTool({ name, arguments: args });
-      assert.ok(!r.isError, JSON.stringify(r.content));
-      return r.structuredContent;
-    };
-  }
-  return {
-    cli,
-    open,
-    sends,
-    allow: (...args) => cli("delivery", "allow", reviewer, ...args),
-    off: () => cli("delivery", "off", reviewer),
-  };
-}
-
 test("only a scoped installed reviewer can queue research, and revocation covers open connections", async (t) => {
   const setup = fixture(t);
   const { path, reviewer, worker, boards, project, build } = setup;
   const db = new Store(path, Date.now, "");
   boards.push(db);
-  const { allow, off, open, sends, cli } = recordedReviewer(setup);
+  const { allow, off, open, sends, cli, waitForReceipt } =
+    recordedDesktop(setup);
   const lead = await open();
   assert.equal((await lead("register_session")).delivery, undefined);
   assert.throws(() => allow());
@@ -225,8 +122,14 @@ test("only a scoped installed reviewer can queue research, and revocation covers
     label: "A",
     readOnlyResearch: true,
   });
-  assert.equal(sends().length, 1);
-  assert.match(sends()[0], /read-only Coordinator research/);
+  await waitForReceipt(db, 1, { purpose: "assignment" });
+  assert.deepEqual(
+    sends()[0],
+    queued(
+      worker,
+      `Check your read-only Coordinator research assignment. Attempt ${attemptId}. No file edits.`,
+    ),
+  );
   db.claim(worker, attemptId);
   const another = await open();
   await another("register_session");
@@ -237,17 +140,15 @@ test("only a scoped installed reviewer can queue research, and revocation covers
     "Read",
     "Evidence",
   );
-  const until = performance.now() + 5000;
-  while (sends().length < 2 && performance.now() < until) await sleep(10);
-  assert.equal(sends().length, 2);
-  assert.equal(
+  await waitForReceipt(db, 2, { messageId });
+  assert.deepEqual(
     sends()[1],
-    `queue --thread ${reviewer} --message Check your Coordinator inbox.`,
+    queued(reviewer, "Check your Coordinator inbox."),
   );
   await lead("review_result", { messageId, decision: "accept", note: "ok" });
-  assert.equal(
-    cli("desktop-receipts", "--research", reviewer)[0].state,
-    "received",
+  assert.partialDeepStrictEqual(
+    cli("desktop-receipts", "--research", reviewer),
+    [{ state: "received" }],
   );
   off();
   await lead("assign_task", {
@@ -918,7 +819,10 @@ test("installed catalogs and cloud-off Desktop team delivery", {
     for (const client of clients) await client.close();
   }
   const db = new Store(path, Date.now, root, "existing");
-  const { allow, off, open, sends } = recordedReviewer(installation, root);
+  const { allow, off, open, sends, waitForReceipt } = recordedDesktop(
+    installation,
+    root,
+  );
   const lead = await open();
   allow(worker, "--reply-to", worker);
   assert.equal((await lead("register_session")).delivery.mode, "managed");
@@ -937,33 +841,28 @@ test("installed catalogs and cloud-off Desktop team delivery", {
     "SELECT location FROM workspaces WHERE attempt_id=?",
     attemptId,
   );
-  const queued = async (sql) => {
-    for (let i = 0; i < 300; i++) {
-      if (db.one(sql)) return;
-      await sleep(25);
-    }
-    assert.fail("Missing Desktop receipt");
-  };
   try {
-    await queued(
-      "SELECT 1 FROM desktop_sends WHERE purpose='assignment' AND state='queued'",
-    );
+    await waitForReceipt(db, 1, { purpose: "assignment" });
     db.claim(worker, attemptId);
     const blocker = db.progress(worker, attemptId, "Private question", true);
-    await queued("SELECT 1 FROM deliveries WHERE state='awaiting_ack'");
+    await waitForReceipt(db, 2, { messageId: blocker.messageId });
     // Re-registering while a reminder is outstanding must respect its lease.
     assert.equal((await lead("register_session")).delivery.mode, "managed");
     db.acknowledge(reviewer, blocker.messageId, "ack", "");
     const reply = db.send(reviewer, worker, "Private answer");
-    await queued(
-      "SELECT 1 FROM desktop_sends WHERE purpose='reply' AND state='queued'",
-    );
+    await waitForReceipt(db, 3, { purpose: "reply" });
     await lead("register_session");
     db.acknowledge(worker, reply.messageId, "ack", "");
     assert.deepEqual(sends(), [
-      `queue --thread ${worker} --message Check your Coordinator assignment. Attempt ${attemptId}.`,
-      `queue --thread ${reviewer} --message Check your Coordinator inbox.`,
-      `queue --thread ${worker} --message Check your Coordinator inbox for the reply on attempt ${attemptId}.`,
+      queued(
+        worker,
+        `Check your Coordinator assignment. Attempt ${attemptId}.`,
+      ),
+      queued(reviewer, "Check your Coordinator inbox."),
+      queued(
+        worker,
+        `Check your Coordinator inbox for the reply on attempt ${attemptId}.`,
+      ),
     ]);
     assert.equal(
       db.one(

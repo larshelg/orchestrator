@@ -21,6 +21,7 @@ type Receipt = {
   state: "sending" | "queued" | "uncertain" | "received";
   generation: number;
   message_id: number | null;
+  updated_at: number;
 };
 type Current = Base &
   Location & {
@@ -82,26 +83,20 @@ function eligible(store: Store, target: Target, retry?: Retry) {
     row.id,
     purpose,
   );
-  if (previous && !retry) return;
-  if (
-    retry &&
-    (!previous ||
+  if (retry) {
+    if (
+      !previous ||
       retry.purpose !== purpose ||
       previous.generation !== retry.generation ||
-      previous.state === "received")
-  )
-    return;
-  if (
-    retry &&
-    previous?.state === "sending" &&
-    store.one(
-      "SELECT 1 FROM desktop_sends WHERE attempt_id=? AND purpose=? AND updated_at>?",
-      row.id,
-      purpose,
-      store.now() - 60000,
+      previous.state === "received"
     )
-  )
-    throw Error("An active send may still be running.");
+      return;
+    if (
+      previous.state === "sending" &&
+      previous.updated_at > store.now() - 60_000
+    )
+      throw Error("An active send may still be running.");
+  } else if (previous) return;
   let message: number | null = null;
   if (purpose === "reply") {
     const reply = store.one<{ id: number }>(

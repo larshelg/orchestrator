@@ -59,8 +59,8 @@ function fixture(t) {
     assign,
     send,
     posted,
-    advance: () => {
-      now += 61000;
+    advance: (ms) => {
+      now += ms;
     },
   };
 }
@@ -167,10 +167,11 @@ test("an unavailable chat requires confirmed absence and a matching send generat
   const retry = { purpose: "assignment", generation: 1 };
   assert.equal(await deliverDesktop(other, { ...target }, send), undefined);
   assert.equal(posted.length, 0);
-  // Simulate loss of the dispatcher between reservation and saving the result.
+  // The sender stopped after reserving. The receipt stays active for one minute.
   db.run("UPDATE desktop_sends SET state='sending'");
+  advance(59_999);
   await assert.rejects(deliverDesktop(db, target, send, retry), /active send/);
-  advance();
+  advance(1);
   assert.equal(await deliverDesktop(other, target, send), undefined);
   assert.equal(
     (await deliverDesktop(other, target, send, retry)).generation,

@@ -1,113 +1,18 @@
 // Offline Stage 16.7 experiment only. One claimed attempt, no real sender.
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { RequestBoard } from "../dist/dot-requests.js";
-import { crashWriter, fixture, observe } from "./dot-delivery-probe.mjs";
-import { followReview, reviewRoute } from "./dot-recovery.mjs";
+import {
+  crashWriter,
+  fixture,
+  host,
+  observe,
+  restart,
+} from "./dot-delivery-fixture.mjs";
 
 const bound = 60_000;
 const idle = 900_000;
-
-// Only the clock and sender are scripted. The candidate selects all deadlines.
-export function host(f, { observe = false } = {}) {
-  const { db, clock, grant, route } = f;
-  let state,
-    timer,
-    checks = 0,
-    sql = 0;
-  const prepare = db.db.prepare.bind(db.db);
-  db.db.prepare = (...args) => {
-    sql++;
-    return prepare(...args);
-  };
-  const follow = followReview(
-    {
-      // Keep the original lost-notification cases as negative controls.
-      db: observe ? db : undefined,
-      async reconcile() {
-        checks++;
-        await route.publish(async ({ id, reference }) => {
-          assert.equal(reference, grant.reference);
-          f.events.push(id);
-          return true;
-        });
-        return route.inspect(grant.expires - clock.now);
-      },
-    },
-    (s) => {
-      state = s;
-    },
-    {
-      setTimeout(fn, ms) {
-        assert(ms > 0 && !timer);
-        timer = { fn, at: clock.now + ms };
-        return timer;
-      },
-      clearTimeout() {
-        timer = undefined;
-      },
-    },
-  );
-  return {
-    ...follow,
-    get checks() {
-      return checks;
-    },
-    get due() {
-      return timer?.at;
-    },
-    get state() {
-      return state;
-    },
-    async advance(to) {
-      assert(to >= clock.now);
-      while (timer && timer.at <= to) {
-        clock.now = timer.at;
-        await timer.fn();
-      }
-      clock.now = to;
-    },
-    async quiet(ms) {
-      const before = [checks, sql];
-      assert(sql > 0);
-      await this.advance(clock.now + ms);
-      assert.deepEqual([checks, sql], before);
-    },
-  };
-}
-
-export async function restart(f, a) {
-  // Only SQLite touches its sidecars. Keep the directory observer open.
-  const wal = `${f.file}-wal`;
-  assert(existsSync(wal));
-  f.route.stop();
-  a.store.db.close();
-  f.db.db.close();
-  assert(!existsSync(wal));
-  const db = new RequestBoard(f.file, "existing", () => f.clock.now);
-  try {
-    const pair = db.pairReviewer(f.id, f.reviewer);
-    const grant = pair.confirm(f.operator, pair.challenge);
-    const route = reviewRoute(grant, () => true);
-    const access = {
-      queue: grant.queue,
-      reference: grant.reference,
-      proof: pair.proof,
-    };
-    assert.throws(
-      () => route.read(f.reviewer, f.access),
-      /Request unavailable/,
-    );
-    assert(existsSync(wal));
-    return { ...f, db, grant, route, access };
-  } catch (error) {
-    db.db.close();
-    throw error;
-  }
-}
 
 // Use actual synchronous ENOENT, plus both reproducible forms of EMFILE.
 // A separate read-only check can exercise the host's actual watch behavior.

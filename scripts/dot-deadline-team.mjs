@@ -6,8 +6,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { host, restart } from "./dot-deadline-probe.mjs";
-import { crashWriter, fixture } from "./dot-delivery-probe.mjs";
+import {
+  crashWriter,
+  fixture,
+  host,
+  restart,
+} from "./dot-delivery-fixture.mjs";
 
 const evidence = JSON.stringify([{ path: "file.js", line: 1 }]);
 function finish(a) {

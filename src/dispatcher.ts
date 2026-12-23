@@ -149,26 +149,20 @@ export async function dispatch(
   }
   store.transaction(() => {
     // An acknowledgment or a replacement lease can win the race with the CLI.
-    const rows = store.all<{ message_id: number; tries: number }>(
-      "SELECT message_id,tries FROM deliveries WHERE lease=? AND state='leased'",
+    // One send time for the batch. Each message's tries start at 1, retryMs at 0.
+    store.run(
+      `UPDATE deliveries SET
+         state=CASE WHEN ? IS NULL THEN 'awaiting_ack'
+                    WHEN tries>=? THEN 'needs_attention' ELSE 'pending' END,
+         next_at=? + (? ->> (tries - 1)),last_error=?,lease=NULL
+       WHERE lease=? AND state='leased'`,
+      error,
+      retryMs.length,
+      store.now(),
+      JSON.stringify(retryMs),
+      error,
       lease,
     );
-    for (const row of rows) {
-      const state =
-        error === null
-          ? "awaiting_ack"
-          : row.tries >= retryMs.length
-            ? "needs_attention"
-            : "pending";
-      store.run(
-        "UPDATE deliveries SET state=?,next_at=?,last_error=?,lease=NULL WHERE message_id=? AND lease=?",
-        state,
-        store.now() + retryMs[row.tries - 1],
-        error,
-        row.message_id,
-        lease,
-      );
-    }
     store.event(
       boardOwner,
       null,

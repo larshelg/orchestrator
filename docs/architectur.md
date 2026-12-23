@@ -648,6 +648,8 @@ An interrupted sender can queue a reminder before recording success. Its replace
 
 A successful CLI call moves the batch to `awaiting_ack`. An acknowledgment can arrive first and takes precedence over a late CLI update. Expired leases and missing acknowledgments allow bounded retries. Exhausted deliveries become `needs_attention` and remain readable. A busy hint defers reminders. See [delivery timing and startup](../README.md#delivery).
 
+The [Stage 16.8 candidate](reports/stage-16-8-delivery-simplification.md#delivery-comparison) records the result of a reminder in one SQLite update. Only messages still held by that lease qualify. They share the send result timestamp and keep individual retry delays and limits. The installed Stage 16 build records each message separately.
+
 The decision transaction moves `deliveries.next_at` forward by 30 seconds for due, pending, zero-try completion and failure reports in the same inbox when the decided report was awaiting acknowledgment. The reviewer rechecks the inbox immediately. This avoids a second wake during overlapping reviews without marking the entire session busy. An undelivered or slow first turn still has the usual retry budget.
 
 On startup or a reminder, the reviewer reads `get_inbox`. Use `review_result` for completion and failure, `resolve_recovery` for a hold and `ack_message` for ordinary notices and blockers. A review decision and acknowledgment commit together. Replaying the same decision and note is safe. Conflicting decisions are rejected.

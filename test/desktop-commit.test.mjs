@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import {
+  copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -9,18 +11,19 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { test } from "node:test";
-import { setTimeout as sleep } from "node:timers/promises";
-import { Client } from "@modelcontextprotocol/client";
-import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import {
+  installedDesktop,
+  recordedDesktop,
+  queued,
+} from "../scripts/desktop-test-fixture.mjs";
 import { Store } from "../dist/store.js";
 import { desktopTrial } from "../dist/desktop-trial.js";
 import { reminder } from "../dist/dispatcher.js";
-import { crashWriter } from "../scripts/dot-delivery-probe.mjs";
+import { crashWriter } from "../scripts/dot-delivery-fixture.mjs";
 
 const workspace = { kind: "isolated_directory", paths: ["result.js"] };
-const queued = (to, text) => ["queue", "--thread", to, "--message", text];
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), "coord-commit-"));
@@ -31,9 +34,7 @@ function fixture(t) {
     worker = randomUUID();
   const db = new Store(board, Date.now, root);
   db.register(reviewer, undefined, "Reviewer");
-  const clients = [];
-  t.after(async () => {
-    await Promise.all(clients.map((client) => client.close()));
+  t.after(() => {
     db.db.close();
     rmSync(dir, { recursive: true, force: true });
   });
@@ -45,96 +46,150 @@ function fixture(t) {
     expiresAt: Date.now() + 900_000,
     mode: "managed",
   };
-  // The only executable on this child's PATH. Prove even a new writer can
-  // see the reservation before Desktop receives the fixed prompt.
   const log = join(dir, "sends");
-  writeFileSync(log, "");
-  writeFileSync(
-    join(dir, "codex"),
-    `#!${process.execPath}
-require("node:fs").appendFileSync(${JSON.stringify(log)},JSON.stringify(process.argv.slice(2))+"\\n");
-const {DatabaseSync} = require("node:sqlite");
-const db = new DatabaseSync(process.env.COORDINATOR_DB);
-db.exec("BEGIN IMMEDIATE");
-const pending = db.prepare("SELECT 1 FROM desktop_sends WHERE state='sending' UNION ALL SELECT 1 FROM deliveries WHERE state='leased'").get();
-if (!pending) process.exit(2);
-db.exec("COMMIT");
-db.close();
-`,
-    { mode: 0o700 },
-  );
   const sends = () =>
     readFileSync(log, "utf8")
       .split("\n")
       .filter(Boolean)
       .map((v) => JSON.parse(v));
-  async function open(who, scope = grant) {
-    const client = new Client({ name: "delivery-trial", version: "1" });
-    clients.push(client);
-    await client.connect(
-      new StdioClientTransport({
-        command: process.execPath,
-        args: [
-          resolve("dist/desktop.mjs"),
-          "--stdio",
-          ...(who === reviewer ? [] : ["--worker"]),
-          ...(scope ? ["--desktop-trial", JSON.stringify(scope)] : []),
-        ],
-        cwd: dir,
-        env: {
-          NODE_ENV: "test",
-          HOME: dir,
-          PATH: dir,
-          TMPDIR: dir,
-          COORDINATOR_DB: board,
-          ...(scope?.mode === "research"
-            ? {}
-            : { COORDINATOR_WORKSPACE_ROOT: root }),
-          CODEX_THREAD_ID: who,
-          SKYBRIDGE_TELEMETRY_DISABLED: "1",
-        },
-      }),
-    );
-    const call = async (name, args = {}) => {
-      const result = await client.callTool({ name, arguments: args });
-      if (result.isError) throw Error(result.content[0].text);
-      return result.structuredContent;
-    };
-    await call("register_session", { label: "Participant" });
-    call.close = () => client.close();
-    return call;
-  }
-  return { db, reviewer, worker, grant, open, sends };
+  return { db, reviewer, worker, grant, sends };
 }
 
-test("ordinary stdio stays passive and the recorder requires explicit test isolation", async (t) => {
-  const { db, reviewer, worker, grant, open, sends } = fixture(t);
-  const dir = dirname(grant.board);
-  for (const override of [
-    { NODE_ENV: "production" },
-    { PATH: join(dir, "repo") },
-  ]) {
+function packaged(t, managed = true) {
+  const setup = installedDesktop(t);
+  const { project, path, reviewer, worker } = setup;
+  const root = managed ? join(project, "repo") : "";
+  if (root) mkdirSync(root);
+  const db = new Store(path, Date.now, root);
+  setup.boards.push(db);
+  db.register(reviewer, undefined, "Reviewer");
+  const recorder = recordedDesktop(setup, root);
+  async function register(who, mode) {
+    const call = await recorder.open({ who, workerOnly: who === worker });
+    const result = await call("register_session", { label: "Participant" });
+    assert.equal(result.session.id, who);
+    assert.equal(
+      result.session.role,
+      who === worker ? "worker" : "coordinator",
+    );
+    if (mode) assert.equal(result.delivery.mode, mode);
+    else assert.equal(result.delivery, undefined);
+    return call;
+  }
+  return { ...setup, ...recorder, db, register };
+}
+
+test("the retired --desktop-trial flag fails before opening a board even in an isolated test", (t) => {
+  const { project, env, dir, path, db, worker, reviewer, allow, sends } =
+    packaged(t);
+  const scope = allow(worker);
+  const missing = join(project, "missing.sqlite");
+  for (const board of [path, missing]) {
     const run = spawnSync(
       process.execPath,
-      ["dist/desktop.mjs", "--stdio", "--desktop-trial", JSON.stringify(grant)],
+      [
+        join(dir, "desktop.mjs"),
+        "--stdio",
+        "--desktop-trial",
+        JSON.stringify({ ...scope, board }),
+      ],
       {
+        cwd: project,
         env: {
-          HOME: dir,
-          PATH: dir,
+          ...env,
           NODE_ENV: "test",
-          COORDINATOR_DB: grant.board,
-          COORDINATOR_WORKSPACE_ROOT: join(dir, "repo"),
-          SKYBRIDGE_TELEMETRY_DISABLED: "1",
-          ...override,
+          CODEX_THREAD_ID: reviewer,
+          COORDINATOR_DB: board,
+          COORDINATOR_WORKSPACE_ROOT: db.workspaces.root,
         },
         encoding: "utf8",
         timeout: 5000,
       },
     );
-    assert.equal(run.status, 1);
-    assert.match(run.stderr, /isolated recorder/);
+    assert.equal(run.status, 1, run.stderr);
+    assert.match(run.stderr, /--desktop-trial is retired/);
   }
-  const passive = await open(reviewer, null);
+  assert(!existsSync(missing));
+  assert.deepEqual(sends(), []);
+});
+
+for (const reason of [
+  "missing",
+  "expired",
+  "revoked",
+  "wrong board",
+  "changed pin",
+])
+  test(`ordinary stdio stays passive with ${reason} delivery permission`, async (t) => {
+    const {
+      db,
+      reviewer,
+      worker,
+      allow,
+      off,
+      open,
+      project,
+      path,
+      build,
+      boards,
+      sends,
+    } = packaged(t);
+    const file = `${path}.delivery-${reviewer}`;
+    let target = db;
+    if (reason !== "missing") {
+      const before = Date.now();
+      const grant = allow(worker);
+      assert.equal(grant.afterAttempt, 0);
+      assert.ok(
+        grant.expiresAt >= before + 900000 &&
+          grant.expiresAt <= Date.now() + 900000,
+      );
+    }
+    if (reason === "expired") {
+      // Age the issued grant before opening the connection.
+      const grant = JSON.parse(readFileSync(file, "utf8"), (key, value) =>
+        key === "expiresAt" ? Date.now() - 1 : value,
+      );
+      writeFileSync(file, JSON.stringify(grant));
+    }
+    if (reason === "wrong board") {
+      const other = join(project, "other.sqlite");
+      target = new Store(other, Date.now, db.workspaces.root);
+      boards.push(target);
+      target.register(reviewer, undefined, "Reviewer");
+      copyFileSync(file, `${other}.delivery-${reviewer}`);
+    }
+    const lead = await open({ board: target.db.location() });
+    const { delivery } = await lead("register_session");
+    if (reason === "revoked" || reason === "changed pin") {
+      assert.equal(delivery.mode, "managed");
+      if (reason === "revoked") off();
+      else {
+        const config = join(project, ".codex", "config.toml");
+        writeFileSync(
+          config,
+          readFileSync(config, "utf8").replaceAll(build, "000000000000"),
+        );
+      }
+    } else
+      assert.deepEqual(
+        delivery,
+        reason === "wrong board" ? { state: "unavailable" } : undefined,
+      );
+    await lead("assign_task", {
+      taskId: target.create(reviewer, "Private", "Scope").taskId,
+      workerId: worker,
+      label: "Worker",
+      workspace,
+    });
+    assert.deepEqual(sends(), []);
+    assert.equal(target.one("SELECT count(*) n FROM desktop_sends").n, 0);
+  });
+
+test("passive assignment consumes the first grant slot even after cancellation and reconnect", async (t) => {
+  const { db, reviewer, worker, allow, register, sends } = packaged(t);
+  const passive = await register(reviewer);
+  assert.equal(allow(worker).afterAttempt, 0);
   const assign = (call, taskId) =>
     call("assign_task", {
       taskId,
@@ -144,18 +199,19 @@ test("ordinary stdio stays passive and the recorder requires explicit test isola
     });
   const first = db.create(reviewer, "First", "Scope").taskId;
   await assign(passive, first);
-  const trial = await open(reviewer);
-  await trial("get_inbox");
-  await trial("get_board");
+  const lead = await register(reviewer, "managed");
+  await lead("get_inbox");
+  await lead("get_board");
   db.cancel(reviewer, first);
-  await assign(trial, db.create(reviewer, "Replacement", "Scope").taskId);
+  await assign(lead, db.create(reviewer, "Replacement", "Scope").taskId);
   assert.deepEqual(sends(), []);
   assert.equal(db.one("SELECT count(*) n FROM desktop_sends").n, 0);
 });
 
 test("a committed assignment queues once from stdio, rollback queues nothing", async (t) => {
-  const { db, reviewer, worker, open, sends } = fixture(t);
-  const lead = await open(reviewer);
+  const { db, reviewer, worker, allow, register, sends } = packaged(t);
+  allow(worker);
+  const lead = await register(reviewer, "managed");
   const taskId = db.create(
     reviewer,
     "Never forward",
@@ -177,17 +233,10 @@ test("a committed assignment queues once from stdio, rollback queues nothing", a
 });
 
 test("separate stdio writers wake one managed Worker, its reviewer and the approved reply", async (t) => {
-  const { db, worker, reviewer, grant, open, sends } = fixture(t);
-  // Either process can hold the reminder lease. Wait for the recorder
-  // before acting as the recipient, including when the other writer won.
-  async function received(count) {
-    const deadline = performance.now() + 5000;
-    while (sends().length < count && performance.now() < deadline)
-      await sleep(10);
-    assert.equal(sends().length, count);
-  }
-  grant.replyTo = worker;
-  const lead = await open(reviewer);
+  const { db, worker, reviewer, allow, register, sends, waitForReceipt } =
+    packaged(t);
+  allow(worker, "--reply-to", worker);
+  const lead = await register(reviewer, "managed");
   const taskId = db.create(reviewer, "Private", "Only in the checkout").taskId;
   const { attemptId } = await lead("assign_task", {
     taskId,
@@ -197,14 +246,15 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
   assert.deepEqual(sends(), []);
   const prepared = await lead("prepare_workspace", { attemptId, ...workspace });
   await lead("prepare_workspace", { attemptId, ...workspace });
-  const run = await open(worker);
+  await waitForReceipt(db, 1, { purpose: "assignment" });
+  const run = await register(worker);
   const claim = await run("claim_task", { attemptId });
   assert.equal(claim.workspace.directory, prepared.directory);
   const { messageId } = await run("report_blocker", {
     attemptId,
     detail: "private question",
   });
-  await received(2);
+  await waitForReceipt(db, 2, { messageId });
   await lead("ack_message", { messageId });
   assert.deepEqual(sends(), [
     queued(worker, `Check your Coordinator assignment. Attempt ${attemptId}.`),
@@ -218,6 +268,7 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
     db.one("SELECT state FROM tasks WHERE id=?", taskId).state,
     "blocked",
   );
+  await waitForReceipt(db, 3, { purpose: "reply" });
   await run("ack_message", answer);
   await lead("send_message", { recipient: worker, body: "no second wake" });
   await run("update_progress", { attemptId, detail: "resumed" });
@@ -227,11 +278,11 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
   );
   await run("collect_changes", { attemptId, final: true });
   const report = { attemptId, summary: "result", evidence: "sealed" };
-  const receipt = await run("complete_task", report);
-  assert.deepEqual(await run("complete_task", report), receipt);
-  await received(4);
+  const completed = await run("complete_task", report);
+  assert.deepEqual(await run("complete_task", report), completed);
+  await waitForReceipt(db, 4, completed);
   await lead("review_result", {
-    ...receipt,
+    ...completed,
     decision: "accept",
     note: "verified",
   });
@@ -254,10 +305,64 @@ test("separate stdio writers wake one managed Worker, its reviewer and the appro
   );
 });
 
+for (const mode of ["managed", "research"])
+  test(`a ${mode} grant cannot wake a Worker in the other mode`, async (t) => {
+    const { db, reviewer, worker, register, allow, sends } = packaged(t);
+    if (mode === "managed") allow(worker);
+    else allow("--research", worker);
+    const lead = await register(reviewer, mode);
+    await lead("assign_task", {
+      taskId: db.create(reviewer, "Check", "Scope").taskId,
+      workerId: worker,
+      label: "Worker",
+      ...(mode === "managed" ? { readOnlyResearch: true } : { workspace }),
+    });
+    assert.deepEqual(sends(), []);
+    assert.equal(db.one("SELECT count(*) n FROM desktop_sends").n, 0);
+  });
+
+test("inbox-only delivery wakes the reviewer once for an independent Worker failure and requires review", async (t) => {
+  const { db, reviewer, worker, register, open, allow, sends, waitForReceipt } =
+    packaged(t);
+  allow("--inbox");
+  const wrongRole = await open({ workerOnly: true });
+  await assert.rejects(wrongRole("register_session"), /Worker identity/);
+  const lead = await register(reviewer, "inbox");
+  const { attemptId } = await lead("assign_task", {
+    taskId: db.create(reviewer, "Private", "Scope").taskId,
+    workerId: worker,
+    label: "Worker",
+    workspace,
+  });
+  assert.deepEqual(sends(), []);
+  const run = await register(worker);
+  await run("claim_task", { attemptId });
+  const report = { attemptId, summary: "Failed", evidence: "Details" };
+  const failed = await run("fail_task", report);
+  assert.deepEqual(await run("fail_task", report), failed);
+  await waitForReceipt(db, 1, failed);
+  assert.deepEqual(sends(), [queued(reviewer, reminder)]);
+  await assert.rejects(lead("ack_message", failed), /Review the result/);
+  await lead("review_result", {
+    ...failed,
+    decision: "escalate",
+    note: "Investigate",
+  });
+  await register(reviewer, "inbox");
+  assert.deepEqual(sends(), [queued(reviewer, reminder)]);
+  assert.equal(
+    db.one("SELECT state FROM deliveries WHERE message_id=?", failed.messageId)
+      .state,
+    "acknowledged",
+  );
+  assert.equal(db.one("SELECT count(*) n FROM desktop_sends").n, 0);
+});
+
 test("research requires explicit scope, preserves mode on reconnect and excludes a replacement", async (t) => {
-  const { db, worker, reviewer, grant, open, sends } = fixture(t);
-  grant.mode = "research";
-  const lead = await open(reviewer);
+  const { db, worker, reviewer, allow, register, sends, waitForReceipt } =
+    packaged(t, false);
+  allow("--research", worker);
+  const lead = await register(reviewer, "research");
   const assign = async (call, workerId, readOnlyResearch) =>
     call("assign_task", {
       taskId: db.create(reviewer, "Research", "Read only").taskId,
@@ -269,7 +374,8 @@ test("research requires explicit scope, preserves mode on reconnect and excludes
   await assign(lead, unlisted, true);
   assert.deepEqual(sends(), []);
   const { attemptId } = await assign(lead, worker, true);
-  const run = await open(worker);
+  await waitForReceipt(db, 1, { purpose: "assignment" });
+  const run = await register(worker);
   const claim = await run("claim_task", { attemptId });
   assert.equal(claim.readOnlyResearch, true);
   assert.equal(claim.workspace, undefined);
@@ -277,6 +383,7 @@ test("research requires explicit scope, preserves mode on reconnect and excludes
     attemptId,
     detail: "ask",
   });
+  await waitForReceipt(db, 2, { messageId });
   await lead("send_message", { recipient: worker, body: "manual" });
   await lead("ack_message", { messageId });
   await run("update_progress", { attemptId, detail: "resumed" });
@@ -285,12 +392,14 @@ test("research requires explicit scope, preserves mode on reconnect and excludes
     summary: "checked",
     evidence: "reference",
   });
+  await waitForReceipt(db, 3, report);
   await lead("review_result", {
     ...report,
     decision: "accept",
     note: "checked",
   });
-  const other = await open(reviewer);
+  await lead.close();
+  const other = await register(reviewer, "research");
   await assign(other, worker, true);
   assert.deepEqual(sends(), [
     queued(
@@ -319,31 +428,36 @@ function research(db, reviewer, worker) {
 
 for (const restart of [false, true])
   test(`a committed report survives writer death across ${restart ? "reviewer restart" : "independent stdio"}`, async (t) => {
-    const { db, reviewer, worker, open, sends, grant } = fixture(t);
-    grant.mode = "research";
-    const lead = await open(reviewer);
+    const {
+      db,
+      reviewer,
+      worker,
+      register,
+      sends,
+      allow,
+      path,
+      waitForReceipt,
+    } = packaged(t, false);
+    allow("--research", worker);
+    const lead = await register(reviewer, "research");
     const task = await lead("assign_task", {
       taskId: db.create(reviewer, "Read", "Cite").taskId,
       workerId: worker,
       label: "Worker",
       readOnlyResearch: true,
     });
+    await waitForReceipt(db, 1, { purpose: "assignment" });
     db.claim(worker, task.attemptId);
     if (restart) await lead.close();
-    const exited = await crashWriter(
-      grant.board,
-      { worker, ...task },
-      Date.now(),
-    );
+    const exited = await crashWriter(path, { worker, ...task }, Date.now());
     if (restart) {
       assert.equal(sends().length, 1);
-      await open(reviewer);
+      await register(reviewer, "research");
     }
     // Only inspect the external recorder until delivery. No signals or SQL.
-    while (sends().length < 2 && performance.now() < exited + 5000)
-      await sleep(10);
+    await waitForReceipt(db, 2, { deadline: exited + 5000 });
     assert.deepEqual(sends().slice(1), [queued(reviewer, reminder)]);
-    await open(reviewer);
+    await register(reviewer, "research");
     assert.equal(sends().length, 2);
     assert.equal(db.one("SELECT tries FROM deliveries").tries, 1);
   });

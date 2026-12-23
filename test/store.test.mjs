@@ -98,6 +98,28 @@ test("recipient batches, concurrent leases, quick ack and new arrivals", async (
   );
   assert.equal(db.inbox("lead").length, 2);
 });
+test("a failed batch keeps each message's retry delay and limit", async (t) => {
+  const { db, finish, advance, deliveries } = start(t);
+  const offline = async () => {
+    throw Error("offline");
+  };
+  finish();
+  for (let count = 1; count <= 3; count++) {
+    if (count > 1) {
+      advance();
+      db.send("worker", "lead", "Another update");
+    }
+    assert.equal((await dispatch(db, "lead", offline)).count, count);
+  }
+  assert.deepEqual(
+    deliveries().map((d) => [d.tries, d.state, d.next_at - db.now()]),
+    [
+      [1, "pending", 120_000],
+      [2, "pending", 300_000],
+      [3, "needs_attention", 900_000],
+    ],
+  );
+});
 test("lost leases, missing acknowledgments, bounded retries and manual retry", async (t) => {
   const { db, finish, advance, deliveries } = start(t);
   const { messageId } = finish();

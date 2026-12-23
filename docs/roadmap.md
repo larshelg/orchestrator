@@ -21,6 +21,7 @@ Each plan holds its status, scope, checklist and evidence. To resume, read the [
 
 | Stage | Verified outcome |
 | --- | --- |
+| [16.8 · Simplify delivery after dispatcher removal](reports/stage-16-8-delivery-simplification.md#final-verification) | One grant path, shared test setup and one update per reminder batch. Both packaged routes recovered missed reports. All 433 tests passed. [Complete locally, rollout deferred](reports/stage-16-8-delivery-simplification.md#outcome-and-lessons). |
 | [16 · Event-driven Coordinator](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) | Both live routes delivered assignments, blocker replies and reviews with zero manual relays after setup. All 423 tests passed after dispatcher removal. [Deployed and verified](reports/stage-16-event-driven-coordinator.md#project-rollout). |
 | [15B · A dot as Coordinator through MCP Events](reports/stage-15b-dot-coordinator.md#22-december-2026--15b6-operating-comparison) | Buddy completed two mixed jobs on one watch with zero Director relays. The local control needed five. Chosen direction, pilot only. |
 | [14 · Director observation](reports/stage-14-director-observation.md) | Installed read-only Mission Control for one selected board. A fresh Desktop chat confirmed [startup discovery](reports/stage-14-director-observation.md#startup-discovery-rollout). |

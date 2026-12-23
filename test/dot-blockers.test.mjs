@@ -4,13 +4,13 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import { RequestBoard } from "../dist/dot-requests.js";
-import { host } from "../scripts/dot-deadline-probe.mjs";
 import { pair, staggered } from "../scripts/dot-deadline-team.mjs";
 import {
-  blocked,
   crashWriter,
   fixture,
-} from "../scripts/dot-delivery-probe.mjs";
+  host,
+} from "../scripts/dot-delivery-fixture.mjs";
+import { blocked } from "../scripts/dot-delivery-probe.mjs";
 import { followReview, reviewRoute } from "../scripts/dot-recovery.mjs";
 import { reviewHost } from "../scripts/dot-test-host.mjs";
 

@@ -98,26 +98,25 @@ export function desktopPermission(args: string[]) {
     if (mode === "managed" && !db.workspaces.root)
       throw Error("Select the workspace root.");
     requireDesktopReviewer(db, reviewer);
-    const scope = desktopScope.parse({
-      board,
-      reviewer,
-      workers: targets,
-      replyTo,
-      mode,
-      afterAttempt: db.one<{ id: number }>(
-        "SELECT coalesce(max(id),0) id FROM attempts",
-      )?.id,
-      expiresAt: db.now() + desktopWindowMs,
-    });
     const data = permission.parse({
       generation: randomUUID(),
-      scope,
       build,
       identity: identity(board),
+      scope: {
+        board,
+        reviewer,
+        workers: targets,
+        replyTo,
+        mode,
+        afterAttempt: db.one<{ id: number }>(
+          "SELECT coalesce(max(id),0) id FROM attempts",
+        )?.id,
+        expiresAt: db.now() + desktopWindowMs,
+      },
     });
     // A second issuer must explicitly end the old scope, even after expiry.
     writeFileSync(path, JSON.stringify(data), { flag: "wx", mode: 0o600 });
-    return scope;
+    return data.scope;
   } finally {
     db.db.close();
   }

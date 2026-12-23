@@ -4,6 +4,26 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 ## Current handoff
 
+**23 December 2026 UTC · [Stage 16.8](reports/stage-16-8-delivery-simplification.md) complete locally**
+
+**Result.** The server has one grant path for Desktop delivery. Tests now exercise packaged permissions and check the sender's identity. The probes share setup and the runtime records a reminder batch in one update. Desktop and hosted review retain their existing workflow. [Final comparison and limits](reports/stage-16-8-delivery-simplification.md#final-verification)
+
+**Checkout.** Local `main` over `1e897aa` at `/Users/larshelg/comfyui/another/coordinator`. The stage remains uncommitted. The new [Desktop fixture](../scripts/desktop-test-fixture.mjs), [probe fixture](../scripts/dot-delivery-fixture.mjs) and [report](reports/stage-16-8-delivery-simplification.md) are untracked. Include all three with the modified files. A clean checkout of the base still has the original delivery code.
+
+**Evidence.** The clean baseline matched the [installed Stage 16 package](reports/stage-16-event-driven-coordinator.md#project-rollout) `7937c70b4f49` and passed 423 tests. Candidate `6fc0d5301ef3`, source `3e667b081268`, passed 433. Both use schema 16. The same 59 delivery checks passed on both builds. The scripted packaged trials used temporary boards, a recording queue and a signed loopback receiver. Both routes recovered a missed report once and made zero recurring SQLite calls between deadlines.
+
+**Decision.** The [Director recommends](reports/stage-16-8-delivery-simplification.md#outcome-and-lessons) carrying these changes into the next planned release. The installed build remains selected. The [four separate reliability findings](reports/stage-16-8-delivery-simplification.md#separate-reliability-findings) are open. First check whether a hosted reply can queue after a lock wait crosses permission expiry.
+
+**In flight.** The [Coordinator](codex://threads/01a2a080-1ace-7e70-b93e-36afd7b44c09) closed the [Worker's](codex://threads/01a2a095-e57a-7273-93b5-7d0c80efb8ba) 16.8.2 task and prepared 16.8.3. The Director integrated both and handled 16.8.4–5 directly. No active Workers or test listeners remain. Keep the [uncertain provider send](reports/stage-16-event-driven-coordinator.md#166-live-project) on hold.
+
+**Next decision.** Review the local changes for a commit. [Stage 17](plans/stage-17-overnight-cloud-operation.md) remains proposed. The overnight budget expired. No further chats, cloud activity, commit, push or deployment are authorized by this handoff.
+
+### Prompt for the next Director
+
+> Act as Director using $coordinator-director. Read the current handoff and the Stage 16.8 report. Verify the working tree, summarize the release recommendation and explain the first open reliability check. Leave boards, chats and the installed release unchanged.
+
+## Previous handoff at Stage 16
+
 **23 December 2026 UTC · [Stage 16 deployed](reports/stage-16-event-driven-coordinator.md#project-rollout)**
 
 **Release.** GitHub `main` received `03b5802`. The project in `/Users/larshelg/comfyui/another/coordinator` now selects `7937c70b4f49`, schema 16. The clean commit passed 423 tests. [Both live routes](reports/stage-16-event-driven-coordinator.md#167-live-desktop-delivery) finished without manual relays after setup. The standalone dispatcher and launchd controller are retired.
@@ -14,7 +34,7 @@ Use [`$coordinator-director`](../.agents/skills/coordinator-director/SKILL.md) a
 
 **Next decision.** [Stage 17](plans/stage-17-overnight-cloud-operation.md) remains proposed. No new trial, board access or chat is authorized by this handoff.
 
-### Prompt for the next Director
+### Earlier prompt for Stage 16
 
 > Act as Director using $coordinator-director. Read the Stage 16 rollout and current handoff. Check the loaded build with native get_server_info and explain what is ready for local use. Keep cloud off and leave boards and other chats alone.
 

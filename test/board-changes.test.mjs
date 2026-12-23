@@ -5,8 +5,12 @@ import { stat } from "node:fs/promises";
 import { test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import { observeBoard } from "../dist/board-changes.js";
-import { crashWriter, fixture } from "../scripts/dot-delivery-probe.mjs";
-import { host, restart } from "../scripts/dot-deadline-probe.mjs";
+import {
+  crashWriter,
+  fixture,
+  host,
+  restart,
+} from "../scripts/dot-delivery-fixture.mjs";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 
